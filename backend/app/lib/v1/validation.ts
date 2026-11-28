@@ -1,5 +1,4 @@
 export const MIN_ORDER_PRICE = 0;
-export const MAX_ORDER_PRICE = 50_000;
 
 const ALPHA_SPACE_REGEX = /^[A-Za-z\s]+$/;
 
@@ -43,7 +42,7 @@ export function validateAlphaName(
 }
 
 /**
- * Validates that an order price is a finite number within [MIN_ORDER_PRICE, MAX_ORDER_PRICE].
+ * Validates that an order price is a finite non-negative number.
  */
 export function validateOrderPrice(
   value: unknown
@@ -56,13 +55,6 @@ export function validateOrderPrice(
     return {
       ok: false,
       error: `Price must be at least ${MIN_ORDER_PRICE}`,
-    };
-  }
-
-  if (value > MAX_ORDER_PRICE) {
-    return {
-      ok: false,
-      error: `Price must not exceed ${MAX_ORDER_PRICE}`,
     };
   }
 

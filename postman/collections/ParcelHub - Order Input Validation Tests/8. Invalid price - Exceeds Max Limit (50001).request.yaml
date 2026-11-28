@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/customer/orders/{{orderId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "order": {
+        "trackingId": "{{trackingId}}",
+        "productName": "Express Parcel",
+        "recipientName": "John Doe",
+        "price": 50001
+      }
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status is 400', () => pm.response.to.have.status(400));
+      pm.test('Error mentions not exceed 50000', () => {
+        const json = pm.response.json();
+        pm.expect(JSON.stringify(json)).to.include('50000');
+      });
+    language: text/javascript
+order: 8000
