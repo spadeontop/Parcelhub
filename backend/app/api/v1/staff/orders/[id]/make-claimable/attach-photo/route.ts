@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { authenticateStaffRequest } from "@/app/lib/v1/auth";
+import { recordOrderAudit } from "@/app/lib/v1/audit";
 import { sendFcmNotification } from "@/app/lib/v1/fcm";
 import { publishOrderSignal } from "@/app/lib/v1/realtime";
 import { validateImageSize } from "@/app/lib/v1/image";
@@ -104,6 +105,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         "Conflict"
       );
     }
+
+    await recordOrderAudit({
+      orderId: order.id,
+      action: "PHOTO_ATTACHED",
+      actorId: auth.session.userId,
+      actorRole: "STAFF",
+      fromStatus: "AWAITING_PARCEL",
+      toStatus: "READY_TO_CLAIM",
+      cashDelta: 0,
+    });
 
     sendFcmNotification({
       userId: order.customerId,

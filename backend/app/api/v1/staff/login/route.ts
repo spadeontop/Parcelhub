@@ -54,16 +54,22 @@ export async function POST(request: NextRequest) {
       return jsonError("Invalid username or password", 401, "Unauthorized");
     }
 
+    if (!staffMember.isActive) {
+      return jsonError("This staff account has been disabled. Contact an administrator.", 403, "Forbidden");
+    }
+
     const [authToken, refreshToken] = await Promise.all([
       signStaffAuthToken({
         userId: staffMember.id,
         role: "STAFF",
         username: staffMember.username,
+        tokenVersion: staffMember.tokenVersion,
       }),
       signStaffRefreshToken({
         userId: staffMember.id,
         role: "STAFF",
         username: staffMember.username,
+        tokenVersion: staffMember.tokenVersion,
       }),
     ]);
 

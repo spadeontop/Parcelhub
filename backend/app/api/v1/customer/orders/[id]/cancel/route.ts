@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { authenticateCustomerRequest, customerAuthErrorResponse } from "@/app/lib/v1/auth";
+import { recordOrderAudit } from "@/app/lib/v1/audit";
 import {
   appendStatusTimelineSql,
   computeRefundInfo,
@@ -135,6 +136,20 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         "Conflict"
       );
     }
+
+    await recordOrderAudit({
+      orderId: updatedOrder.id,
+      action: "CANCELLED",
+      actorId: auth.session.userId,
+      actorRole: "CUSTOMER",
+      fromStatus: order.status,
+      toStatus: "CANCELLED",
+      cashDelta: 0,
+      metadata: {
+        reasonCode: parsedReason.reasonCode,
+        reason: parsedReason.reason,
+      },
+    });
 
     const { isRefundEligible, refundAmount } = computeRefundInfo(updatedOrder);
     const channels =

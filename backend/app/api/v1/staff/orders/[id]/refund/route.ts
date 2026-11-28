@@ -3,6 +3,7 @@ import { and, eq, gt, gte, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { authenticateStaffRequest } from "@/app/lib/v1/auth";
+import { recordOrderAudit } from "@/app/lib/v1/audit";
 import { sendFcmNotification } from "@/app/lib/v1/fcm";
 import {
   appendStatusTimelineSql,
@@ -145,6 +146,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         "Conflict"
       );
     }
+
+    await recordOrderAudit({
+      orderId: order.id,
+      action: "REFUNDED",
+      actorId: auth.session.userId,
+      actorRole: "STAFF",
+      fromStatus: "CANCELLED",
+      toStatus: "REFUNDED",
+      cashDelta: -refundAmount,
+      metadata: { refundAmount },
+    });
 
     sendFcmNotification({
       userId: order.customerId,

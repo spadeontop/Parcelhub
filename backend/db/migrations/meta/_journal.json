@@ -43,6 +43,13 @@
       "when": 1795436800000,
       "tag": "0005_allow_claimed_tracking_id_reuse",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795886000000,
+      "tag": "0006_admin_panel_and_audit_ledger",
+      "breakpoints": true
     }
   ]
 }

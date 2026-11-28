@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, staff } from "@/db/schema";
 import { authenticateStaffRequest } from "@/app/lib/v1/auth";
+import { recordOrderAudit } from "@/app/lib/v1/audit";
 import { formatStaffFullName, matchOrderByIdOrTicket } from "@/app/lib/v1/orders";
 import { publishOrderSignal } from "@/app/lib/v1/realtime";
 import { jsonError, jsonSuccess } from "@/app/lib/response";
@@ -30,6 +31,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       .select({
         id: orders.id,
         ticketCode: orders.ticketCode,
+        price: orders.price,
         status: orders.status,
         courierPaid: orders.courierPaid,
         courierPaidBy: orders.courierPaidBy,
@@ -92,6 +94,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         "Conflict"
       );
     }
+
+    await recordOrderAudit({
+      orderId: order.id,
+      action: "COURIER_PAID",
+      actorId: auth.session.userId,
+      actorRole: "STAFF",
+      fromStatus: "AWAITING_PARCEL",
+      toStatus: "AWAITING_PARCEL",
+      cashDelta: -(order.price ?? 0),
+      metadata: { price: order.price ?? 0 },
+    });
 
     publishOrderSignal(["staff:orders"], {
       event: "COURIER_PAID",
