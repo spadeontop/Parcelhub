@@ -1,7 +1,0 @@
-$kind: collection
-description: "Tests backend validation for PUT /api/v1/customer/orders/:id (recipientName alpha-only + auto-capitalize, price numeric + range 0..50000, required fields). Set collection variables: baseUrl, token, orderId, trackingId."
-variables:
-  baseUrl: http://localhost:3000
-  token: YOUR_CUSTOMER_AUTH_TOKEN
-  orderId: YOUR_PENDING_ORDER_ID
-  trackingId: TRACK123456
