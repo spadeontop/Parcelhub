@@ -15,6 +15,7 @@ import {
 } from "@/app/lib/v1/orders";
 import { parseJsonBody } from "@/app/lib/v1/request";
 import { publishOrderSignal } from "@/app/lib/v1/realtime";
+import { validateAlphaName, validateOrderPrice } from "@/app/lib/v1/validation";
 import { jsonError, jsonSuccess } from "@/app/lib/response";
 import {
   CustomerGetOrderRes,
@@ -119,23 +120,22 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       typeof body.order.trackingId === "string" ? body.order.trackingId.trim() : "";
     const productName =
       typeof body.order.productName === "string" ? body.order.productName.trim() : "";
-    const recipientName =
-      typeof body.order.recipientName === "string" ? body.order.recipientName.trim() : "";
-    const price = body.order.price;
 
-    if (
-      !trackingId ||
-      !productName ||
-      !recipientName ||
-      typeof price !== "number" ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
-      return jsonError(
-        "trackingId, productName, recipientName, and a non-negative price are required",
-        400
-      );
+    if (!trackingId || !productName) {
+      return jsonError("trackingId and productName are required", 400);
     }
+
+    const recipientNameCheck = validateAlphaName(body.order.recipientName, "recipientName");
+    if (!recipientNameCheck.ok) {
+      return jsonError(recipientNameCheck.error, 400);
+    }
+    const recipientName = recipientNameCheck.value;
+
+    const priceCheck = validateOrderPrice(body.order.price);
+    if (!priceCheck.ok) {
+      return jsonError(priceCheck.error, 400);
+    }
+    const price = priceCheck.value;
 
     const [order] = await db
       .select({
