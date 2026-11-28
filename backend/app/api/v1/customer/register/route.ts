@@ -13,6 +13,12 @@ import {
   revokeUnsentOtp,
 } from "@/app/lib/v1/otp";
 import { jsonError, jsonSuccess } from "@/app/lib/response";
+import {
+  validateAlphaName,
+  validateMiddleInitial,
+  validatePassword,
+  validatePhoneNumber,
+} from "@/app/lib/v1/validation";
 import { CustomerRegisterReq, CustomerRegisterRes } from "@/app/types/v1/api";
 
 export async function POST(request: NextRequest) {
@@ -32,13 +38,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const email = body?.email ? normalizeEmail(body.email) : "";
-    const password = body?.password;
-    const firstName = body?.firstName?.trim();
-    const lastName = body?.lastName?.trim();
-    const phoneNumber = body?.phoneNumber?.trim();
-    const middleInitial = body?.middleInitial?.trim() || null;
 
-    if (!email || !password || !firstName || !lastName || !phoneNumber) {
+    if (!email) {
       return jsonError("Missing required registration fields", 400);
     }
 
@@ -46,13 +47,35 @@ export async function POST(request: NextRequest) {
       return jsonError("Invalid email format", 400);
     }
 
-    if (typeof password !== "string" || password.length < 6) {
-      return jsonError("Password must be at least 6 characters", 400);
+    const firstNameResult = validateAlphaName(body?.firstName, "firstName");
+    if (!firstNameResult.ok) {
+      return jsonError(firstNameResult.error, 400);
     }
+    const firstName = firstNameResult.value;
 
-    if (Buffer.byteLength(password, "utf-8") > 72) {
-      return jsonError("Password must not exceed 72 bytes", 400);
+    const lastNameResult = validateAlphaName(body?.lastName, "lastName");
+    if (!lastNameResult.ok) {
+      return jsonError(lastNameResult.error, 400);
     }
+    const lastName = lastNameResult.value;
+
+    const middleInitialResult = validateMiddleInitial(body?.middleInitial);
+    if (!middleInitialResult.ok) {
+      return jsonError(middleInitialResult.error, 400);
+    }
+    const middleInitial = middleInitialResult.value;
+
+    const phoneResult = validatePhoneNumber(body?.phoneNumber);
+    if (!phoneResult.ok) {
+      return jsonError(phoneResult.error, 400);
+    }
+    const phoneNumber = phoneResult.value;
+
+    const passwordResult = validatePassword(body?.password);
+    if (!passwordResult.ok) {
+      return jsonError(passwordResult.error, 400);
+    }
+    const password = passwordResult.value;
 
     // ---------------------------------------------------------
     // 3. Logic:
