@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -20,6 +20,7 @@ import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { FieldError } from '../common/FieldError';
 import { getPasswordRequirements, isValidEmail } from '../../utils/authValidation';
 import { authApi } from '../../services/authApi';
+import { v1Storage } from '../../utils/storage';
 
 const DEFAULT_RESEND_DELAY_SECONDS = 60;
 
@@ -50,6 +51,77 @@ export const RegisterScreen: React.FC = () => {
   const [isResending, setIsResending] = useState(false);
   const [resendDeadline, setResendDeadline] = useState(0);
   const [resendSeconds, setResendSeconds] = useState(0);
+  const hasHydratedDraftRef = useRef(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadDraft = async () => {
+      try {
+        const draft = await v1Storage.getRegistrationDraft();
+        if (!isMounted || !draft) return;
+
+        setCurrentStep(draft.currentStep);
+        setFirstName(draft.firstName);
+        setLastName(draft.lastName);
+        setMiddleInitial(draft.middleInitial);
+        setEmail(draft.email);
+        setPhone(draft.phone);
+        setPassword(draft.password);
+        setConfirmPassword(draft.confirmPassword);
+        setResendDeadline(draft.resendDeadline > Date.now() ? draft.resendDeadline : 0);
+      } finally {
+        if (isMounted) {
+          hasHydratedDraftRef.current = true;
+        }
+      }
+    };
+    loadDraft();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasHydratedDraftRef.current) return;
+
+    const isEmpty =
+      currentStep === 1 &&
+      !firstName &&
+      !lastName &&
+      !middleInitial &&
+      !email &&
+      !phone &&
+      !password &&
+      !confirmPassword &&
+      resendDeadline === 0;
+
+    if (isEmpty) {
+      void v1Storage.clearRegistrationDraft();
+      return;
+    }
+
+    void v1Storage.setRegistrationDraft({
+      currentStep,
+      firstName,
+      lastName,
+      middleInitial,
+      email,
+      phone,
+      password,
+      confirmPassword,
+      resendDeadline,
+    });
+  }, [
+    currentStep,
+    firstName,
+    lastName,
+    middleInitial,
+    email,
+    phone,
+    password,
+    confirmPassword,
+    resendDeadline,
+  ]);
 
   useEffect(() => {
     if (currentStep !== 3 || resendDeadline === 0) return;
@@ -195,6 +267,7 @@ export const RegisterScreen: React.FC = () => {
     setConfirmPasswordError('');
     setResendDeadline(0);
     setResendSeconds(0);
+    void v1Storage.clearRegistrationDraft();
     navigateTo('login');
   };
 

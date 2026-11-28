@@ -130,6 +130,10 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
               setSessionStatus('locked_mpin');
               resetNavigationTo('mpin_login');
             } else {
+              const regDraft = await v1Storage.getRegistrationDraft();
+              if (regDraft && regDraft.currentStep === 3 && regDraft.email.trim().length > 0) {
+                resetNavigationTo('register');
+              }
               setSessionStatus('unauthenticated');
             }
           }
@@ -137,6 +141,10 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
           setSessionStatus('locked_mpin');
           resetNavigationTo('mpin_login');
         } else {
+          const regDraft = await v1Storage.getRegistrationDraft();
+          if (regDraft && regDraft.currentStep === 3 && regDraft.email.trim().length > 0) {
+            resetNavigationTo('register');
+          }
           setSessionStatus('unauthenticated');
         }
       } catch {
@@ -179,6 +187,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
 
       showToast(res.statusMessage || 'Registration successful');
       if (res.preAuthToken && !res.emailVerificationRequired) {
+        await v1Storage.clearRegistrationDraft();
         setActiveScreen('mpin_create');
       }
       return res;
@@ -197,6 +206,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
       }));
 
       showToast(res.statusMessage || 'Email verified successfully');
+      await v1Storage.clearRegistrationDraft();
       setActiveScreen(res.hasMpin ? 'mpin_login' : 'mpin_create');
       return res;
     },
