@@ -37,6 +37,26 @@ export type AiVerificationOutcome =
   | "DUPLICATE_TRACKING"
   | "PROVIDER_ERROR";
 
+export type OrderAuditAction =
+  | "ACTIVATED"
+  | "COURIER_PAID"
+  | "PHOTO_ATTACHED"
+  | "CLAIMED"
+  | "CANCELLED"
+  | "REFUNDED";
+
+export type AdminActionType =
+  | "ADMIN_LOGIN"
+  | "ADMIN_LOGOUT"
+  | "STAFF_CREATED"
+  | "STAFF_UPDATED"
+  | "STAFF_PASSWORD_RESET"
+  | "STAFF_DISABLED"
+  | "STAFF_REACTIVATED"
+  | "CUSTOMER_BLACKLISTED"
+  | "CUSTOMER_RESTORED"
+  | "AI_CONFIG_UPDATED";
+
 export const customers = pgTable("customers", {
   id: text("id")
     .primaryKey()
@@ -70,6 +90,31 @@ export const staff = pgTable("staff", {
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   middleInitial: text("middle_initial"),
+  isActive: boolean("is_active").default(true).notNull(),
+  disabledAt: timestamp("disabled_at", { withTimezone: true }),
+  disabledReason: text("disabled_reason"),
+  tokenVersion: integer("token_version").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const admins = pgTable("admins", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => uuidv7()),
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  middleInitial: text("middle_initial"),
+  isActive: boolean("is_active").default(true).notNull(),
+  tokenVersion: integer("token_version").default(0).notNull(),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -262,6 +307,65 @@ export const emailVerificationCodes = pgTable(
   ]
 );
 
+export const orderAudits = pgTable(
+  "order_audits",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    action: text("action").$type<OrderAuditAction>().notNull(),
+    actorId: text("actor_id").notNull(),
+    actorRole: text("actor_role").$type<OrderActorRole | "ADMIN">().notNull(),
+    fromStatus: text("from_status").$type<OrderStatus>(),
+    toStatus: text("to_status").$type<OrderStatus>().notNull(),
+    cashDelta: doublePrecision("cash_delta").default(0).notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("order_audits_order_created_idx").on(
+      table.orderId,
+      table.createdAt.desc()
+    ),
+    index("order_audits_actor_created_idx").on(
+      table.actorId,
+      table.createdAt.desc()
+    ),
+    index("order_audits_created_at_idx").on(table.createdAt.desc()),
+  ]
+);
+
+export const adminActionLogs = pgTable(
+  "admin_action_logs",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    adminId: text("admin_id").references(() => admins.id, {
+      onDelete: "set null",
+    }),
+    action: text("action").$type<AdminActionType>().notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id"),
+    details: jsonb("details").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("admin_logs_admin_created_idx").on(
+      table.adminId,
+      table.createdAt.desc()
+    ),
+    index("admin_logs_created_at_idx").on(table.createdAt.desc()),
+  ]
+);
+
 export type CustomerRow = typeof customers.$inferSelect;
 export type NewCustomerRow = typeof customers.$inferInsert;
 
@@ -270,6 +374,9 @@ export type NewEmailVerificationCodeRow = typeof emailVerificationCodes.$inferIn
 
 export type StaffRow = typeof staff.$inferSelect;
 export type NewStaffRow = typeof staff.$inferInsert;
+
+export type AdminRow = typeof admins.$inferSelect;
+export type NewAdminRow = typeof admins.$inferInsert;
 
 export type OrderRow = typeof orders.$inferSelect;
 export type NewOrderRow = typeof orders.$inferInsert;
@@ -282,3 +389,9 @@ export type NewFcmTokenRow = typeof fcmTokens.$inferInsert;
 
 export type AiVerificationLogRow = typeof aiVerificationLogs.$inferSelect;
 export type NewAiVerificationLogRow = typeof aiVerificationLogs.$inferInsert;
+
+export type OrderAuditRow = typeof orderAudits.$inferSelect;
+export type NewOrderAuditRow = typeof orderAudits.$inferInsert;
+
+export type AdminActionLogRow = typeof adminActionLogs.$inferSelect;
+export type NewAdminActionLogRow = typeof adminActionLogs.$inferInsert;

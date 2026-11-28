@@ -3,6 +3,7 @@ import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { authenticateStaffRequest } from "@/app/lib/v1/auth";
+import { recordOrderAudit } from "@/app/lib/v1/audit";
 import { isUniqueViolation } from "@/app/lib/v1/db-errors";
 import { sendFcmNotification } from "@/app/lib/v1/fcm";
 import { publishOrderSignal } from "@/app/lib/v1/realtime";
@@ -125,6 +126,24 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         if (!activated) {
           return { activated: undefined, autoCancelled: [] as AutoCancelledRow[] };
         }
+
+        await recordOrderAudit(
+          {
+            orderId: order.id,
+            action: "ACTIVATED",
+            actorId: auth.session!.userId,
+            actorRole: "STAFF",
+            fromStatus: "PAYMENT_REQUIRED",
+            toStatus: "AWAITING_PARCEL",
+            cashDelta: order.price,
+            metadata: {
+              amountReceived: body.amountReceived,
+              change,
+              price: order.price,
+            },
+          },
+          tx
+        );
 
         if (!normalizedTrackingId) {
           return { activated, autoCancelled: [] as AutoCancelledRow[] };

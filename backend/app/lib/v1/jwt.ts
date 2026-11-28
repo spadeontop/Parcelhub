@@ -232,22 +232,25 @@ export interface V1StaffTokenPayload extends JWTPayload {
   role: "STAFF";
   username: string;
   type: "AUTH" | "REFRESH";
+  tv?: number;
 }
 
 /**
  * Mint an independent Staff session auth token (indefinite / non-expiring for uninterrupted POS/terminal monitoring).
- * Only invalidates when the client logs out.
+ * Invalidates when the client logs out or admin bumps tokenVersion / disables the staff account.
  */
 export async function signStaffAuthToken(payload: {
   userId: string;
   role: "STAFF";
   username: string;
+  tokenVersion?: number;
 }): Promise<string> {
   return new SignJWT({
     userId: payload.userId,
     role: payload.role,
     username: payload.username,
     type: "AUTH",
+    tv: payload.tokenVersion ?? 0,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -261,12 +264,14 @@ export async function signStaffRefreshToken(payload: {
   userId: string;
   role: "STAFF";
   username: string;
+  tokenVersion?: number;
 }): Promise<string> {
   return new SignJWT({
     userId: payload.userId,
     role: payload.role,
     username: payload.username,
     type: "REFRESH",
+    tv: payload.tokenVersion ?? 0,
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()

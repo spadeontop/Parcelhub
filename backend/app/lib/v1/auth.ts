@@ -183,6 +183,22 @@ export async function authenticateStaffRequest(
       };
     }
 
+    if (!staffMember.isActive) {
+      return {
+        session: null,
+        error: "Staff account has been disabled. Contact an administrator.",
+        status: 403,
+      };
+    }
+
+    if ((payload.tv ?? 0) !== staffMember.tokenVersion) {
+      return {
+        session: null,
+        error: "Session revoked. Please log in again.",
+        status: 401,
+      };
+    }
+
     return {
       session: payload,
       staff: staffMember,
