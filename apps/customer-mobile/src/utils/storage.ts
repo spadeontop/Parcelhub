@@ -6,6 +6,19 @@ const V1_AUTH_TOKEN_KEY = 'parcelhub_v1_auth_token';
 const V1_REFRESH_TOKEN_KEY = 'parcelhub_v1_refresh_token';
 const V1_PROFILE_KEY = 'parcelhub_v1_customer_profile';
 const V1_PUSH_ENABLED_KEY = 'parcelhub_v1_push_notifications_enabled';
+const V1_REGISTRATION_DRAFT_KEY = 'parcelhub_v1_registration_draft';
+
+export type RegistrationDraft = {
+  currentStep: 1 | 2 | 3;
+  firstName: string;
+  lastName: string;
+  middleInitial: string;
+  email: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+  resendDeadline: number;
+};
 
 const isWeb = typeof window !== 'undefined' && Boolean(window.localStorage);
 
@@ -105,12 +118,44 @@ export const v1Storage = {
     await storageAdapter.setItem(V1_PUSH_ENABLED_KEY, enabled ? 'true' : 'false');
   },
 
+  async getRegistrationDraft(): Promise<RegistrationDraft | null> {
+    try {
+      const raw = await storageAdapter.getItem(V1_REGISTRATION_DRAFT_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      const step = parsed.currentStep === 2 || parsed.currentStep === 3 ? parsed.currentStep : 1;
+      return {
+        currentStep: step,
+        firstName: typeof parsed.firstName === 'string' ? parsed.firstName : '',
+        lastName: typeof parsed.lastName === 'string' ? parsed.lastName : '',
+        middleInitial: typeof parsed.middleInitial === 'string' ? parsed.middleInitial : '',
+        email: typeof parsed.email === 'string' ? parsed.email : '',
+        phone: typeof parsed.phone === 'string' ? parsed.phone : '',
+        password: typeof parsed.password === 'string' ? parsed.password : '',
+        confirmPassword: typeof parsed.confirmPassword === 'string' ? parsed.confirmPassword : '',
+        resendDeadline: typeof parsed.resendDeadline === 'number' ? parsed.resendDeadline : 0,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async setRegistrationDraft(draft: RegistrationDraft): Promise<void> {
+    await storageAdapter.setItem(V1_REGISTRATION_DRAFT_KEY, JSON.stringify(draft));
+  },
+
+  async clearRegistrationDraft(): Promise<void> {
+    await storageAdapter.deleteItem(V1_REGISTRATION_DRAFT_KEY);
+  },
+
   async clearAllTokens(): Promise<void> {
     await Promise.all([
       storageAdapter.deleteItem(V1_PRE_AUTH_TOKEN_KEY),
       storageAdapter.deleteItem(V1_AUTH_TOKEN_KEY),
       storageAdapter.deleteItem(V1_REFRESH_TOKEN_KEY),
       storageAdapter.deleteItem(V1_PROFILE_KEY),
+      storageAdapter.deleteItem(V1_REGISTRATION_DRAFT_KEY),
     ]);
   },
 };
