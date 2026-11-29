@@ -4,6 +4,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "ParcelHub Admin",
   description: "ParcelHub Hub Operations & Administration",
+  icons: {
+    icon: "/parcelhub-logo.png",
+  },
 };
 
 export default function RootLayout({

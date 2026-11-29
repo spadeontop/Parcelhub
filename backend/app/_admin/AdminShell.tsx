@@ -72,9 +72,11 @@ export function AdminShell({
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-60 md:flex-col bg-white border-r border-slate-200/80 fixed inset-y-0 left-0 z-20">
         <div className="h-16 px-6 flex items-center gap-2.5 border-b border-slate-100">
-          <div className="w-7 h-7 rounded-lg bg-[#215cd4] flex items-center justify-center text-white font-semibold text-sm">
-            P
-          </div>
+          <img
+            src="/parcelhub-logo.png"
+            alt="ParcelHub"
+            className="w-7 h-7 rounded-lg object-contain"
+          />
           <span className="font-semibold text-[15px] tracking-tight text-slate-900">
             ParcelHub
           </span>
@@ -133,7 +135,14 @@ export function AdminShell({
           />
           <aside className="relative w-64 max-w-full bg-white flex flex-col z-50 border-r border-slate-200">
             <div className="h-16 px-5 flex items-center justify-between border-b border-slate-100">
-              <span className="font-semibold text-slate-900">ParcelHub</span>
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/parcelhub-logo.png"
+                  alt="ParcelHub"
+                  className="w-7 h-7 rounded-lg object-contain"
+                />
+                <span className="font-semibold text-slate-900">ParcelHub</span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
