@@ -26,11 +26,98 @@ const ALL_STATUSES: OrderStatus[] = [
   "REFUNDED",
 ];
 
-function formatDayKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+type DashboardRange = "24h" | "7d" | "8w" | "6m";
+
+const MONTH_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+function parseRange(raw: string | null): DashboardRange {
+  if (raw === "24h" || raw === "7d" || raw === "8w" || raw === "6m") {
+    return raw;
+  }
+  return "7d";
+}
+
+function buildBuckets(range: DashboardRange, now: Date) {
+  const keys: string[] = [];
+  const labels: string[] = [];
+  let startDate: Date;
+  let keyForDate: (d: Date) => string;
+
+  if (range === "24h") {
+    const endHour = new Date(now);
+    endHour.setMinutes(0, 0, 0);
+    startDate = new Date(endHour);
+    startDate.setHours(startDate.getHours() - 23);
+
+    keyForDate = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}`;
+
+    for (let i = 0; i < 24; i++) {
+      const d = new Date(startDate);
+      d.setHours(startDate.getHours() + i);
+      keys.push(keyForDate(d));
+      const h = d.getHours();
+      const suffix = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 || 12;
+      labels.push(`${h12} ${suffix}`);
+    }
+  } else if (range === "8w") {
+    // 8 weekly buckets ending on the current week (Monday-based)
+    const curWeekStart = new Date(now);
+    curWeekStart.setHours(0, 0, 0, 0);
+    const dayOfWeek = (curWeekStart.getDay() + 6) % 7; // Mon=0..Sun=6
+    curWeekStart.setDate(curWeekStart.getDate() - dayOfWeek);
+
+    startDate = new Date(curWeekStart);
+    startDate.setDate(startDate.getDate() - 7 * 7);
+
+    keyForDate = (d: Date) => {
+      const copy = new Date(d);
+      copy.setHours(0, 0, 0, 0);
+      const dow = (copy.getDay() + 6) % 7;
+      copy.setDate(copy.getDate() - dow);
+      return `${copy.getFullYear()}-${String(copy.getMonth() + 1).padStart(2, "0")}-${String(copy.getDate()).padStart(2, "0")}`;
+    };
+
+    for (let i = 0; i < 8; i++) {
+      const d = new Date(startDate);
+      d.setDate(startDate.getDate() + i * 7);
+      keys.push(keyForDate(d));
+      labels.push(`${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`);
+    }
+  } else if (range === "6m") {
+    startDate = new Date(now.getFullYear(), now.getMonth() - 5, 1, 0, 0, 0, 0);
+
+    keyForDate = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+
+    for (let i = 0; i < 6; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth() + i, 1);
+      keys.push(keyForDate(d));
+      labels.push(MONTH_SHORT[d.getMonth()]);
+    }
+  } else {
+    // 7d default
+    const todayStart = new Date(now);
+    todayStart.setHours(0, 0, 0, 0);
+    startDate = new Date(todayStart);
+    startDate.setDate(startDate.getDate() - 6);
+
+    keyForDate = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(startDate);
+      d.setDate(startDate.getDate() + i);
+      keys.push(keyForDate(d));
+      labels.push(`${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`);
+    }
+  }
+
+  return { keys, labels, startDate, keyForDate };
 }
 
 export async function GET(request: NextRequest) {
@@ -40,19 +127,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const range = parseRange(request.nextUrl.searchParams.get("range"));
     const now = new Date();
-    const todayStart = new Date(now);
-    todayStart.setHours(0, 0, 0, 0);
-
-    const sevenDaysAgo = new Date(todayStart);
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-
-    const dayKeys: string[] = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(sevenDaysAgo);
-      d.setDate(sevenDaysAgo.getDate() + i);
-      dayKeys.push(formatDayKey(d));
-    }
+    const { keys: bucketKeys, labels, startDate, keyForDate } = buildBuckets(range, now);
 
     const [
       statusRows,
@@ -79,7 +156,7 @@ export async function GET(request: NextRequest) {
           activatedAt: orders.activatedAt,
         })
         .from(orders)
-        .where(gte(orders.timestamp, sevenDaysAgo)),
+        .where(gte(orders.timestamp, startDate)),
       db
         .select({
           id: orderAudits.id,
@@ -93,7 +170,7 @@ export async function GET(request: NextRequest) {
           createdAt: orderAudits.createdAt,
         })
         .from(orderAudits)
-        .where(gte(orderAudits.createdAt, sevenDaysAgo))
+        .where(gte(orderAudits.createdAt, startDate))
         .orderBy(desc(orderAudits.createdAt)),
       db
         .select({
@@ -146,33 +223,35 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Build 7-day daily series
-    const netCashByDay = new Map<string, number>(dayKeys.map((k) => [k, 0]));
-    const grossVolumeByDay = new Map<string, number>(dayKeys.map((k) => [k, 0]));
-    const inHubByDay = new Map<string, number>(dayKeys.map((k) => [k, 0]));
-    const claimedByDay = new Map<string, number>(dayKeys.map((k) => [k, 0]));
+    // Build bucketed series for selected range
+    const netCashByBucket = new Map<string, number>(bucketKeys.map((k) => [k, 0]));
+    const grossVolumeByBucket = new Map<string, number>(bucketKeys.map((k) => [k, 0]));
+    const inHubByBucket = new Map<string, number>(bucketKeys.map((k) => [k, 0]));
+    const claimedByBucket = new Map<string, number>(bucketKeys.map((k) => [k, 0]));
 
     for (const a of recentAudits) {
-      const k = formatDayKey(new Date(a.createdAt));
-      if (netCashByDay.has(k)) {
-        netCashByDay.set(k, (netCashByDay.get(k) ?? 0) + (a.cashDelta ?? 0));
+      const k = keyForDate(new Date(a.createdAt));
+      if (netCashByBucket.has(k)) {
+        netCashByBucket.set(k, (netCashByBucket.get(k) ?? 0) + (a.cashDelta ?? 0));
       }
-      if (a.action === "CLAIMED" && claimedByDay.has(k)) {
-        claimedByDay.set(k, (claimedByDay.get(k) ?? 0) + 1);
+      if (a.action === "CLAIMED" && claimedByBucket.has(k)) {
+        claimedByBucket.set(k, (claimedByBucket.get(k) ?? 0) + 1);
       }
     }
 
     for (const o of recentOrders) {
-      const k = formatDayKey(new Date(o.timestamp));
-      if (grossVolumeByDay.has(k) && o.status !== "PENDING_INITIALIZATION" && o.status !== "CANCELLED") {
-        grossVolumeByDay.set(k, (grossVolumeByDay.get(k) ?? 0) + (o.price ?? 0));
+      const k = keyForDate(new Date(o.timestamp));
+      if (grossVolumeByBucket.has(k) && o.status !== "PENDING_INITIALIZATION" && o.status !== "CANCELLED") {
+        grossVolumeByBucket.set(k, (grossVolumeByBucket.get(k) ?? 0) + (o.price ?? 0));
       }
-      if (inHubByDay.has(k) && (o.status === "AWAITING_PARCEL" || o.status === "READY_TO_CLAIM")) {
-        inHubByDay.set(k, (inHubByDay.get(k) ?? 0) + 1);
+      if (inHubByBucket.has(k) && (o.status === "AWAITING_PARCEL" || o.status === "READY_TO_CLAIM")) {
+        inHubByBucket.set(k, (inHubByBucket.get(k) ?? 0) + 1);
       }
     }
 
-    const todayKey = dayKeys[dayKeys.length - 1];
+    const netCashSeries = bucketKeys.map((k) => netCashByBucket.get(k) ?? 0);
+    const grossVolumeSeries = bucketKeys.map((k) => grossVolumeByBucket.get(k) ?? 0);
+    const claimedSeries = bucketKeys.map((k) => claimedByBucket.get(k) ?? 0);
     const parcelsInHubTotal = statusCounts.AWAITING_PARCEL + statusCounts.READY_TO_CLAIM;
     const claimedTotal = statusCounts.CLAIMED;
 
@@ -217,25 +296,26 @@ export async function GET(request: NextRequest) {
 
     return jsonSuccess({
       kpis: {
+        range,
         todayNetCash: {
-          value: netCashByDay.get(todayKey) ?? 0,
-          series: dayKeys.map((k) => netCashByDay.get(k) ?? 0),
+          value: netCashSeries.reduce((a, b) => a + b, 0),
+          series: netCashSeries,
         },
         grossOrderVolume: {
-          value: grossVolumeByDay.get(todayKey) ?? 0,
-          series: dayKeys.map((k) => grossVolumeByDay.get(k) ?? 0),
+          value: grossVolumeSeries.reduce((a, b) => a + b, 0),
+          series: grossVolumeSeries,
         },
         parcelsInHub: {
           value: parcelsInHubTotal,
-          series: dayKeys.map((k, idx) =>
-            idx === dayKeys.length - 1 ? parcelsInHubTotal : inHubByDay.get(k) ?? 0
+          series: bucketKeys.map((k, idx) =>
+            idx === bucketKeys.length - 1 ? parcelsInHubTotal : inHubByBucket.get(k) ?? 0
           ),
         },
         parcelsClaimed: {
           value: claimedTotal,
-          series: dayKeys.map((k) => claimedByDay.get(k) ?? 0),
+          series: claimedSeries,
         },
-        labels: dayKeys,
+        labels,
       },
       statusCounts,
       totalOrders: Object.values(statusCounts).reduce((a, b) => a + b, 0),

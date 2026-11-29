@@ -12,8 +12,18 @@ import {
   fmtRelative,
 } from "./_admin/formatters";
 
+type DashboardRange = "24h" | "7d" | "8w" | "6m";
+
+const RANGE_OPTIONS: Array<{ value: DashboardRange; label: string; trendLabel: string }> = [
+  { value: "24h", label: "24H", trendLabel: "24-hour trend" },
+  { value: "7d", label: "7D", trendLabel: "7-day trend" },
+  { value: "8w", label: "8W", trendLabel: "8-week trend" },
+  { value: "6m", label: "6M", trendLabel: "6-month trend" },
+];
+
 interface DashboardData {
   kpis: {
+    range?: DashboardRange;
     todayNetCash: { value: number; series: number[] };
     grossOrderVolume: { value: number; series: number[] };
     parcelsInHub: { value: number; series: number[] };
@@ -39,14 +49,34 @@ interface DashboardData {
 }
 
 export default function DashboardPage() {
+  const [range, setRange] = useState<DashboardRange>("7d");
   const [data, setData] = useState<DashboardData | null>(null);
+  const [loadingRange, setLoadingRange] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    adminFetch<DashboardData>("/api/v1/admin/dashboard")
-      .then(setData)
-      .catch((err) => setError(err.message || "Failed to load dashboard"));
-  }, []);
+    let active = true;
+    setLoadingRange(true);
+    adminFetch<DashboardData>(`/api/v1/admin/dashboard?range=${range}`)
+      .then((res) => {
+        if (active) {
+          setData(res);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err.message || "Failed to load dashboard");
+      })
+      .finally(() => {
+        if (active) setLoadingRange(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [range]);
+
+  const activeRangeMeta =
+    RANGE_OPTIONS.find((opt) => opt.value === range) ?? RANGE_OPTIONS[1];
 
   const incomingCount =
     (data?.statusCounts.PENDING_INITIALIZATION ?? 0) +
@@ -68,81 +98,118 @@ export default function DashboardPage() {
 
       {/* Unified 2x2 Divided KPI Card */}
       <section className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-          {/* Row 1 */}
-          <div className="p-6 border-b border-slate-100">
-            <div className="flex items-baseline justify-between mb-1">
-              <span className="text-xs font-medium text-slate-500">
-                Today&apos;s Net Cash
-              </span>
-              <span className="text-xs font-medium text-emerald-600">
-                7-day trend
-              </span>
-            </div>
-            <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
-              {data ? fmtPhpCompact(data.kpis.todayNetCash.value) : "—"}
-            </p>
-            <Sparkline
-              data={data?.kpis.todayNetCash.series ?? [0, 0]}
-              color="#10b780"
-            />
-          </div>
-
-          <div className="p-6 border-b border-slate-100">
-            <div className="flex items-baseline justify-between mb-1">
-              <span className="text-xs font-medium text-slate-500">
-                Gross Order Volume
-              </span>
-              <span className="text-xs font-medium text-[#215cd4]">
-                7-day trend
-              </span>
-            </div>
-            <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
-              {data ? fmtPhpCompact(data.kpis.grossOrderVolume.value) : "—"}
-            </p>
-            <Sparkline
-              data={data?.kpis.grossOrderVolume.series ?? [0, 0]}
-              color="#215cd4"
-            />
+        <div className="px-6 py-3 border-b border-slate-100 flex items-center justify-between gap-4">
+          <span className="text-xs font-medium text-slate-500">
+            Overview · {activeRangeMeta.trendLabel}
+          </span>
+          <div className="inline-flex items-center rounded-lg bg-slate-100/90 p-0.5">
+            {RANGE_OPTIONS.map((opt) => {
+              const selected = opt.value === range;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setRange(opt.value)}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer ${
+                    selected
+                      ? "bg-white text-slate-900 shadow-2xs"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-          {/* Row 2 */}
-          <div className="p-6">
-            <div className="flex items-baseline justify-between mb-1">
-              <span className="text-xs font-medium text-slate-500">
-                Parcels in Hub
-              </span>
-              <span className="text-xs font-medium text-[#215cd4]">
-                Active now
-              </span>
+        <div
+          className={`transition-opacity duration-150 ${
+            loadingRange && data ? "opacity-60" : "opacity-100"
+          }`}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+            {/* Row 1 */}
+            <div className="p-6 border-b border-slate-100">
+              <div className="flex items-baseline justify-between mb-1">
+                <span className="text-xs font-medium text-slate-500">
+                  Net Cash
+                </span>
+                <span className="text-xs font-medium text-emerald-600">
+                  {activeRangeMeta.trendLabel}
+                </span>
+              </div>
+              <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
+                {data ? fmtPhpCompact(data.kpis.todayNetCash.value) : "—"}
+              </p>
+              <Sparkline
+                data={data?.kpis.todayNetCash.series ?? [0, 0]}
+                labels={data?.kpis.labels}
+                color="#10b780"
+                formatValue={fmtPhpCompact}
+              />
             </div>
-            <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
-              {data ? data.kpis.parcelsInHub.value.toLocaleString() : "—"}
-            </p>
-            <Sparkline
-              data={data?.kpis.parcelsInHub.series ?? [0, 0]}
-              color="#215cd4"
-            />
+
+            <div className="p-6 border-b border-slate-100">
+              <div className="flex items-baseline justify-between mb-1">
+                <span className="text-xs font-medium text-slate-500">
+                  Gross Order Volume
+                </span>
+                <span className="text-xs font-medium text-[#215cd4]">
+                  {activeRangeMeta.trendLabel}
+                </span>
+              </div>
+              <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
+                {data ? fmtPhpCompact(data.kpis.grossOrderVolume.value) : "—"}
+              </p>
+              <Sparkline
+                data={data?.kpis.grossOrderVolume.series ?? [0, 0]}
+                labels={data?.kpis.labels}
+                color="#215cd4"
+                formatValue={fmtPhpCompact}
+              />
+            </div>
           </div>
 
-          <div className="p-6">
-            <div className="flex items-baseline justify-between mb-1">
-              <span className="text-xs font-medium text-slate-500">
-                Parcels Claimed
-              </span>
-              <span className="text-xs font-medium text-emerald-600">
-                Completed
-              </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+            {/* Row 2 */}
+            <div className="p-6">
+              <div className="flex items-baseline justify-between mb-1">
+                <span className="text-xs font-medium text-slate-500">
+                  Parcels in Hub
+                </span>
+                <span className="text-xs font-medium text-[#215cd4]">
+                  Active now
+                </span>
+              </div>
+              <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
+                {data ? data.kpis.parcelsInHub.value.toLocaleString() : "—"}
+              </p>
+              <Sparkline
+                data={data?.kpis.parcelsInHub.series ?? [0, 0]}
+                labels={data?.kpis.labels}
+                color="#215cd4"
+              />
             </div>
-            <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
-              {data ? data.kpis.parcelsClaimed.value.toLocaleString() : "—"}
-            </p>
-            <Sparkline
-              data={data?.kpis.parcelsClaimed.series ?? [0, 0]}
-              color="#10b780"
-            />
+
+            <div className="p-6">
+              <div className="flex items-baseline justify-between mb-1">
+                <span className="text-xs font-medium text-slate-500">
+                  Parcels Claimed
+                </span>
+                <span className="text-xs font-medium text-emerald-600">
+                  Completed
+                </span>
+              </div>
+              <p className="text-2xl font-semibold tracking-tight text-slate-900 mb-4">
+                {data ? data.kpis.parcelsClaimed.value.toLocaleString() : "—"}
+              </p>
+              <Sparkline
+                data={data?.kpis.parcelsClaimed.series ?? [0, 0]}
+                labels={data?.kpis.labels}
+                color="#10b780"
+              />
+            </div>
           </div>
         </div>
       </section>
