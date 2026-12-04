@@ -95,7 +95,10 @@ export const OrderCancelledView: React.FC<OrderCancelledViewProps> = ({
 
       <OrderSectionCard title="PAYMENT SUMMARY">
         <View className="mt-3.5 gap-3">
-          <OrderAmountRow label="Order Total" value={formatPesoOrDash(price)} />
+          <OrderAmountRow
+            label="Order Total"
+            value={price === 0 ? 'Prepaid' : formatPesoOrDash(price)}
+          />
           <OrderAmountRow
             label="Refund Due"
             value="₱0"

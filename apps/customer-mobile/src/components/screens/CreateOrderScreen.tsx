@@ -55,6 +55,7 @@ export const CreateOrderScreen: React.FC = () => {
   const receiptShakeAnim = useRef(new Animated.Value(0)).current;
   const detailsShakeAnim = useRef(new Animated.Value(0)).current;
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastNonZeroAmountRef = useRef<string>('');
 
   const [isPicking, setIsPicking] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -117,10 +118,13 @@ export const CreateOrderScreen: React.FC = () => {
   const totalAmount = orderDraft.totalAmount || '';
   const trackingId = orderDraft.trackingId || '';
 
-  const liveAmountResult =
-    isDetailsActive && totalAmount.trim().length > 0
-      ? validateOrderPrice(totalAmount)
-      : null;
+  const parsedAmountResult =
+    totalAmount.trim().length > 0 ? validateOrderPrice(totalAmount) : null;
+  const isAlreadyPaid = Boolean(
+    parsedAmountResult?.ok && parsedAmountResult.value === 0
+  );
+
+  const liveAmountResult = isDetailsActive ? parsedAmountResult : null;
   const amountError =
     liveAmountResult && !liveAmountResult.ok ? liveAmountResult.error : '';
 
@@ -199,6 +203,7 @@ export const CreateOrderScreen: React.FC = () => {
 
         clearTransientFeedback();
         setIsConfirmed(false);
+        lastNonZeroAmountRef.current = '';
         updateOrderDraft({
           orderId: null,
           ticketCode: null,
@@ -420,6 +425,7 @@ export const CreateOrderScreen: React.FC = () => {
                 product={product}
                 recipient={recipient}
                 totalAmount={totalAmount}
+                isAlreadyPaid={isAlreadyPaid}
                 trackingId={trackingId}
                 isTrackingIdLocked={isTrackingIdLocked}
                 fieldErrors={{
@@ -444,7 +450,24 @@ export const CreateOrderScreen: React.FC = () => {
                   if (fieldErrors.amount) {
                     setFieldErrors((prev) => ({ ...prev, amount: undefined }));
                   }
+                  const parsed = validateOrderPrice(text);
+                  if (parsed.ok && parsed.value > 0) {
+                    lastNonZeroAmountRef.current = text;
+                  }
                   updateOrderDraft({ totalAmount: text });
+                }}
+                onToggleAlreadyPaid={(checked) => {
+                  if (fieldErrors.amount) {
+                    setFieldErrors((prev) => ({ ...prev, amount: undefined }));
+                  }
+                  if (checked) {
+                    if (parsedAmountResult?.ok && parsedAmountResult.value > 0) {
+                      lastNonZeroAmountRef.current = totalAmount;
+                    }
+                    updateOrderDraft({ totalAmount: '0' });
+                  } else {
+                    updateOrderDraft({ totalAmount: lastNonZeroAmountRef.current || '' });
+                  }
                 }}
                 onChangeTrackingId={(text) => {
                   if (isTrackingIdLocked) return;
