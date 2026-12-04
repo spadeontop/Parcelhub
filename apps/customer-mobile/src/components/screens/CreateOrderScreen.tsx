@@ -118,15 +118,13 @@ export const CreateOrderScreen: React.FC = () => {
   const totalAmount = orderDraft.totalAmount || '';
   const trackingId = orderDraft.trackingId || '';
 
-  const rawAmountNumber = parseCurrency(totalAmount);
-  const isAmountValid =
-    totalAmount.trim().length > 0 && rawAmountNumber >= 0 && !isNaN(rawAmountNumber);
-  const isAlreadyPaid = isAmountValid && rawAmountNumber === 0;
+  const parsedAmountResult =
+    totalAmount.trim().length > 0 ? validateOrderPrice(totalAmount) : null;
+  const isAlreadyPaid = Boolean(
+    parsedAmountResult?.ok && parsedAmountResult.value === 0
+  );
 
-  const liveAmountResult =
-    isDetailsActive && totalAmount.trim().length > 0
-      ? validateOrderPrice(totalAmount)
-      : null;
+  const liveAmountResult = isDetailsActive ? parsedAmountResult : null;
   const amountError =
     liveAmountResult && !liveAmountResult.ok ? liveAmountResult.error : '';
 
@@ -452,8 +450,8 @@ export const CreateOrderScreen: React.FC = () => {
                   if (fieldErrors.amount) {
                     setFieldErrors((prev) => ({ ...prev, amount: undefined }));
                   }
-                  const parsed = parseCurrency(text);
-                  if (text.trim().length > 0 && !isNaN(parsed) && parsed > 0) {
+                  const parsed = validateOrderPrice(text);
+                  if (parsed.ok && parsed.value > 0) {
                     lastNonZeroAmountRef.current = text;
                   }
                   updateOrderDraft({ totalAmount: text });
@@ -463,7 +461,7 @@ export const CreateOrderScreen: React.FC = () => {
                     setFieldErrors((prev) => ({ ...prev, amount: undefined }));
                   }
                   if (checked) {
-                    if (isAmountValid && rawAmountNumber > 0) {
+                    if (parsedAmountResult?.ok && parsedAmountResult.value > 0) {
                       lastNonZeroAmountRef.current = totalAmount;
                     }
                     updateOrderDraft({ totalAmount: '0' });
