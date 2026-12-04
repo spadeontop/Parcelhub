@@ -132,13 +132,19 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                 className="flex-1 py-2.5 rounded-[8px] items-center justify-center"
                 style={
                   !isAlreadyPaid
-                    ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                    ? isActive
+                      ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                      : { backgroundColor: '#ffffff' }
                     : undefined
                 }
               >
                 <Text
                   className={`text-[12px] font-semibold ${
-                    !isAlreadyPaid ? "text-white" : "text-[#475569]"
+                    !isAlreadyPaid
+                      ? isActive
+                        ? 'text-white'
+                        : 'text-[#64748b]'
+                      : 'text-[#475569]'
                   }`}
                 >
                   Cash on Delivery
@@ -154,13 +160,19 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                 className="flex-1 py-2 rounded-[8px] items-center justify-center"
                 style={
                   isAlreadyPaid
-                    ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                    ? isActive
+                      ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                      : { backgroundColor: '#ffffff' }
                     : undefined
                 }
               >
                 <Text
                   className={`text-[12px] font-semibold ${
-                    isAlreadyPaid ? "text-white" : "text-[#475569]"
+                    isAlreadyPaid
+                      ? isActive
+                        ? 'text-white'
+                        : 'text-[#64748b]'
+                      : 'text-[#475569]'
                   }`}
                 >
                   Already Paid
@@ -169,7 +181,11 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             </View>
 
             {isAlreadyPaid ? (
-              <Text className="text-[11.5px] text-[#215cd4] text-right mt-1.5 px-2">
+              <Text
+                className={`text-[11.5px] text-right mt-1.5 px-2 ${
+                  isActive ? 'text-[#215cd4]' : 'text-[#64748b]'
+                }`}
+              >
                 Prepaid no cash to collect upon delivery.
               </Text>
             ) : (
