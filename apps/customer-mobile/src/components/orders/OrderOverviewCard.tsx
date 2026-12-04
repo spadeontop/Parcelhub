@@ -37,8 +37,9 @@ export const OrderOverviewCard: React.FC<OrderOverviewCardProps> = ({
 }) => {
   const isUnpaid = status === 'PAYMENT_REQUIRED' || status === 'PENDING_INITIALIZATION';
   const isClaimed = status === 'CLAIMED';
+  const isPrepaid = price === 0;
   const paidDisplayAmount = amountReceived ?? price;
-  const formattedPrice = formatPesoOrDash(price);
+  const formattedPrice = isPrepaid ? 'Prepaid' : formatPesoOrDash(price);
   const changeLabel = isClaimed ? 'Change Returned' : 'Change';
 
   return (
@@ -69,15 +70,21 @@ export const OrderOverviewCard: React.FC<OrderOverviewCardProps> = ({
       {!isUnpaid && (
         <OrderSectionCard title="PAYMENT SUMMARY">
           <View className="mt-3.5 gap-3">
-            <OrderAmountRow label="Order Total" value={formattedPrice} />
-            <OrderAmountRow label="Amount Paid" value={formatPeso(paidDisplayAmount)} />
-            <OrderAmountRow
-              label={changeLabel}
-              value={formatPeso(change)}
-              emphasized
-              tone={change > 0 ? 'default' : 'muted'}
-              withTopDivider
-            />
+            {isPrepaid ? (
+              <OrderAmountRow label="Order Total" value="Prepaid" emphasized />
+            ) : (
+              <>
+                <OrderAmountRow label="Order Total" value={formattedPrice} />
+                <OrderAmountRow label="Amount Paid" value={formatPeso(paidDisplayAmount)} />
+                <OrderAmountRow
+                  label={changeLabel}
+                  value={formatPeso(change)}
+                  emphasized
+                  tone={change > 0 ? 'default' : 'muted'}
+                  withTopDivider
+                />
+              </>
+            )}
           </View>
         </OrderSectionCard>
       )}
