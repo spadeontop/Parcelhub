@@ -134,7 +134,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   !isAlreadyPaid
                     ? isActive
                       ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
-                      : { backgroundColor: '#ffffff' }
+                      : { backgroundColor: "#ffffff" }
                     : undefined
                 }
               >
@@ -142,9 +142,9 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   className={`text-[12px] font-semibold ${
                     !isAlreadyPaid
                       ? isActive
-                        ? 'text-white'
-                        : 'text-[#64748b]'
-                      : 'text-[#475569]'
+                        ? "text-white"
+                        : "text-[#64748b]"
+                      : "text-[#475569]"
                   }`}
                 >
                   Cash on Delivery
@@ -162,7 +162,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   isAlreadyPaid
                     ? isActive
                       ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
-                      : { backgroundColor: '#ffffff' }
+                      : { backgroundColor: "#ffffff" }
                     : undefined
                 }
               >
@@ -170,9 +170,9 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   className={`text-[12px] font-semibold ${
                     isAlreadyPaid
                       ? isActive
-                        ? 'text-white'
-                        : 'text-[#64748b]'
-                      : 'text-[#475569]'
+                        ? "text-white"
+                        : "text-[#64748b]"
+                      : "text-[#475569]"
                   }`}
                 >
                   Already Paid
@@ -183,10 +183,10 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             {isAlreadyPaid ? (
               <Text
                 className={`text-[11.5px] text-right mt-1.5 px-2 ${
-                  isActive ? 'text-[#215cd4]' : 'text-[#64748b]'
+                  isActive ? "text-[#215cd4]" : "text-[#64748b]"
                 }`}
               >
-                Prepaid no cash to collect upon delivery.
+                Prepaid, no cash to collect upon delivery.
               </Text>
             ) : (
               <FloatingInput
