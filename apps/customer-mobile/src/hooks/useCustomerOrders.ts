@@ -113,6 +113,16 @@ export const useInfiniteCustomerOrders = () => {
   };
 };
 
+const ALPHA_NAME_REGEX = /^[A-Za-z\s]+$/;
+
+function getCleanRecipientName(value?: string | null): string | null {
+  const normalized = value?.trim().replace(/\s+/g, ' ');
+  if (!normalized || !ALPHA_NAME_REGEX.test(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
 /**
  * Provides imperative order workflow mutations (initialize, confirm, fetch detail, claim).
  */
@@ -148,11 +158,21 @@ export const useCustomerOrderActions = () => {
         : '';
 
       const autofill = res.autofill;
+      // Recipient name auto-fill priority:
+      // 1. Clean (uncensored) AI waybill scan
+      // 2. Locally cached recipient name from last created/payment-required order
+      // 3. Logged-in customer's account name
+      const aiRecipient = getCleanRecipientName(autofill?.recipientName);
+      const cachedRecipient = aiRecipient
+        ? null
+        : getCleanRecipientName(await v1Storage.getLastRecipientName());
+      const resolvedRecipient = aiRecipient || cachedRecipient || defaultRecipient;
+
       updateOrderDraft({
         orderId: res.orderId,
         ticketCode: res.ticketCode,
         imageUrl,
-        recipientName: autofill?.recipientName || defaultRecipient,
+        recipientName: resolvedRecipient,
         trackingId: autofill?.trackingId || '',
         productName: autofill?.productName || '',
         price: typeof autofill?.price === 'number' ? autofill.price : undefined,
@@ -197,6 +217,10 @@ export const useCustomerOrderActions = () => {
 
       try {
         const res = await orderApi.confirmOrder(token, orderId, orderData);
+        const confirmedRecipient = getCleanRecipientName(orderData.recipientName);
+        if (confirmedRecipient) {
+          void v1Storage.setLastRecipientName(confirmedRecipient);
+        }
         setSelectedOrderId(orderId);
         if (ticketCode) {
           setSelectedOrderTicketCode(ticketCode);

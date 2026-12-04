@@ -7,6 +7,7 @@ const V1_REFRESH_TOKEN_KEY = 'parcelhub_v1_refresh_token';
 const V1_PROFILE_KEY = 'parcelhub_v1_customer_profile';
 const V1_PUSH_ENABLED_KEY = 'parcelhub_v1_push_notifications_enabled';
 const V1_REGISTRATION_DRAFT_KEY = 'parcelhub_v1_registration_draft';
+const V1_LAST_RECIPIENT_NAME_KEY = 'parcelhub_v1_last_recipient_name';
 
 export type RegistrationDraft = {
   currentStep: 1 | 2 | 3;
@@ -149,6 +150,22 @@ export const v1Storage = {
     await storageAdapter.deleteItem(V1_REGISTRATION_DRAFT_KEY);
   },
 
+  async getLastRecipientName(): Promise<string | null> {
+    const val = await storageAdapter.getItem(V1_LAST_RECIPIENT_NAME_KEY);
+    const trimmed = val?.trim();
+    return trimmed ? trimmed : null;
+  },
+
+  async setLastRecipientName(name: string): Promise<void> {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    await storageAdapter.setItem(V1_LAST_RECIPIENT_NAME_KEY, trimmed);
+  },
+
+  async clearLastRecipientName(): Promise<void> {
+    await storageAdapter.deleteItem(V1_LAST_RECIPIENT_NAME_KEY);
+  },
+
   async clearAllTokens(): Promise<void> {
     await Promise.all([
       storageAdapter.deleteItem(V1_PRE_AUTH_TOKEN_KEY),
@@ -156,6 +173,7 @@ export const v1Storage = {
       storageAdapter.deleteItem(V1_REFRESH_TOKEN_KEY),
       storageAdapter.deleteItem(V1_PROFILE_KEY),
       storageAdapter.deleteItem(V1_REGISTRATION_DRAFT_KEY),
+      storageAdapter.deleteItem(V1_LAST_RECIPIENT_NAME_KEY),
     ]);
   },
 };

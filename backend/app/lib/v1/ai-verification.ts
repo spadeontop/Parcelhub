@@ -13,6 +13,7 @@ import type {
 } from "@/app/types/v1/api";
 import { normalizeTrackingId } from "./orders";
 import { buildParcelVerificationContext } from "./ai-context";
+import { validateAlphaName } from "./validation";
 import {
   callOpenRouterWithImage,
   type OpenRouterJsonSchemaFormat,
@@ -252,7 +253,11 @@ export async function verifyOrderScreenshot(
   const rawTrackingId = parsed.trackingId_strict?.trim();
   const trackingId = rawTrackingId ? normalizeTrackingId(rawTrackingId) : null;
   const productName = parsed.productName?.trim() || null;
-  const recipientName = parsed.recipientName?.trim() || input.customerFullName;
+  const rawRecipientName = parsed.recipientName?.trim() || null;
+  const validatedRecipient = rawRecipientName
+    ? validateAlphaName(rawRecipientName, "recipientName")
+    : null;
+  const recipientName = validatedRecipient?.ok ? validatedRecipient.value : "";
   const price =
     typeof parsed.price === "number" && Number.isFinite(parsed.price) && parsed.price >= 0
       ? parsed.price

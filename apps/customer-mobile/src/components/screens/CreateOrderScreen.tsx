@@ -15,7 +15,11 @@ import { useOrderDraft } from '../../context/OrderDraftContext';
 import { useCustomerOrderActions } from '../../hooks/useCustomerOrders';
 import { compressCustomerScreenshot } from '../../utils/imageCompression';
 import { ScreenshotSourceApp } from '../../types/api';
-import { parseCurrency } from '../../utils/currency';
+import {
+  validateAlphaName,
+  validateOrderPrice,
+  validateRequiredText,
+} from '../../utils/orderValidation';
 import { AppHeader } from '../layout/AppHeader';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { CreateOrderStepRow } from '../orders/CreateOrderStepRow';
@@ -117,12 +121,22 @@ export const CreateOrderScreen: React.FC = () => {
   const rawAmountNumber = parseCurrency(totalAmount);
   const isAmountValid =
     totalAmount.trim().length > 0 && rawAmountNumber >= 0 && !isNaN(rawAmountNumber);
-  const isAmountFilled = totalAmount.trim().length > 0;
   const isAlreadyPaid = isAmountValid && rawAmountNumber === 0;
+
+  const liveAmountResult =
+    isDetailsActive && totalAmount.trim().length > 0
+      ? validateOrderPrice(totalAmount)
+      : null;
   const amountError =
-    isDetailsActive && isAmountFilled && !isAmountValid
-      ? 'Please enter a valid amount (e.g. 0 or 500)'
-      : '';
+    liveAmountResult && !liveAmountResult.ok ? liveAmountResult.error : '';
+
+  const liveRecipientResult =
+    isDetailsActive && recipient.trim().length > 0
+      ? validateAlphaName(recipient, "Receiver's name")
+      : null;
+  const liveRecipientError =
+    liveRecipientResult && !liveRecipientResult.ok ? liveRecipientResult.error : '';
+
   const isTrackingIdLocked = Boolean(orderDraft.trackingIdLocked && trackingId.trim());
 
   const runReceiptScan = async (imageBase64: string) => {
@@ -244,19 +258,24 @@ export const CreateOrderScreen: React.FC = () => {
   const validateForm = (): boolean => {
     const errors: CreateOrderFieldErrors = {};
 
-    if (!product.trim()) {
-      errors.product = 'Please enter the product name.';
+    const productCheck = validateRequiredText(product, 'Product name');
+    if (!productCheck.ok) {
+      errors.product = productCheck.error;
     }
-    if (!recipient.trim()) {
-      errors.recipient = "Please enter the receiver's name.";
+
+    const recipientCheck = validateAlphaName(recipient, "Receiver's name");
+    if (!recipientCheck.ok) {
+      errors.recipient = recipientCheck.error;
     }
-    if (!totalAmount.trim()) {
-      errors.amount = 'Please enter the total amount.';
-    } else if (!isAmountValid) {
-      errors.amount = 'Please enter a valid amount (e.g. 500)';
+
+    const priceCheck = validateOrderPrice(totalAmount);
+    if (!priceCheck.ok) {
+      errors.amount = priceCheck.error;
     }
-    if (!trackingId.trim()) {
-      errors.trackingId = 'Please enter the tracking ID.';
+
+    const trackingCheck = validateRequiredText(trackingId, 'Tracking ID');
+    if (!trackingCheck.ok) {
+      errors.trackingId = trackingCheck.error;
     }
 
     setFieldErrors(errors);
@@ -264,7 +283,7 @@ export const CreateOrderScreen: React.FC = () => {
     if (Object.keys(errors).length > 0) {
       clearTransientFeedback();
       setDetailsHighlight(true);
-      setDetailsFeedback('Please fill in all required order details.');
+      setDetailsFeedback('Please fix the highlighted order details.');
       runHorizontalShake(detailsShakeAnim);
       scheduleFeedbackReset();
       return false;
@@ -276,15 +295,30 @@ export const CreateOrderScreen: React.FC = () => {
   const handleCompleteOrder = async () => {
     if (!isDetailsActive || isSubmitting) return;
 
+    const productCheck = validateRequiredText(product, 'Product name');
+    const recipientCheck = validateAlphaName(recipient, "Receiver's name");
+    const priceCheck = validateOrderPrice(totalAmount);
+    const trackingCheck = validateRequiredText(trackingId, 'Tracking ID');
+
+    if (
+      !productCheck.ok ||
+      !recipientCheck.ok ||
+      !priceCheck.ok ||
+      !trackingCheck.ok
+    ) {
+      validateForm();
+      return;
+    }
+
     clearTransientFeedback();
     setTrackingError(null);
     setIsSubmitting(true);
     try {
       await confirmCustomerOrder({
-        trackingId: trackingId.trim(),
-        productName: product.trim(),
-        recipientName: recipient.trim(),
-        price: rawAmountNumber,
+        trackingId: trackingCheck.value,
+        productName: productCheck.value,
+        recipientName: recipientCheck.value,
+        price: priceCheck.value,
       });
     } catch (err: any) {
       if (!isMountedRef.current) return;
@@ -396,7 +430,10 @@ export const CreateOrderScreen: React.FC = () => {
                 isAlreadyPaid={isAlreadyPaid}
                 trackingId={trackingId}
                 isTrackingIdLocked={isTrackingIdLocked}
-                fieldErrors={fieldErrors}
+                fieldErrors={{
+                  ...fieldErrors,
+                  recipient: fieldErrors.recipient || liveRecipientError || undefined,
+                }}
                 amountError={amountError}
                 trackingError={trackingError}
                 onChangeProduct={(text) => {
