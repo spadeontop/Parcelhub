@@ -17,7 +17,7 @@ export function buildParcelVerificationContext(): string {
     '- "unknown": Any other app/website, standalone courier page/SMS without platform branding, cropped/ambiguous UI, or non-parcel images.',
     "",
     "## 2. Authenticity Checks",
-    "- `isParcel`: `true` ONLY if this is a real e-commerce/courier order, parcel, or shipment tracking screenshot. `false` for selfies, memes, blank screens, chat-only messages, or unrelated photos.",
+    "- `isParcel`: `true` ONLY if this is a real e-commerce/courier order, parcel, or shipment tracking screenshot. `false` for real life non-digital image, selfies, memes, blank screens, chat-only messages, or unrelated photos.",
     "- `hasRealMetadata`: `true` ONLY if legible, genuine order/shipping details are present (not a mockup, heavily censored/redacted, or unreadable blur).",
     "",
     "## 3. Data Extraction (return `null` if not clearly visible; never guess)",
@@ -25,6 +25,6 @@ export function buildParcelVerificationContext(): string {
     "- `trackingId_similar`: Partial, slightly obscured, or secondary tracking candidate if `trackingId_strict` is uncertain; otherwise `null`.",
     "- `productName`: Main item/product title shown.",
     "- `recipientName`: Receiver/buyer full name shown in shipping/delivery details.",
-    "- `price`: Numeric total / COD amount to pay (number only, no currency symbol like ₱ or PHP).",
+    "- `price`: Numeric total / COD amount to pay (number only, no currency symbol like ₱ or PHP). If screenshot shows non-COD like GCash or VISA or MasterCard then do return 0",
   ].join("\n");
 }
