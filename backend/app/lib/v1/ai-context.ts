@@ -24,7 +24,7 @@ export function buildParcelVerificationContext(): string {
     "- `trackingId_strict`: Exact courier/parcel tracking number (do NOT confuse with Order ID / Order SN unless it is explicitly the tracking number).",
     "- `trackingId_similar`: Partial, slightly obscured, or secondary tracking candidate if `trackingId_strict` is uncertain; otherwise `null`.",
     "- `productName`: Main item/product title shown.",
-    "- `recipientName`: Receiver/buyer full name shown in shipping/delivery details.",
+    "- `recipientName`: Receiver/buyer full name shown in shipping/delivery details. Return `null` if the name is missing, blurred, redacted, or censored/masked (e.g. contains asterisks like `J*** D***` or `M****a`).",
     "- `price`: Numeric total / COD amount to pay (number only, no currency symbol like ₱ or PHP). If screenshot shows non-COD like GCash or VISA or MasterCard then do return 0",
   ].join("\n");
 }
