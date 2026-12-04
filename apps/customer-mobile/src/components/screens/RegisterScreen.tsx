@@ -18,7 +18,13 @@ import { AuthButton } from '../common/AuthButton';
 import { PasswordRequirements } from '../common/PasswordRequirements';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { FieldError } from '../common/FieldError';
-import { getPasswordRequirements, isValidEmail } from '../../utils/authValidation';
+import {
+  isValidEmail,
+  validateAlphaName,
+  validateMiddleInitial,
+  validatePassword,
+  validatePhoneNumber,
+} from '../../utils/authValidation';
 import { authApi } from '../../services/authApi';
 import { v1Storage } from '../../utils/storage';
 
@@ -44,7 +50,11 @@ export const RegisterScreen: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationCodeError, setVerificationCodeError] = useState('');
+  const [firstNameError, setFirstNameError] = useState('');
+  const [lastNameError, setLastNameError] = useState('');
+  const [middleInitialError, setMiddleInitialError] = useState('');
   const [emailError, setEmailError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -145,29 +155,39 @@ export const RegisterScreen: React.FC = () => {
     setResendDeadline(Date.now() + delaySeconds * 1000);
   };
 
-  // Validation rules for Step 1
-  const isFirstNameValid = firstName.trim().length >= 1;
-  const isLastNameValid = lastName.trim().length >= 1;
-  const isStep1Valid = isFirstNameValid && isLastNameValid;
+  const validateStep1Fields = () => {
+    const firstNameResult = validateAlphaName(firstName, 'First name');
+    const lastNameResult = validateAlphaName(lastName, 'Last name');
+    const middleInitialResult = validateMiddleInitial(middleInitial);
 
-  // Validation rules for Step 2
-  const isEmailValid = isValidEmail(email);
-  const isPhoneValid = (() => {
-    const cleaned = phone.replace(/[\s\-\(\)]/g, '');
-    return /^(\+63|0)?9\d{9}$/.test(cleaned) || (cleaned.length >= 10 && /^\+?\d+$/.test(cleaned));
-  })();
-  const { hasMinLength, hasUppercase, hasLowercase, hasNumber, hasSymbol } = getPasswordRequirements(password);
-  const isPasswordValid = hasMinLength && hasUppercase && hasLowercase && hasNumber && hasSymbol;
-  const isConfirmPasswordValid = Boolean(
-    isPasswordValid && confirmPassword.length > 0 && confirmPassword === password
-  );
-  const isStep2Valid = isEmailValid && isPhoneValid && isPasswordValid && isConfirmPasswordValid && !emailError;
+    setFirstNameError(firstNameResult.ok ? '' : firstNameResult.error);
+    setLastNameError(lastNameResult.ok ? '' : lastNameResult.error);
+    setMiddleInitialError(middleInitialResult.ok ? '' : middleInitialResult.error);
+
+    if (!firstNameResult.ok || !lastNameResult.ok || !middleInitialResult.ok) {
+      const firstError =
+        (!firstNameResult.ok && firstNameResult.error) ||
+        (!lastNameResult.ok && lastNameResult.error) ||
+        (!middleInitialResult.ok && middleInitialResult.error) ||
+        'Please check your personal details.';
+      return { ok: false as const, firstError };
+    }
+
+    return {
+      ok: true as const,
+      values: {
+        firstName: firstNameResult.value,
+        lastName: lastNameResult.value,
+        middleInitial: middleInitialResult.value ?? undefined,
+      },
+    };
+  };
 
   const handleNextStep = () => {
     Keyboard.dismiss();
-    if (!isStep1Valid) {
-      if (!isFirstNameValid) showToast('Please enter your first name.');
-      else if (!isLastNameValid) showToast('Please enter your last name.');
+    const step1Result = validateStep1Fields();
+    if (!step1Result.ok) {
+      showToast(step1Result.firstError);
       return;
     }
     setCurrentStep(2);
@@ -177,39 +197,48 @@ export const RegisterScreen: React.FC = () => {
     Keyboard.dismiss();
     if (isLoading) return;
 
-    setEmailError('');
-    setPasswordError('');
-    setConfirmPasswordError('');
+    const step1Result = validateStep1Fields();
+    if (!step1Result.ok) {
+      setCurrentStep(1);
+      showToast(step1Result.firstError);
+      return;
+    }
 
-    if (!isEmailValid) {
-      setEmailError('Please enter a valid email.');
-      showToast('Please enter a valid email.');
+    const emailValid = isValidEmail(email);
+    const phoneResult = validatePhoneNumber(phone);
+    const passwordResult = validatePassword(password);
+    const confirmMatches = Boolean(
+      passwordResult.ok && confirmPassword.length > 0 && confirmPassword === password
+    );
+
+    const nextEmailError = emailValid ? '' : 'Please enter a valid email.';
+    const nextPhoneError = phoneResult.ok ? '' : phoneResult.error;
+    const nextPasswordError = passwordResult.ok ? '' : passwordResult.error;
+    const nextConfirmPasswordError = confirmMatches ? '' : 'Passwords do not match.';
+
+    setEmailError(nextEmailError);
+    setPhoneError(nextPhoneError);
+    setPasswordError(nextPasswordError);
+    setConfirmPasswordError(nextConfirmPasswordError);
+
+    if (nextEmailError || nextPhoneError || nextPasswordError || nextConfirmPasswordError) {
+      showToast(
+        nextEmailError || nextPhoneError || nextPasswordError || nextConfirmPasswordError
+      );
       return;
     }
-    if (!isPhoneValid) {
-      showToast('Please enter a valid phone number.');
-      return;
-    }
-    if (!isPasswordValid) {
-      setPasswordError('Password must have uppercase, lowercase, number & symbol.');
-      showToast('Password must have uppercase, lowercase, number & symbol.');
-      return;
-    }
-    if (!isConfirmPasswordValid) {
-      setConfirmPasswordError('Passwords do not match.');
-      showToast('Passwords do not match.');
-      return;
-    }
+
+    if (!phoneResult.ok || !passwordResult.ok) return;
 
     setIsLoading(true);
     try {
       const res = await registerCustomer({
         email: email.trim(),
-        password,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        middleInitial: middleInitial.trim() || undefined,
-        phoneNumber: phone.trim(),
+        password: passwordResult.value,
+        firstName: step1Result.values.firstName,
+        lastName: step1Result.values.lastName,
+        middleInitial: step1Result.values.middleInitial,
+        phoneNumber: phoneResult.value,
       });
 
       if (res.emailVerificationRequired) {
@@ -262,7 +291,11 @@ export const RegisterScreen: React.FC = () => {
     setConfirmPassword('');
     setVerificationCode('');
     setVerificationCodeError('');
+    setFirstNameError('');
+    setLastNameError('');
+    setMiddleInitialError('');
     setEmailError('');
+    setPhoneError('');
     setPasswordError('');
     setConfirmPasswordError('');
     setResendDeadline(0);
@@ -355,7 +388,20 @@ export const RegisterScreen: React.FC = () => {
                     <FloatingInput
                       label="First name"
                       value={firstName}
-                      onChangeText={setFirstName}
+                      onChangeText={(val) => {
+                        setFirstName(val);
+                        if (firstNameError) {
+                          const res = validateAlphaName(val, 'First name');
+                          setFirstNameError(res.ok ? '' : res.error);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (firstName.trim().length > 0) {
+                          const res = validateAlphaName(firstName, 'First name');
+                          setFirstNameError(res.ok ? '' : res.error);
+                        }
+                      }}
+                      error={firstNameError}
                       autoCapitalize="words"
                       returnKeyType="next"
                     />
@@ -363,7 +409,20 @@ export const RegisterScreen: React.FC = () => {
                     <FloatingInput
                       label="Last name"
                       value={lastName}
-                      onChangeText={setLastName}
+                      onChangeText={(val) => {
+                        setLastName(val);
+                        if (lastNameError) {
+                          const res = validateAlphaName(val, 'Last name');
+                          setLastNameError(res.ok ? '' : res.error);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (lastName.trim().length > 0) {
+                          const res = validateAlphaName(lastName, 'Last name');
+                          setLastNameError(res.ok ? '' : res.error);
+                        }
+                      }}
+                      error={lastNameError}
                       autoCapitalize="words"
                       returnKeyType="next"
                     />
@@ -371,7 +430,12 @@ export const RegisterScreen: React.FC = () => {
                     <FloatingInput
                       label="Middle initial (optional)"
                       value={middleInitial}
-                      onChangeText={setMiddleInitial}
+                      onChangeText={(val) => {
+                        setMiddleInitial(val);
+                        const res = validateMiddleInitial(val);
+                        setMiddleInitialError(res.ok ? '' : res.error);
+                      }}
+                      error={middleInitialError}
                       maxLength={4}
                       autoCapitalize="characters"
                       returnKeyType="done"
@@ -405,7 +469,20 @@ export const RegisterScreen: React.FC = () => {
                       label="Phone number"
                       keyboardType="phone-pad"
                       value={phone}
-                      onChangeText={setPhone}
+                      onChangeText={(val) => {
+                        setPhone(val);
+                        if (phoneError) {
+                          const res = validatePhoneNumber(val);
+                          setPhoneError(res.ok ? '' : res.error);
+                        }
+                      }}
+                      onBlur={() => {
+                        if (phone.trim().length > 0) {
+                          const res = validatePhoneNumber(phone);
+                          setPhoneError(res.ok ? '' : res.error);
+                        }
+                      }}
+                      error={phoneError}
                       returnKeyType="next"
                     />
 
