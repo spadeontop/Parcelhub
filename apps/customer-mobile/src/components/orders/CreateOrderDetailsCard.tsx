@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Animated } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { FloatingInput } from '../common/FloatingInput';
 import { FieldError } from '../common/FieldError';
 
@@ -29,6 +30,7 @@ export interface CreateOrderDetailsCardProps {
   readonly product: string;
   readonly recipient: string;
   readonly totalAmount: string;
+  readonly isAlreadyPaid: boolean;
   readonly trackingId: string;
   readonly isTrackingIdLocked: boolean;
   readonly fieldErrors: CreateOrderFieldErrors;
@@ -37,6 +39,7 @@ export interface CreateOrderDetailsCardProps {
   readonly onChangeProduct: (text: string) => void;
   readonly onChangeRecipient: (text: string) => void;
   readonly onChangeAmount: (text: string) => void;
+  readonly onToggleAlreadyPaid: (checked: boolean) => void;
   readonly onChangeTrackingId: (text: string) => void;
   readonly onLockedPress: () => void;
 }
@@ -53,6 +56,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
   product,
   recipient,
   totalAmount,
+  isAlreadyPaid,
   trackingId,
   isTrackingIdLocked,
   fieldErrors,
@@ -61,6 +65,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
   onChangeProduct,
   onChangeRecipient,
   onChangeAmount,
+  onToggleAlreadyPaid,
   onChangeTrackingId,
   onLockedPress,
 }) => {
@@ -116,13 +121,55 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
           <FloatingInput
             label="Total Amount"
             value={totalAmount}
-            editable={isActive}
+            editable={isActive && !isAlreadyPaid}
             focusedBorderColor={BRAND_BLUE}
             error={fieldErrors.amount || amountError}
             keyboardType="numeric"
-            containerStyle={{ marginBottom: 8 }}
+            containerStyle={{ marginBottom: 6 }}
             onChangeText={onChangeAmount}
+            rightElement={
+              isAlreadyPaid ? (
+                <View className="bg-[#eff6ff] px-2 py-0.5 rounded-full">
+                  <Text className="text-[10px] font-bold text-[#215cd4]">
+                    Prepaid
+                  </Text>
+                </View>
+              ) : undefined
+            }
           />
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            disabled={!isActive}
+            onPress={() => onToggleAlreadyPaid(!isAlreadyPaid)}
+            className="flex-row items-center px-1 py-1 mb-2"
+          >
+            <View
+              className={`w-[18px] h-[18px] rounded-[5px] items-center justify-center border-[1.5px] mr-2 ${
+                isAlreadyPaid ? '' : 'border-[#cbd5e1] bg-white'
+              }`}
+              style={
+                isAlreadyPaid
+                  ? { backgroundColor: BRAND_BLUE, borderColor: BRAND_BLUE }
+                  : undefined
+              }
+            >
+              {isAlreadyPaid && (
+                <Svg width={11} height={11} viewBox="0 0 14 14" fill="none">
+                  <Path
+                    d="M2.5 7.5L5.5 10.5L11.5 3.5"
+                    stroke="#FFFFFF"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              )}
+            </View>
+            <Text className="text-[12.5px] font-medium text-[#334155]">
+              Order is already paid
+            </Text>
+          </TouchableOpacity>
 
           <FloatingInput
             label="Tracking ID"
