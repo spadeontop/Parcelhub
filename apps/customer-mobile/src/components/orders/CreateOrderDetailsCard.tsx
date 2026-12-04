@@ -1,13 +1,12 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Animated } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { FloatingInput } from '../common/FloatingInput';
-import { FieldError } from '../common/FieldError';
+import React from "react";
+import { View, Text, TouchableOpacity, Animated } from "react-native";
+import { FloatingInput } from "../common/FloatingInput";
+import { FieldError } from "../common/FieldError";
 
-const BRAND_BLUE = '#215cd4';
+const BRAND_BLUE = "#215cd4";
 
 const CARD_SHADOW = {
-  shadowColor: '#111827',
+  shadowColor: "#111827",
   shadowOffset: { width: 0, height: 2 },
   shadowOpacity: 0.04,
   shadowRadius: 8,
@@ -76,8 +75,8 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
         style={[
           CARD_SHADOW,
           {
-            backgroundColor: isHighlighted ? '#fff5f5' : '#ffffff',
-            borderColor: isHighlighted ? '#fca5a5' : '#f1f5f9',
+            backgroundColor: isHighlighted ? "#fff5f5" : "#ffffff",
+            borderColor: isHighlighted ? "#fca5a5" : "#f1f5f9",
           },
         ]}
       >
@@ -96,7 +95,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
         {/* Form Fields */}
         <View
           style={{ opacity: isActive ? 1 : 0.45 }}
-          pointerEvents={isActive ? 'auto' : 'none'}
+          pointerEvents={isActive ? "auto" : "none"}
         >
           <FloatingInput
             label="Product"
@@ -118,58 +117,74 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             onChangeText={onChangeRecipient}
           />
 
-          <FloatingInput
-            label="Total Amount"
-            value={totalAmount}
-            editable={isActive && !isAlreadyPaid}
-            focusedBorderColor={BRAND_BLUE}
-            error={fieldErrors.amount || amountError}
-            keyboardType="numeric"
-            containerStyle={{ marginBottom: 6 }}
-            onChangeText={onChangeAmount}
-            rightElement={
-              isAlreadyPaid ? (
-                <View className="bg-[#eff6ff] px-2 py-0.5 rounded-full">
-                  <Text className="text-[10px] font-bold text-[#215cd4]">
-                    Prepaid
-                  </Text>
-                </View>
-              ) : undefined
-            }
-          />
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            disabled={!isActive}
-            onPress={() => onToggleAlreadyPaid(!isAlreadyPaid)}
-            className="flex-row items-center px-1 py-1 mb-2"
-          >
-            <View
-              className={`w-[18px] h-[18px] rounded-[5px] items-center justify-center border-[1.5px] mr-2 ${
-                isAlreadyPaid ? '' : 'border-[#cbd5e1] bg-white'
-              }`}
-              style={
-                isAlreadyPaid
-                  ? { backgroundColor: BRAND_BLUE, borderColor: BRAND_BLUE }
-                  : undefined
-              }
-            >
-              {isAlreadyPaid && (
-                <Svg width={11} height={11} viewBox="0 0 14 14" fill="none">
-                  <Path
-                    d="M2.5 7.5L5.5 10.5L11.5 3.5"
-                    stroke="#FFFFFF"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </Svg>
-              )}
-            </View>
-            <Text className="text-[12.5px] font-medium text-[#334155]">
-              Order is already paid
+          {/* Payment Method Toggle */}
+          <View className="mb-2">
+            <Text className="text-[10.5px] font-bold text-[#94a3b8] uppercase tracking-[0.5px] mb-1.5 ml-0.5 py-1">
+              PAYMENT METHOD
             </Text>
-          </TouchableOpacity>
+            <View className="flex-row bg-[#f1f5f9] border border-[#e2e8f0] p-1 rounded-[10px]">
+              <TouchableOpacity
+                activeOpacity={0.8}
+                disabled={!isActive}
+                onPress={() => {
+                  if (isAlreadyPaid) onToggleAlreadyPaid(false);
+                }}
+                className="flex-1 py-2.5 rounded-[8px] items-center justify-center"
+                style={
+                  !isAlreadyPaid
+                    ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                    : undefined
+                }
+              >
+                <Text
+                  className={`text-[12px] font-semibold ${
+                    !isAlreadyPaid ? "text-white" : "text-[#475569]"
+                  }`}
+                >
+                  Cash on Delivery
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                disabled={!isActive}
+                onPress={() => {
+                  if (!isAlreadyPaid) onToggleAlreadyPaid(true);
+                }}
+                className="flex-1 py-2 rounded-[8px] items-center justify-center"
+                style={
+                  isAlreadyPaid
+                    ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                    : undefined
+                }
+              >
+                <Text
+                  className={`text-[12px] font-semibold ${
+                    isAlreadyPaid ? "text-white" : "text-[#475569]"
+                  }`}
+                >
+                  Already Paid
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {isAlreadyPaid ? (
+              <Text className="text-[11.5px] text-[#215cd4] text-right mt-1.5 px-2">
+                Prepaid no cash to collect upon delivery.
+              </Text>
+            ) : (
+              <FloatingInput
+                label="Total Amount"
+                value={totalAmount}
+                editable={isActive}
+                focusedBorderColor={BRAND_BLUE}
+                error={fieldErrors.amount || amountError}
+                keyboardType="numeric"
+                containerStyle={{ marginTop: 8, marginBottom: 0 }}
+                onChangeText={onChangeAmount}
+              />
+            )}
+          </View>
 
           <FloatingInput
             label="Tracking ID"
@@ -202,7 +217,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             activeOpacity={1}
             onPress={onLockedPress}
             style={{
-              position: 'absolute',
+              position: "absolute",
               top: 0,
               left: 0,
               right: 0,
