@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { AppHeader } from '../layout/AppHeader';
 import { MOTION_EASING } from '../common/motion';
+import { HUB_INFO, SCREEN_TITLES } from '../../constants/terminology';
 
 export type FaqCategory = 'All' | 'Ordering' | 'Payment' | 'Claiming' | 'Safety & Account';
 
@@ -31,125 +32,132 @@ const FAQS_DATA: readonly FaqItem[] = [
     category: 'Ordering',
     question: 'How do I create a new order in ParcelHub?',
     answer:
-      'Tap "+ Create Order" on your Home screen. First, upload a screenshot of your checkout confirmation from your shopping app (Shopee, Lazada, TikTok Shop). Next, enter your tracking number, product name, and item price, then tap "Confirm Order Details" to initialize your order.',
+      'Tap the "+" button (or "+ New Order") on your Home screen. Upload a screenshot of your delivery receipt or shipping details from Shopee, Lazada, or TikTok Shop so your details auto-fill. Verify your Item Name, Recipient Name, Payment Method (Cash on Delivery or Already Paid), and Tracking Number, then tap "Create Order".',
   },
   {
     id: 'faq-ord-2',
     category: 'Ordering',
-    question: 'Why do I need to attach a screenshot of my receipt?',
+    question: 'Why do I need to attach a receipt screenshot?',
     answer:
-      'The receipt screenshot acts as visual proof of your package contents and declared value. Our system automatically compresses it into an optimized WebP format under 110KB for fast verification by Lily’s Catering Hub staff when your courier arrives.',
+      `The receipt screenshot serves as proof of your item details, tracking number, and order total. ParcelHub automatically compresses it into a lightweight WebP image under 110KB so ${HUB_INFO.name} staff can quickly verify your parcel when the courier arrives.`,
   },
   {
     id: 'faq-ord-3',
     category: 'Ordering',
-    question: 'Can I change or update my order after submitting?',
+    question: 'Can I cancel my order after creating it?',
     answer:
-      'You can update your order details as long as the counter staff has not yet accepted payment. Once counter payment is recorded and the order enters "Awaiting", details are locked for security.',
+      'Yes. You can cancel an unpaid order directly from Order Details with no refund needed. If you have already paid at the hub and your order is in "Awaiting Parcel" status, you can still cancel and claim your cash refund at the hub counter.',
   },
   {
     id: 'faq-ord-4',
     category: 'Ordering',
     question: 'What shopping platforms are supported?',
     answer:
-      'ParcelHub supports deliveries from all major e-commerce platforms including Shopee, Lazada, TikTok Shop, and independent couriers (J&T Express, Flash Express, SPX, LBC). Just make sure you provide a valid tracking number.',
+      'ParcelHub supports deliveries from major e-commerce platforms including Shopee, Lazada, and TikTok Shop, as well as couriers like SPX, J&T Express, Flash Express, LEX, and LBC. Just make sure your screenshot clearly shows the Tracking Number.',
   },
 
   // Payment Flow
   {
     id: 'faq-pay-1',
     category: 'Payment',
-    question: 'Why does my order say "Unpaid"?',
+    question: 'Why does my order say "Pay at Hub" (or "Unpaid")?',
     answer:
-      'When you create an order, it is marked as "Unpaid" until you deposit the courier cash at Lily’s Catering Hub counter. Once our staff receives and verifies your payment, the status advances to "Awaiting".',
+      `For Cash on Delivery orders, your order stays in "Pay at Hub" until you deposit the cash at ${HUB_INFO.name} counter. Once staff scans your Payment Pass and verifies payment, your status updates to "Awaiting Parcel".`,
   },
   {
     id: 'faq-pay-2',
     category: 'Payment',
-    question: 'Where and how do I complete my counter payment?',
+    question: 'Where and how do I pay at the hub?',
     answer:
-      'Head to Lily’s Catering Hub counter in Yati, Liloan, Cebu. Show your Ticket Code or tracking ID to the staff and hand over the cash deposit. Staff will verify it on their terminal in real-time.',
+      `Visit ${HUB_INFO.name} in ${HUB_INFO.address}. Open your order, tap "Show Payment QR" to display your Payment Pass (or share your Ticket Code), and hand over the cash deposit. Staff will verify it in real time.`,
   },
   {
     id: 'faq-pay-3',
     category: 'Payment',
-    question: 'What if change is owed from my cash payment?',
+    question: 'What if my parcel is already paid online (prepaid)?',
     answer:
-      'If your cash deposit was greater than the exact courier amount, the difference is tracked as "Change" on your Order Details screen. Staff will hand you your change when you pick up your parcel.',
+      `Select "Already Paid" under Payment Method when creating your order. Your Order Total will show as "Prepaid" with no cash needed. Simply show your Verification Pass ("Show Verification QR") at ${HUB_INFO.name} counter once so staff can verify your order and move it to "Awaiting Parcel".`,
   },
   {
     id: 'faq-pay-4',
     category: 'Payment',
-    question: 'What happens if a parcel is cancelled before courier delivery?',
+    question: 'What if I am owed cash change?',
     answer:
-      'If a parcel is cancelled or returned before courier payment is finalized, your counter deposit remains safely held for collection or credited back at Lily’s Catering Hub counter.',
+      'If the cash you paid at the hub is higher than your Order Total, the difference is tracked as "Cash Change" on Order Details. Staff will return your change when you claim your parcel.',
+  },
+  {
+    id: 'faq-pay-5',
+    category: 'Payment',
+    question: 'How do refunds work if I cancel a paid order?',
+    answer:
+      `If you cancel an order while it is in "Awaiting Parcel" status, your order moves to "Ready for Refund". When you are physically at ${HUB_INFO.name} counter, open Order Details, tap "Start Refund", and show your 5-minute Refund Pass QR to staff to collect your cash.`,
   },
 
   // Claiming Flow
   {
     id: 'faq-clm-1',
     category: 'Claiming',
-    question: 'How do I know when my parcel is ready for pickup?',
+    question: 'How do I know when my parcel is ready to claim?',
     answer:
-      'When the courier drops off your package at Lily’s Catering Hub, our staff inspects the pouch and logs it into the system. You will receive an immediate update in your Activity Updates inbox, and the status changes to "Claimable".',
+      `When the courier drops off your parcel at ${HUB_INFO.name}, staff inspects it, uploads a Proof of Delivery photo, and logs it in. You will receive an alert in your Alerts tab, and your order status changes to "Ready to Claim".`,
   },
   {
     id: 'faq-clm-2',
     category: 'Claiming',
-    question: 'When should I tap the "Initiate Claim" button?',
+    question: 'When should I tap "Start Claim"?',
     answer:
-      'Only tap "Initiate Claim" when you are physically standing at the counter at Lily’s Catering Hub! Initiating a claim unlocks a live 5-minute security countdown for staff to retrieve and scan your package.',
+      `Only tap "Start Claim" when you are physically standing at ${HUB_INFO.name} counter. Starting a claim activates a live 5-minute Pickup Pass QR for staff to retrieve and release your parcel.`,
   },
   {
     id: 'faq-clm-3',
     category: 'Claiming',
-    question: 'What happens if the 5-minute pickup timer expires?',
+    question: 'What happens if the 5-minute Pickup Pass timer expires?',
     answer:
-      'If the timer runs out before staff completes the scan, your parcel remains safely held at the hub. Simply tap the "Refresh Release" button on your screen to start a fresh 5-minute claim window.',
+      'Your parcel remains safely held at the hub. Simply tap "Refresh Pickup Pass" when you are at the counter to activate a fresh 5-minute timer.',
   },
   {
     id: 'faq-clm-4',
     category: 'Claiming',
-    question: 'How do I present my QR pickup pass to staff?',
+    question: 'Can I save my Payment or Verification Pass QR offline?',
     answer:
-      'Show your "Ready for Release" screen or open the "Generated QR" screen to let staff scan your code. You can also tap "Save Pass to Gallery" to save an offline image of your QR pass directly to your phone’s photo album.',
+      'Yes. On the Payment Pass or Verification Pass screen, tap "Save Pass to Gallery" to save an offline copy of your QR code to your photo gallery, or tap your Ticket Code to copy it.',
   },
   {
     id: 'faq-clm-5',
     category: 'Claiming',
-    question: 'What is my Ticket Code (e.g. 941-53N)?',
+    question: 'What is my Ticket Code (e.g., 941-53N)?',
     answer:
-      'Your Ticket Code is a short alphanumeric code assigned to your parcel. If counter staff’s barcode scanner is busy, they can simply type your 6-character Ticket Code into their terminal to release your order.',
+      'Your Ticket Code is a short code assigned to your order. If the counter scanner is busy, staff can type your Ticket Code into their terminal to verify payment, release your parcel, or process a refund.',
   },
 
   // Safety & Account Flow
   {
     id: 'faq-sec-1',
     category: 'Safety & Account',
-    question: 'How do I check if my parcel arrived safely and intact?',
+    question: 'How do I check if my parcel arrived intact?',
     answer:
-      'On your Order Details screen, tap "View Proof of Delivery". This displays the verification photo taken by hub staff upon courier handover, allowing you to confirm that the pouch seal and parcel label are in good condition before claiming.',
+      'Open Order Details and tap "View Proof of Delivery" under the Order Timeline. This shows the verification photo taken by hub staff when the courier handed over your parcel.',
   },
   {
     id: 'faq-sec-2',
     category: 'Safety & Account',
     question: 'What is my 4-digit MPIN used for?',
     answer:
-      'Your 4-digit MPIN secures your account session. It allows you to unlock the app and authorize pickup passes quickly without entering your full email and password each time.',
+      'Your 4-digit MPIN secures your account and lets you sign back in quickly without re-entering your email address and password every time.',
   },
   {
     id: 'faq-sec-3',
     category: 'Safety & Account',
-    question: 'Where is Lily’s Catering Hub located and what are the hours?',
+    question: `Where is ${HUB_INFO.name} located and what are the hours?`,
     answer:
-      'Lily’s Catering Hub is located in Yati, Liloan, Cebu. Counter service runs Monday through Saturday from 8:00 AM to 6:00 PM. Note that parcel claims cannot be initiated when the hub is closed.',
+      `${HUB_INFO.name} is located at ${HUB_INFO.address}. Counter hours are ${HUB_INFO.hours} (${HUB_INFO.closedNotice.toLowerCase()}). Claims cannot be started while the hub is closed.`,
   },
   {
     id: 'faq-sec-4',
     category: 'Safety & Account',
-    question: 'What should I do if my account is suspended or blacklisted?',
+    question: 'What should I do if my account is suspended?',
     answer:
-      'If your account is suspended, a notice will appear when attempting to create an order. Please visit our staff counter at Lily’s Catering Hub with a valid government ID or contact support to resolve any account inquiries.',
+      `If your account is suspended from creating new orders, a notice will appear on your Home screen. Please visit ${HUB_INFO.name} counter with a valid government ID to resolve the issue.`,
   },
 ];
 
@@ -188,8 +196,8 @@ export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
 
       {/* Header component */}
       <AppHeader
-        title="Frequently Asked Questions"
-        subtitle="Help Center & Answers"
+        title={SCREEN_TITLES.faq}
+        subtitle={SCREEN_TITLES.faqSubtitle}
         showBackButton
         centerTitle
         onBack={handleBack}
@@ -234,7 +242,7 @@ export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
                 color: '#64748b',
               }}
             >
-              Learn about order creation, payments, pickup passes, and counter claims.
+              Learn about creating orders, paying at the hub, QR passes, and parcel claims.
             </Text>
           </View>
 
@@ -425,13 +433,11 @@ export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
                 }}
               />
               <Text style={{ fontSize: 12, fontFamily: 'GoogleSans-Bold', fontWeight: '700', color: '#1e293b' }}>
-                Lily’s Catering Hub Counter
+                {HUB_INFO.counterTitle}
               </Text>
             </View>
             <Text style={{ fontSize: 12, fontFamily: 'GoogleSans-Regular', color: '#64748b', lineHeight: 18 }}>
-              Location: Yati, Liloan, Cebu{'\n'}
-              Hours: Monday to Saturday, 8:00 AM – 6:00 PM{'\n'}
-              Closed on Sundays and Hub Holidays
+              {`Location: ${HUB_INFO.address}\nHours: ${HUB_INFO.hours}\n${HUB_INFO.closedNotice}`}
             </Text>
           </View>
         </ScrollView>

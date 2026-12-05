@@ -11,6 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { NumericKeypad } from '../common/NumericKeypad';
+import { ACTION_LABELS, HUB_INFO } from '../../constants/terminology';
 
 export const MpinLoginScreen: React.FC = () => {
   const { navigateTo } = useNavigationUi();
@@ -120,8 +121,8 @@ export const MpinLoginScreen: React.FC = () => {
     <View className="flex-1 bg-[#2563eb]">
       {/* Top Brand Header */}
       <AuthBrandHeader
-        title="ParcelHub"
-        subtitle="Customer Mobile Portal"
+        title={HUB_INFO.brandName}
+        subtitle={HUB_INFO.portalSubtitle}
       />
 
       {/* Main Curved White/Slate Sheet (Vector background: #F8FAFC) */}
@@ -155,7 +156,7 @@ export const MpinLoginScreen: React.FC = () => {
                 onPress={handleSwitchAccount}
                 className="px-2 py-1 rounded-[8px]"
               >
-                <Text className="text-[14px] font-semibold text-[#2563eb]">Switch</Text>
+                <Text className="text-[14px] font-semibold text-[#2563eb]">{ACTION_LABELS.switchAccount}</Text>
               </TouchableOpacity>
             </View>
 
@@ -165,7 +166,7 @@ export const MpinLoginScreen: React.FC = () => {
                 Enter your 4-digit MPIN
               </Text>
               <Text className="text-[12px] font-normal text-[#64748b] text-center mt-1">
-                Secure code for pickups and transactions
+                Secure code for parcel claims and order updates.
               </Text>
             </View>
 

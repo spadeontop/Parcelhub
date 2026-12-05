@@ -5,6 +5,7 @@ import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AnimatedPressable } from '../common/AnimatedPressable';
+import { NAV_LABELS } from '../../constants/terminology';
 
 interface BottomNavProps {
   activeTab?: 'home' | 'transactions' | 'notifications' | 'profile';
@@ -46,7 +47,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             scaleTo={0.92}
             onPress={() => navigateTo('home')}
             style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
-            accessibilityLabel="Home"
+            accessibilityLabel={NAV_LABELS.home}
           >
             {/* Filled Home Icon when active, Outline when inactive */}
             {activeTab === 'home' ? (
@@ -81,7 +82,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Home
+              {NAV_LABELS.home}
             </Text>
           </AnimatedPressable>
         </View>
@@ -92,7 +93,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             scaleTo={0.92}
             onPress={() => navigateTo('transactions')}
             style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
-            accessibilityLabel="Orders"
+            accessibilityLabel={NAV_LABELS.orders}
           >
             <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
               <Path
@@ -110,7 +111,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Orders
+              {NAV_LABELS.orders}
             </Text>
           </AnimatedPressable>
         </View>
@@ -121,7 +122,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             scaleTo={0.92}
             onPress={() => navigateTo('notifications')}
             style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12, position: 'relative' }}
-            accessibilityLabel="Alerts"
+            accessibilityLabel={NAV_LABELS.alerts}
           >
             <View className="relative">
               <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
@@ -146,7 +147,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Alerts
+              {NAV_LABELS.alerts}
             </Text>
           </AnimatedPressable>
         </View>
@@ -157,7 +158,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             scaleTo={0.92}
             onPress={() => navigateTo('profile')}
             style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
-            accessibilityLabel="Profile"
+            accessibilityLabel={NAV_LABELS.profile}
           >
             <View
               className="w-[22px] h-[22px] rounded-full items-center justify-center"
@@ -189,7 +190,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Profile
+              {NAV_LABELS.profile}
             </Text>
           </AnimatedPressable>
         </View>

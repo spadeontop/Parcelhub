@@ -25,6 +25,7 @@ import { useInfiniteCustomerOrders } from '../../hooks/useCustomerOrders';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 import { getOrderDateGroupMeta } from '../../utils/date';
 import { getStatusLabel } from '../../utils/statusHelpers';
+import { ACTION_LABELS, SCREEN_TITLES } from '../../constants/terminology';
 
 export type { TransactionFilter };
 
@@ -113,7 +114,7 @@ export const TransactionsScreen: React.FC = () => {
     if (isBlacklisted) {
       showToast(
         customer?.blacklistReason ||
-          'Your account is suspended from creating new orders.'
+          'Your account is currently suspended from creating new orders.'
       );
       return;
     }
@@ -167,8 +168,8 @@ export const TransactionsScreen: React.FC = () => {
   const isInitialLoading = isLoading && orders.length === 0;
   const headerSubtitle =
     !isInitialLoading && totalOrders > 0
-      ? `${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'} total`
-      : 'Order history';
+      ? `${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'}`
+      : SCREEN_TITLES.ordersEmptySubtitle;
   const showFilterBar = !isInitialLoading && filterOptions.length > 1;
 
   return (
@@ -177,7 +178,7 @@ export const TransactionsScreen: React.FC = () => {
 
       {/* Top Header */}
       <AppHeader
-        title="Transactions"
+        title={SCREEN_TITLES.orders}
         subtitle={headerSubtitle}
         subtitleUppercase={false}
       />
@@ -233,7 +234,7 @@ export const TransactionsScreen: React.FC = () => {
                   No orders yet
                 </Text>
                 <Text className="text-[12.5px] font-normal text-[#64748b] text-center mt-1.5 max-w-[240px] leading-[18px]">
-                  Your registered parcels and pickup history will appear here.
+                  Your orders and parcel pickup history will appear here.
                 </Text>
 
                 <TouchableOpacity
@@ -243,7 +244,7 @@ export const TransactionsScreen: React.FC = () => {
                   style={{ opacity: isBlacklisted ? 0.5 : 1 }}
                 >
                   <Text className="text-[12.5px] font-semibold text-white">
-                    Register a Parcel
+                    {ACTION_LABELS.newOrder}
                   </Text>
                 </TouchableOpacity>
               </View>

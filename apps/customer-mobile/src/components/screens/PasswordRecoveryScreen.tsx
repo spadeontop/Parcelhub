@@ -10,19 +10,20 @@ import { getPasswordRequirements } from '../../utils/authValidation';
 import { authApi } from '../../services/authApi';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
 import { RecoveryFlow, type RecoveryCopy } from './RecoveryFlow';
+import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
 
 const copy: RecoveryCopy = {
-  title: 'Reset password',
+  title: 'Reset Password',
   subtitle: 'Enter your registered email to receive a 6-digit verification code.',
-  sendLabel: 'Send Reset Code',
+  sendLabel: ACTION_LABELS.sendCode,
   rememberPrompt: 'Remember your password?',
-  exitLabel: 'Sign In',
-  verifyTitle: 'Enter verification code',
+  exitLabel: ACTION_LABELS.signIn,
+  verifyTitle: 'Verify your email',
   codePrompt: 'We sent a 6-digit code to',
-  changeEmailLabel: 'Not You?',
-  successTitle: 'Password updated',
+  changeEmailLabel: 'Use a different email',
+  successTitle: 'Password Updated',
   successDescription: 'Your password has been reset successfully.\nYou can now sign in with your new password.',
-  doneLabel: 'Back to Sign In',
+  doneLabel: ACTION_LABELS.backToSignIn,
 };
 
 export function PasswordRecoveryScreen({ onSignIn }: { onSignIn: () => void }) {
@@ -99,8 +100,8 @@ function PasswordStep({
         <Animated.View entering={stepSlideIn}>
           <View style={styles.passwordFields}>
             <FloatingInput
-              label="New password"
-              accessibilityLabel="New password"
+              label={FIELD_LABELS.newPassword}
+              accessibilityLabel={FIELD_LABELS.newPassword}
               autoCapitalize="none"
               autoCorrect={false}
               error={error?.field === 'password' ? error.message : undefined}
@@ -111,8 +112,8 @@ function PasswordStep({
             />
             <PasswordRequirements password={password} />
             <FloatingInput
-              label="Confirm new password"
-              accessibilityLabel="Confirm new password"
+              label={FIELD_LABELS.confirmNewPassword}
+              accessibilityLabel={FIELD_LABELS.confirmNewPassword}
               autoCapitalize="none"
               autoCorrect={false}
               error={error?.field === 'confirmation' ? error.message : undefined}

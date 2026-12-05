@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, Animated } from "react-native";
 import { FloatingInput } from "../common/FloatingInput";
 import { FieldError } from "../common/FieldError";
+import { FIELD_LABELS, SECTION_TITLES } from "../../constants/terminology";
 
 const BRAND_BLUE = "#215cd4";
 
@@ -83,7 +84,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
         {/* Header */}
         <View className="flex-row items-center justify-between mb-2.5">
           <Text className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-[0.55px]">
-            ORDER DETAILS
+            {SECTION_TITLES.orderDetails}
           </Text>
           {isScanning ? (
             <Text className="text-[11px] font-medium text-[#215cd4]">
@@ -98,7 +99,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
           pointerEvents={isActive ? "auto" : "none"}
         >
           <FloatingInput
-            label="Product"
+            label={FIELD_LABELS.itemName}
             value={product}
             editable={isActive}
             focusedBorderColor={BRAND_BLUE}
@@ -108,7 +109,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
           />
 
           <FloatingInput
-            label="Receiver's Name"
+            label={FIELD_LABELS.recipientName}
             value={recipient}
             editable={isActive}
             focusedBorderColor={BRAND_BLUE}
@@ -120,7 +121,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
           {/* Payment Method Toggle */}
           <View className="mb-2">
             <Text className="text-[10.5px] font-bold text-[#94a3b8] uppercase tracking-[0.5px] mb-1.5 ml-0.5 py-1">
-              PAYMENT METHOD
+              {FIELD_LABELS.paymentMethod}
             </Text>
             <View className="flex-row bg-[#f1f5f9] border border-[#e2e8f0] p-1 rounded-[10px]">
               <TouchableOpacity
@@ -147,7 +148,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                       : "text-[#475569]"
                   }`}
                 >
-                  Cash on Delivery
+                  {FIELD_LABELS.cashOnDelivery}
                 </Text>
               </TouchableOpacity>
 
@@ -175,7 +176,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                       : "text-[#475569]"
                   }`}
                 >
-                  Already Paid
+                  {FIELD_LABELS.alreadyPaid}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -187,11 +188,11 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                     isActive ? "text-[#215cd4]" : "text-[#64748b]"
                   }`}
                 >
-                  Prepaid, no cash to collect upon delivery.
+                  Prepaid — no cash to pay at the hub.
                 </Text>
               ) : (
                 <FloatingInput
-                  label="Total Amount"
+                  label={FIELD_LABELS.orderTotal}
                   value={totalAmount}
                   editable={isActive}
                   focusedBorderColor={BRAND_BLUE}
@@ -205,7 +206,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
           </View>
 
           <FloatingInput
-            label="Tracking ID"
+            label={FIELD_LABELS.trackingNumber}
             value={trackingId}
             editable={isActive && !isTrackingIdLocked}
             focusedBorderColor={BRAND_BLUE}

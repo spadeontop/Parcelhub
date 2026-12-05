@@ -8,6 +8,11 @@ import {
   View,
 } from 'react-native';
 import { formatPeso } from '../../utils/currency';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  SECTION_TITLES,
+} from '../../constants/terminology';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { FieldError } from '../common/FieldError';
 import {
@@ -96,13 +101,13 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         {/* Item Summary Card */}
-        <OrderSectionCard title="ITEM TO CANCEL">
+        <OrderSectionCard title={SECTION_TITLES.itemToCancel}>
           <OrderProductBlock productName={productName} />
 
           <View className="pt-3.5 gap-3">
-            <OrderDetailRow label="Hub Location" value={hubName} />
+            <OrderDetailRow label={FIELD_LABELS.hubLocation} value={hubName} />
             <OrderAmountRow
-              label="Refundable Amount"
+              label={FIELD_LABELS.refundAmount}
               value={formattedAmount}
               emphasized
               withTopDivider
@@ -124,7 +129,7 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
           }}
         >
           <Text className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-[0.55px] mb-3">
-            SELECT CANCELLATION REASON
+            {SECTION_TITLES.selectCancelReason}
           </Text>
 
           <View className="gap-2.5">
@@ -178,7 +183,7 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
           {reasonError ? <FieldError message={reasonError} /> : null}
 
           <Text className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-[0.55px] mt-4 mb-2">
-            ADDITIONAL NOTES (OPTIONAL)
+            {SECTION_TITLES.additionalNotes}
           </Text>
 
           <TextInput
@@ -187,7 +192,7 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
             multiline
             numberOfLines={3}
             textAlignVertical="top"
-            placeholder="Write any extra details for the hub or seller..."
+            placeholder="Write any extra details (optional)..."
             placeholderTextColor="#94a3b8"
             className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[12px] p-3 text-[12.5px] text-[#0f172a] min-h-[76px]"
           />
@@ -196,10 +201,10 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
         {/* Confirmation & Actions */}
         <View className="pt-1 gap-3">
           <ConfirmationSubmitSection
-            title="I confirm that these order details are correct"
-            subtitle={`Since your parcel is still in Awaiting status, cancelling will make your ${formattedAmount} refund available to claim at the hub counter.`}
-            buttonLabel="Confirm Cancellation"
-            errorMessage="Please check the confirmation box before cancelling order."
+            title="I confirm that I want to cancel this order"
+            subtitle={`Since your order is still in Awaiting Parcel status, cancelling will make your ${formattedAmount} refund available to claim at the hub counter.`}
+            buttonLabel={ACTION_LABELS.confirmCancellation}
+            errorMessage="Please check the confirmation box before cancelling this order."
             isChecked={isConfirmed}
             onCheckedChange={onConfirmedChange}
             onValidate={handleValidate}
@@ -216,7 +221,7 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
             className="items-center justify-center py-2"
           >
             <Text className="text-[13.5px] font-semibold text-[#475569] text-center">
-              Keep Order
+              {ACTION_LABELS.keepOrder}
             </Text>
           </TouchableOpacity>
         </View>

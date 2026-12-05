@@ -5,7 +5,6 @@ import { ScreenTransition, type ScreenTransitionMode } from '../components/commo
 import type { SlideDirection } from '../components/common/motion';
 import { HomeScreen } from '../components/screens/HomeScreen';
 import { CreateOrderScreen } from '../components/screens/CreateOrderScreen';
-import { ConfirmOrderScreen } from '../components/screens/ConfirmOrderScreen';
 import { PaymentVerificationScreen } from '../components/screens/PaymentVerificationScreen';
 import { QrScreen } from '../components/screens/QrScreen';
 import { OrderDetailsScreen } from '../components/screens/OrderDetailsScreen';
@@ -22,8 +21,7 @@ import { FaqScreen } from '../components/screens/FaqScreen';
 
 const ORDER_STEP_INDEX: Partial<Record<string, number>> = {
   create_order: 0,
-  confirm_order: 1,
-  payment_verification: 2,
+  payment_verification: 1,
 };
 
 const TAB_SCREENS = new Set(['home', 'transactions', 'notifications', 'profile']);
@@ -31,7 +29,6 @@ const AUTH_ROOT_SCREENS = new Set(['login', 'mpin_login']);
 const AUTH_SUB_SCREENS = new Set(['register', 'forgot_password', 'mpin_recovery', 'mpin_create']);
 const SHEET_DEPTH: Partial<Record<string, number>> = {
   create_order: 1,
-  confirm_order: 1,
   payment_verification: 1,
   order_details: 1,
   faq: 2,
@@ -101,8 +98,6 @@ export default function IndexPage() {
         return <HomeScreen />;
       case 'create_order':
         return <CreateOrderScreen />;
-      case 'confirm_order':
-        return <ConfirmOrderScreen />;
       case 'payment_verification':
         return <PaymentVerificationScreen />;
       case 'qr_screen':

@@ -23,6 +23,7 @@ import {
 } from '../services/fcmService';
 import { v1Storage } from '../utils/storage';
 import { formatOrderDate } from '../utils/date';
+import { getOrderNotificationCopy } from '../utils/statusHelpers';
 import { useAuthSession } from './AuthSessionContext';
 import { useNavigationUi } from './NavigationAndUiContext';
 import { useToast } from './ToastContext';
@@ -146,7 +147,7 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
 
     const unsubForeground = setupFcmForegroundListener((message: RemoteFcmMessage) => {
       const title = message.notification?.title || 'Order Update';
-      const body = message.notification?.body || 'Your order status has been updated';
+      const body = message.notification?.body || 'Your order status has been updated.';
       showToast(`📦 ${title}: ${body}`);
       if (!isRealtimeSubscribed) {
         invalidateOrdersListCoalesced();
@@ -206,9 +207,9 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
           if (token) {
             await notificationApi.uploadToken(token, authToken);
           }
-          showToast('Push notifications enabled');
+          showToast('Push notifications enabled.');
         } else {
-          showToast('Notification permission not granted in system settings');
+          showToast('Notification permission is disabled in device settings.');
         }
       }
     } else {
@@ -217,27 +218,19 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
           await notificationApi.deleteToken(authToken);
         } catch {}
       }
-      showToast('Push notifications disabled');
+      showToast('Push notifications disabled.');
     }
   }, [notificationsEnabled, authToken, showToast]);
 
   const notifications = useMemo<readonly CustomerNotification[]>(() => {
     return orders.map((o) => {
-      let title = 'Order Update';
-      let body = `${o.productName || 'Your order'} status is now ${o.status}.`;
-      if (o.status === 'READY_TO_CLAIM') {
-        title = 'Parcel Ready for Claim';
-        body = `${o.productName || 'Your parcel'} has arrived at Lily’s Catering Hub and is ready for pickup.`;
-      } else if (o.status === 'AWAITING_PARCEL') {
-        title = 'Payment Verified';
-        body = `Payment received for ${o.productName || 'your parcel'}. Now awaiting courier arrival.`;
-      } else if (o.status === 'PAYMENT_REQUIRED') {
-        title = 'Order Created';
-        body = `Order initialized for ${o.productName || 'item'}. Please complete payment at Lily’s Catering Hub.`;
-      } else if (o.status === 'CLAIMED') {
-        title = 'Parcel Claimed';
-        body = `${o.productName || 'Parcel'} was claimed. Thank you for using ParcelHub!`;
-      }
+      const { title, body } = getOrderNotificationCopy({
+        status: o.status,
+        productName: o.productName,
+        price: o.price,
+        isRefundEligible: o.isRefundEligible,
+        isRefunded: o.isRefunded,
+      });
 
       const notifId = `${o.id}_${o.status}`;
       return {

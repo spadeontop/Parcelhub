@@ -2,6 +2,11 @@ import React from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { OrderStatusHistoryTuple } from '../../types/api';
 import { formatPesoOrDash } from '../../utils/currency';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  SECTION_TITLES,
+} from '../../constants/terminology';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import {
   OrderAmountRow,
@@ -77,14 +82,14 @@ export const OrderRefundPendingView: React.FC<OrderRefundPendingViewProps> = ({
     {
       key: 'cancelled',
       title: 'Order Cancelled',
-      description: 'Cancelled by customer; awaiting hub refund',
+      description: 'Cancelled by you. Cash refund ready at the hub.',
       timestamp: cancelledTime,
       variant: 'cancelled',
     },
     {
       key: 'refund_pending',
       title: 'Refund Issued',
-      description: `${formattedRefund} to be returned at hub counter`,
+      description: `${formattedRefund} to be returned at the hub counter.`,
       timestamp: 'Pending',
       variant: 'pending',
       titleTone: 'muted',
@@ -105,16 +110,16 @@ export const OrderRefundPendingView: React.FC<OrderRefundPendingViewProps> = ({
         />
       }
     >
-      <OrderSectionCard title="ORDER DETAILS">
+      <OrderSectionCard title={SECTION_TITLES.orderDetails}>
         <OrderProductBlock productName={productName} />
 
         <View className="pt-3.5 gap-3.5">
           <OrderDetailRow
-            label="Refund Ticket"
+            label={FIELD_LABELS.ticketCode}
             value={<OrderCodeBadge code={displayTicket} />}
           />
           <OrderDetailRow
-            label="Reason"
+            label={FIELD_LABELS.reason}
             value={cancellationReason || 'Changed my mind'}
             alignTop
             valueNumberOfLines={2}
@@ -122,12 +127,12 @@ export const OrderRefundPendingView: React.FC<OrderRefundPendingViewProps> = ({
         </View>
       </OrderSectionCard>
 
-      <OrderSectionCard title="REFUND SUMMARY">
+      <OrderSectionCard title={SECTION_TITLES.refundSummary}>
         <View className="mt-3.5 gap-3">
-          <OrderAmountRow label="Order Total" value={formatPesoOrDash(price)} />
-          <OrderAmountRow label="Amount Paid" value={formatPesoOrDash(paidAmount)} />
+          <OrderAmountRow label={FIELD_LABELS.orderTotal} value={formatPesoOrDash(price)} />
+          <OrderAmountRow label={FIELD_LABELS.amountPaid} value={formatPesoOrDash(paidAmount)} />
           <OrderAmountRow
-            label="Refundable Amount"
+            label={FIELD_LABELS.refundAmount}
             value={formattedRefund}
             emphasized
             tone="brand"
@@ -142,10 +147,10 @@ export const OrderRefundPendingView: React.FC<OrderRefundPendingViewProps> = ({
 
       <View className="gap-3">
         <ConfirmationSubmitSection
-          title="I confirm that I want to initiate the refund"
-          subtitle="Only initiate refund when you’re physically at the hub counter"
-          buttonLabel="Initiate Refund"
-          errorMessage="Please check the confirmation box before initiating refund."
+          title="I confirm that I want to start the refund"
+          subtitle="Only start refund when you're physically at the hub counter."
+          buttonLabel={ACTION_LABELS.startRefund}
+          errorMessage="Please check the confirmation box before starting your refund."
           isChecked={isConfirmed}
           onCheckedChange={onConfirmedChange}
           onSubmit={onInitiateRefund}

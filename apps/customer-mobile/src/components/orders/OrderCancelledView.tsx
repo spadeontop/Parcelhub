@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { OrderStatusHistoryTuple } from '../../types/api';
 import { formatPesoOrDash } from '../../utils/currency';
+import { FIELD_LABELS, SECTION_TITLES } from '../../constants/terminology';
 import {
   OrderAmountRow,
   OrderCodeBadge,
@@ -54,15 +55,15 @@ export const OrderCancelledView: React.FC<OrderCancelledViewProps> = ({
   const timelineSteps: OrderTimelineStepItem[] = [
     {
       key: 'placed',
-      title: 'Order Placed',
-      description: 'Order by the user from the app',
+      title: 'Order Created',
+      description: 'You created this order in the app.',
       timestamp: placedTime,
       variant: 'done',
     },
     {
       key: 'cancelled',
       title: 'Order Cancelled',
-      description: 'Voided by customer prior to payment',
+      description: 'Cancelled by you before payment.',
       timestamp: cancelledTime,
       variant: 'cancelled',
       titleTone: 'danger',
@@ -76,16 +77,16 @@ export const OrderCancelledView: React.FC<OrderCancelledViewProps> = ({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: 40 }}
     >
-      <OrderSectionCard title="ORDER DETAILS">
+      <OrderSectionCard title={SECTION_TITLES.orderDetails}>
         <OrderProductBlock productName={productName} />
 
         <View className="pt-3.5 gap-3.5">
           <OrderDetailRow
-            label="Tracking No."
+            label={FIELD_LABELS.trackingNumber}
             value={<OrderCodeBadge code={trackingNumber} onCopy={onCopyTracking} />}
           />
           <OrderDetailRow
-            label="Reason"
+            label={FIELD_LABELS.reason}
             value={reason}
             alignTop
             valueNumberOfLines={2}
@@ -93,14 +94,14 @@ export const OrderCancelledView: React.FC<OrderCancelledViewProps> = ({
         </View>
       </OrderSectionCard>
 
-      <OrderSectionCard title="PAYMENT SUMMARY">
+      <OrderSectionCard title={SECTION_TITLES.paymentSummary}>
         <View className="mt-3.5 gap-3">
           <OrderAmountRow
-            label="Order Total"
-            value={price === 0 ? 'Prepaid' : formatPesoOrDash(price)}
+            label={FIELD_LABELS.orderTotal}
+            value={price === 0 ? FIELD_LABELS.prepaidBadge : formatPesoOrDash(price)}
           />
           <OrderAmountRow
-            label="Refund Due"
+            label={FIELD_LABELS.refundAmount}
             value="₱0"
             emphasized
             tone="muted"

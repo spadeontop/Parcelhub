@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Modal } from 'react-native';
 import { useAuthSession } from '../../context/AuthSessionContext';
+import { ACTION_LABELS } from '../../constants/terminology';
 
 interface SignOutModalProps {
   visible: boolean;
@@ -47,7 +48,7 @@ export const SignOutModal: React.FC<SignOutModalProps> = ({
               className="flex-1 h-12 rounded-xl bg-[#215cd4] active:bg-[#1a4bb0] items-center justify-center shadow-sm"
             >
               <Text className="text-white text-sm font-semibold tracking-wide">
-                Confirm
+                {ACTION_LABELS.signOut}
               </Text>
             </TouchableOpacity>
 
@@ -57,7 +58,7 @@ export const SignOutModal: React.FC<SignOutModalProps> = ({
               className="flex-1 h-12 rounded-xl bg-white border border-gray-300 active:bg-gray-50 items-center justify-center"
             >
               <Text className="text-gray-700 text-sm font-semibold tracking-wide">
-                Cancel
+                {ACTION_LABELS.cancel}
               </Text>
             </TouchableOpacity>
           </View>

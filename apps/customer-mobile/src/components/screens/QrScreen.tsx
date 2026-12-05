@@ -26,12 +26,18 @@ import { ArrowLeftIcon, DownloadIcon } from '../common/Icons';
 import { CARD_SHADOW } from '../common/cardStyles';
 import { ReturnHomeLink } from '../orders/OrderDetailPrimitives';
 import { QrCodeFrame } from '../orders/QrCodeFrame';
+import {
+  ACTION_LABELS,
+  PASS_COPY,
+  SCREEN_TITLES,
+} from '../../constants/terminology';
 
 export const QrScreen: React.FC = () => {
   const { authToken } = useAuthSession();
   const {
     selectedOrderId,
     selectedOrderTicketCode,
+    selectedOrderIsPrepaid,
     navigateTo,
     goBack,
   } = useNavigationUi();
@@ -80,6 +86,9 @@ export const QrScreen: React.FC = () => {
     (cachedSummary?.status && cachedSummary.status !== 'PENDING_INITIALIZATION'
       ? cachedSummary.status
       : undefined);
+  const resolvedPrice = orderDetail?.price ?? cachedSummary?.price;
+  const isPrepaid =
+    resolvedPrice !== undefined ? resolvedPrice === 0 : selectedOrderIsPrepaid;
 
   const { isOrderUpdated } = useQrOrderUpdateListener({
     orderId,
@@ -104,7 +113,7 @@ export const QrScreen: React.FC = () => {
     }
 
     setIsSavingPass(true);
-    showToast('Saving pickup pass to gallery...');
+    showToast('Saving QR pass to gallery...');
 
     try {
       const permission = await MediaLibrary.requestPermissionsAsync();
@@ -133,15 +142,15 @@ export const QrScreen: React.FC = () => {
             await legacy.saveToLibraryAsync(filename);
           }
 
-          showToast('Pickup QR pass saved to photo gallery!');
+          showToast('QR pass saved to photo gallery!');
         } catch (innerErr: any) {
-          showToast(innerErr?.message || 'Failed to save pass to gallery.');
+          showToast(innerErr?.message || 'Failed to save QR pass to gallery.');
         } finally {
           setIsSavingPass(false);
         }
       });
     } catch (err: any) {
-      showToast(err?.message || 'Failed to save pass to gallery.');
+      showToast(err?.message || 'Failed to save QR pass to gallery.');
       setIsSavingPass(false);
     }
   };
@@ -150,9 +159,9 @@ export const QrScreen: React.FC = () => {
     if (!displayTicket || displayTicket === '---') return;
     try {
       await Clipboard.setStringAsync(displayTicket);
-      showToast(`Copied Ticket (${displayTicket}) to clipboard!`);
+      showToast(`Copied Ticket Code (${displayTicket}) to clipboard!`);
     } catch {
-      showToast('Failed to copy ticket to clipboard.');
+      showToast('Failed to copy ticket code to clipboard.');
     }
   };
 
@@ -196,7 +205,7 @@ export const QrScreen: React.FC = () => {
               justifyContent: 'center',
               zIndex: 10,
             }}
-            accessibilityLabel="Go Back"
+            accessibilityLabel="Back"
           >
             <ArrowLeftIcon size={20} color="#FFFFFF" />
           </TouchableOpacity>
@@ -221,7 +230,11 @@ export const QrScreen: React.FC = () => {
                 textAlign: 'center',
               }}
             >
-              Generated QR
+              {currentStatus === 'PAYMENT_REQUIRED'
+                ? isPrepaid
+                  ? SCREEN_TITLES.verificationPass
+                  : SCREEN_TITLES.paymentPass
+                : SCREEN_TITLES.orderQrPass}
             </Text>
             <Text
               style={{
@@ -234,7 +247,9 @@ export const QrScreen: React.FC = () => {
                 marginTop: 2,
               }}
             >
-              {isOrderUpdated ? 'Order Updated — Opening Details...' : 'Ready to Scan'}
+              {isOrderUpdated
+                ? PASS_COPY.orderUpdatedRedirecting
+                : PASS_COPY.readyToScan}
             </Text>
           </View>
         </View>
@@ -271,10 +286,10 @@ export const QrScreen: React.FC = () => {
               activeOpacity={0.7}
               onPress={handleCopyTicket}
               className="w-full pb-4 border-b border-[#f1f5f9] items-center"
-              accessibilityLabel="Copy Ticket ID"
+              accessibilityLabel="Copy Ticket Code"
             >
               <Text className="text-[11px] font-bold text-[#94a3b8] tracking-[0.65px] uppercase">
-                TICKET
+                {PASS_COPY.ticketCodeHeader}
               </Text>
               <Text className="font-mono text-[18px] font-bold text-[#0f172a] mt-1 tracking-[0.5px]">
                 {displayTicket}
@@ -292,7 +307,7 @@ export const QrScreen: React.FC = () => {
 
             {/* Explanatory Instructions */}
             <Text className="text-[12.5px] font-normal text-[#64748b] text-center leading-[18px] max-w-[260px]">
-              Show this QR pass at the hub counter when requested by staff.
+              {PASS_COPY.showAtCounter}
             </Text>
           </View>
 
@@ -336,7 +351,7 @@ export const QrScreen: React.FC = () => {
                       textAlign: 'center',
                     }}
                   >
-                    Save Pass to Gallery
+                    {ACTION_LABELS.savePassToGallery}
                   </Text>
                 </>
               )}
