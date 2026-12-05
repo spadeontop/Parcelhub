@@ -53,11 +53,11 @@ const slideBackwardIn = new Keyframe({
 }).duration(MOTION_DURATION.stepSlide);
 
 const slideUpIn = SlideInDown.duration(MOTION_DURATION.sheetOpen).easing(
-  MOTION_EASING.standard
+  MOTION_EASING.easeInOut
 );
 
 const slideDownOut = SlideOutDown.duration(MOTION_DURATION.sheetClose).easing(
-  MOTION_EASING.standard
+  MOTION_EASING.easeInOut
 );
 
 export function ScreenTransition({
