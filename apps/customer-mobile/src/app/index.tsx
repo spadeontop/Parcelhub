@@ -49,7 +49,7 @@ export default function IndexPage() {
   const prevStep = ORDER_STEP_INDEX[prevScreen];
   const nextStep = ORDER_STEP_INDEX[activeScreen];
 
-  let mode: ScreenTransitionMode = 'fade';
+  let mode: ScreenTransitionMode = 'none';
   let direction: SlideDirection = 'forward';
 
   if (prevStep !== undefined && nextStep !== undefined && prevStep !== nextStep) {
@@ -57,13 +57,6 @@ export default function IndexPage() {
     direction = nextStep > prevStep ? 'forward' : 'backward';
   } else if (SHEET_SCREENS.has(activeScreen)) {
     mode = 'slideUp';
-  } else if (TAB_SCREENS.has(prevScreen) && TAB_SCREENS.has(activeScreen)) {
-    mode = 'none';
-  } else if (
-    (SHEET_SCREENS.has(prevScreen) || prevStep !== undefined) &&
-    TAB_SCREENS.has(activeScreen)
-  ) {
-    mode = 'none';
   }
 
   const isSheetActive = SHEET_SCREENS.has(activeScreen);
