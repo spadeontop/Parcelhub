@@ -1,17 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   Modal,
-  TextInput,
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { V1ApiError } from '../../services/apiClient';
-import { ACTION_LABELS } from '../../constants/terminology';
+import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
+import { FormCardHeader } from '../common/FormCardHeader';
+import { VerificationCodeInput } from '../common/VerificationCodeInput';
+import { FloatingInput } from '../common/FloatingInput';
+import { FieldError } from '../common/FieldError';
+import { StepTransition } from '../common/StepTransition';
+import type { SlideDirection } from '../common/motion';
 
 interface DeleteAccountModalProps {
   visible: boolean;
@@ -20,33 +26,48 @@ interface DeleteAccountModalProps {
 
 type DeleteStep = 'warning' | 'otp' | 'password';
 
+const STEP_ORDER: Record<DeleteStep, number> = {
+  warning: 1,
+  otp: 2,
+  password: 3,
+};
+
 export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   visible,
   onClose,
 }) => {
   const {
+    customer,
     sendDeleteAccountOtp,
     verifyDeleteAccountOtp,
     deleteCustomerAccount,
   } = useAuthSession();
 
   const [step, setStep] = useState<DeleteStep>('warning');
+  const prevStepRef = useRef<DeleteStep>('warning');
+  const stepDirection: SlideDirection =
+    STEP_ORDER[step] >= STEP_ORDER[prevStepRef.current] ? 'forward' : 'backward';
+  prevStepRef.current = step;
+
   const [otpCode, setOtpCode] = useState<string>('');
   const [deleteAccountToken, setDeleteAccountToken] = useState<string | null>(null);
   const [password, setPassword] = useState<string>('');
   const [resendCooldown, setResendCooldown] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isResending, setIsResending] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isActiveOrdersError, setIsActiveOrdersError] = useState<boolean>(false);
 
   useEffect(() => {
     if (!visible) {
       setStep('warning');
+      prevStepRef.current = 'warning';
       setOtpCode('');
       setDeleteAccountToken(null);
       setPassword('');
       setResendCooldown(0);
       setIsSubmitting(false);
+      setIsResending(false);
       setErrorMessage(null);
       setIsActiveOrdersError(false);
     }
@@ -61,7 +82,8 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   }, [resendCooldown]);
 
   const handleClose = () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isResending) return;
+    Keyboard.dismiss();
     onClose();
   };
 
@@ -72,9 +94,15 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
     }
   };
 
-  const handleSendOtp = async () => {
-    if (isSubmitting) return;
-    setIsSubmitting(true);
+  const handleSendOtp = async (fromResend = false) => {
+    if (isSubmitting || isResending) return;
+    if (fromResend && resendCooldown > 0) return;
+
+    if (fromResend) {
+      setIsResending(true);
+    } else {
+      setIsSubmitting(true);
+    }
     setErrorMessage(null);
     setIsActiveOrdersError(false);
 
@@ -82,7 +110,10 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       const res = await sendDeleteAccountOtp();
       setResendCooldown(res.retryAfterSeconds ?? 60);
       setOtpCode('');
-      setStep('otp');
+      if (!fromResend) {
+        Keyboard.dismiss();
+        setStep('otp');
+      }
     } catch (err) {
       if (err instanceof V1ApiError) {
         if (err.statusCode === 409 && err.error === 'ActiveOrdersExist') {
@@ -96,15 +127,16 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       }
     } finally {
       setIsSubmitting(false);
+      setIsResending(false);
     }
   };
 
   const handleVerifyOtp = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isResending) return;
     const trimmedCode = otpCode.trim();
     if (!/^\d{6}$/.test(trimmedCode)) {
       setIsActiveOrdersError(false);
-      setErrorMessage('Please enter the 6-digit verification code sent to your email.');
+      setErrorMessage('Enter the 6-digit verification code.');
       return;
     }
 
@@ -116,6 +148,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       const res = await verifyDeleteAccountOtp(trimmedCode);
       setDeleteAccountToken(res.deleteAccountToken);
       setPassword('');
+      Keyboard.dismiss();
       setStep('password');
     } catch (err) {
       if (err instanceof V1ApiError) {
@@ -123,7 +156,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       } else if (err instanceof Error) {
         setErrorMessage(err.message);
       } else {
-        setErrorMessage('Unable to verify code. Please try again.');
+        setErrorMessage('Invalid or expired verification code.');
       }
     } finally {
       setIsSubmitting(false);
@@ -131,7 +164,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   };
 
   const handleConfirmDelete = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isResending) return;
 
     if (!deleteAccountToken) {
       setStep('warning');
@@ -177,7 +210,27 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
   if (!visible) return null;
 
-  const stepNumber = step === 'warning' ? 1 : step === 'otp' ? 2 : 3;
+  const stepNumber = STEP_ORDER[step];
+  const emailDisplay = customer?.email || 'your registered email';
+
+  const headerTitle =
+    step === 'warning'
+      ? 'Delete Account'
+      : step === 'otp'
+        ? 'Verify your email'
+        : 'Confirm your password';
+
+  const headerSubtitle =
+    step === 'warning' ? (
+      'We will send a 6-digit verification code to your registered email first.'
+    ) : step === 'otp' ? (
+      <>
+        We sent a 6-digit code to{' '}
+        <Text className="font-bold text-[#1e293b]">{emailDisplay}</Text>
+      </>
+    ) : (
+      'Enter your current password to permanently delete your account.'
+    );
 
   return (
     <Modal
@@ -190,146 +243,151 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 bg-black/60 justify-center items-center px-5"
       >
-        <View className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-2xl">
-          {/* Header with Step Indicator */}
-          <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-bold text-gray-900 tracking-tight">
-              Delete Account
-            </Text>
-            <Text className="text-[11px] font-semibold text-gray-400 uppercase">
-              Step {stepNumber} of 3
-            </Text>
-          </View>
+        <View className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-2xl overflow-hidden">
+          <FormCardHeader
+            step={stepNumber}
+            totalSteps={3}
+            title={headerTitle}
+            subtitle={headerSubtitle}
+          />
 
-          {step === 'warning' ? (
-            <>
-              <Text className="text-xs font-normal text-gray-600 mt-3 leading-relaxed">
-                Are you sure you want to permanently delete your account? We will send a 6-digit verification code to your registered email first.
-              </Text>
-
-              <View className="mt-4 p-3 bg-red-50/80 border border-red-100 rounded-xl">
-                <Text className="text-[11px] font-semibold text-red-800 leading-snug">
-                  Your personal contact details and sign-in credentials will be permanently erased, and unpaid order drafts will be cancelled. Accounts with active parcels or pending refunds cannot be deleted until resolved.
-                </Text>
-              </View>
-            </>
-          ) : null}
-
-          {step === 'otp' ? (
-            <>
-              <Text className="text-xs font-normal text-gray-600 mt-3 leading-relaxed">
-                Enter the 6-digit verification code sent to your email address to continue.
-              </Text>
-
-              <View className="mt-4">
-                <Text className="text-xs font-semibold text-gray-700 mb-1.5">
-                  Email Verification Code
-                </Text>
-                <TextInput
-                  value={otpCode}
-                  onChangeText={(text) => {
-                    setOtpCode(text.replace(/\D/g, '').slice(0, 6));
-                    clearError();
-                  }}
-                  placeholder="Enter 6-digit code"
-                  placeholderTextColor="#94a3b8"
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  editable={!isSubmitting}
-                  returnKeyType="done"
-                  onSubmitEditing={handleVerifyOtp}
-                  className="h-11 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-gray-900 tracking-[4px]"
-                  accessibilityLabel="Email Verification Code"
-                />
-
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={handleSendOtp}
-                  disabled={isSubmitting || resendCooldown > 0}
-                  className="self-start mt-2"
-                  style={{ opacity: isSubmitting || resendCooldown > 0 ? 0.5 : 1 }}
-                >
-                  <Text className="text-xs font-semibold text-[#2563eb]">
-                    {resendCooldown > 0
-                      ? `Resend code in ${resendCooldown}s`
-                      : 'Resend verification code'}
+          <StepTransition stepKey={step} direction={stepDirection}>
+            {step === 'warning' ? (
+              <View>
+                <View className="p-3 bg-red-50/80 border border-red-100 rounded-xl">
+                  <Text className="text-[11px] font-semibold text-red-800 leading-snug">
+                    Your personal contact details and sign-in credentials will be permanently erased, and unpaid order drafts will be cancelled. Accounts with active parcels or pending refunds cannot be deleted until resolved.
                   </Text>
-                </TouchableOpacity>
+                </View>
+
+                {errorMessage ? (
+                  <View
+                    className="mt-3 p-3 rounded-xl border"
+                    style={{
+                      backgroundColor: isActiveOrdersError ? '#fffbeb' : '#fef2f2',
+                      borderColor: isActiveOrdersError ? '#fde68a' : '#fecaca',
+                    }}
+                  >
+                    <Text
+                      className="text-[11px] font-medium leading-snug"
+                      style={{
+                        color: isActiveOrdersError ? '#92400e' : '#b91c1c',
+                      }}
+                    >
+                      {errorMessage}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            </>
-          ) : null}
+            ) : null}
 
-          {step === 'password' ? (
-            <>
-              <Text className="text-xs font-normal text-gray-600 mt-3 leading-relaxed">
-                Email verified. Enter your current password to permanently delete your account. A confirmation email will be sent once completed.
-              </Text>
+            {step === 'otp' ? (
+              <View>
+                <View className="mt-2 mb-1">
+                  <VerificationCodeInput
+                    autoFocus
+                    value={otpCode}
+                    length={6}
+                    onChangeText={(value) => {
+                      setOtpCode(value);
+                      clearError();
+                    }}
+                    onSubmit={handleVerifyOtp}
+                  />
+                  {errorMessage ? <FieldError message={errorMessage} /> : null}
+                </View>
 
-              <View className="mt-4">
-                <Text className="text-xs font-semibold text-gray-700 mb-1.5">
-                  Current Password
+                <Text className="text-center text-[#64748b] text-xs mt-3">
+                  Didn&apos;t receive a code?{' '}
+                  <Text
+                    accessibilityRole="button"
+                    onPress={() => handleSendOtp(true)}
+                    style={{
+                      fontWeight: '700',
+                      color:
+                        resendCooldown > 0 || isResending || isSubmitting
+                          ? '#94a3b8'
+                          : '#2563eb',
+                    }}
+                  >
+                    {isResending
+                      ? 'Sending...'
+                      : resendCooldown > 0
+                        ? `Resend in ${resendCooldown}s`
+                        : ACTION_LABELS.resendCode}
+                  </Text>
                 </Text>
-                <TextInput
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    clearError();
-                  }}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#94a3b8"
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!isSubmitting}
-                  returnKeyType="done"
-                  onSubmitEditing={handleConfirmDelete}
-                  className="h-11 rounded-xl border border-gray-300 bg-white px-3.5 text-sm text-gray-900"
-                  accessibilityLabel="Current Password"
-                />
               </View>
-            </>
-          ) : null}
+            ) : null}
 
-          {/* Inline Error Feedback */}
-          {errorMessage ? (
-            <View
-              className="mt-3 p-3 rounded-xl border"
-              style={{
-                backgroundColor: isActiveOrdersError ? '#fffbeb' : '#fef2f2',
-                borderColor: isActiveOrdersError ? '#fde68a' : '#fecaca',
-              }}
-            >
-              <Text
-                className="text-[11px] font-medium leading-snug"
-                style={{
-                  color: isActiveOrdersError ? '#92400e' : '#b91c1c',
-                }}
-              >
-                {errorMessage}
-              </Text>
-            </View>
-          ) : null}
+            {step === 'password' ? (
+              <View>
+                <View className="mt-1">
+                  <FloatingInput
+                    label={FIELD_LABELS.password}
+                    accessibilityLabel={FIELD_LABELS.password}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    isPassword
+                    value={password}
+                    onChangeText={(value) => {
+                      setPassword(value);
+                      clearError();
+                    }}
+                    error={!isActiveOrdersError && errorMessage ? errorMessage : undefined}
+                    returnKeyType="done"
+                    onSubmitEditing={handleConfirmDelete}
+                    containerStyle={{ marginBottom: 0 }}
+                  />
+                </View>
+
+                {isActiveOrdersError && errorMessage ? (
+                  <View
+                    className="mt-3 p-3 rounded-xl border"
+                    style={{
+                      backgroundColor: '#fffbeb',
+                      borderColor: '#fde68a',
+                    }}
+                  >
+                    <Text
+                      className="text-[11px] font-medium leading-snug"
+                      style={{ color: '#92400e' }}
+                    >
+                      {errorMessage}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <Text className="text-[11px] font-normal text-[#94a3b8] mt-2 px-1">
+                  A confirmation email will be sent once your account is deleted.
+                </Text>
+              </View>
+            ) : null}
+          </StepTransition>
 
           {/* Action Buttons */}
-          <View className="flex-row items-center gap-3 mt-6">
+          <View className="flex-row items-center gap-3 mt-5">
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={
                 step === 'warning'
-                  ? handleSendOtp
+                  ? () => handleSendOtp(false)
                   : step === 'otp'
                     ? handleVerifyOtp
                     : handleConfirmDelete
               }
-              disabled={isSubmitting}
-              className="flex-1 h-12 rounded-xl bg-[#ef4444] items-center justify-center shadow-sm"
-              style={{ opacity: isSubmitting ? 0.65 : 1 }}
+              disabled={isSubmitting || isResending}
+              className="flex-1 h-12 rounded-xl items-center justify-center shadow-sm"
+              style={{
+                backgroundColor: step === 'otp' ? '#2563eb' : '#ef4444',
+                opacity: isSubmitting || isResending ? 0.65 : 1,
+              }}
               accessibilityLabel={
                 step === 'warning'
-                  ? 'Send Verification Code'
+                  ? ACTION_LABELS.sendCode
                   : step === 'otp'
-                    ? 'Verify Code'
-                    : 'Confirm Delete Account'
+                    ? ACTION_LABELS.verifyCode
+                    : ACTION_LABELS.deleteAccount
               }
             >
               {isSubmitting ? (
@@ -337,9 +395,9 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               ) : (
                 <Text className="text-white text-sm font-semibold tracking-wide">
                   {step === 'warning'
-                    ? 'Send Code'
+                    ? ACTION_LABELS.sendCode
                     : step === 'otp'
-                      ? 'Verify Code'
+                      ? ACTION_LABELS.verifyCode
                       : ACTION_LABELS.deleteAccount}
                 </Text>
               )}
@@ -348,10 +406,10 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={handleClose}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isResending}
               className="flex-1 h-12 rounded-xl bg-white border border-gray-300 items-center justify-center"
-              style={{ opacity: isSubmitting ? 0.5 : 1 }}
-              accessibilityLabel="Cancel Delete Account"
+              style={{ opacity: isSubmitting || isResending ? 0.5 : 1 }}
+              accessibilityLabel={ACTION_LABELS.cancel}
             >
               <Text className="text-gray-700 text-sm font-semibold tracking-wide">
                 {ACTION_LABELS.cancel}
