@@ -1,7 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { type ComponentRef, useState, useRef, useEffect } from 'react';
 import {
   View,
   Animated,
+  KeyboardAvoidingView,
+  ScrollView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
@@ -10,7 +12,6 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useOrderDraft } from '../../context/OrderDraftContext';
 import { useCustomerOrderActions } from '../../hooks/useCustomerOrders';
-import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
 import { compressCustomerScreenshot } from '../../utils/imageCompression';
 import { ScreenshotSourceApp } from '../../types/api';
 import {
@@ -20,10 +21,6 @@ import {
 } from '../../utils/orderValidation';
 import { AppHeader } from '../layout/AppHeader';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
-import {
-  KeyboardAwareScrollView,
-  type KeyboardScrollViewInstance,
-} from '../common/KeyboardAwareScrollView';
 import { CreateOrderStepRow } from '../orders/CreateOrderStepRow';
 import { CreateOrderReceiptCard } from '../orders/CreateOrderReceiptCard';
 import {
@@ -59,8 +56,7 @@ export const CreateOrderScreen: React.FC = () => {
   const { orderDraft, updateOrderDraft } = useOrderDraft();
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
 
-  const scrollViewRef = useRef<KeyboardScrollViewInstance | null>(null);
-  const { isKeyboardVisible } = useKeyboardMetrics();
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const isMountedRef = useRef(true);
   const receiptShakeAnim = useRef(new Animated.Value(0)).current;
   const detailsShakeAnim = useRef(new Animated.Value(0)).current;
@@ -382,13 +378,16 @@ export const CreateOrderScreen: React.FC = () => {
 
       {/* Main Curved Sheet */}
       <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden">
-        {/* Scrollable Vertical (1) -> (2) Flow */}
-        <KeyboardAwareScrollView
-          scrollRef={scrollViewRef}
-          showsVerticalScrollIndicator={false}
-          className="flex-1 px-4"
-          contentContainerStyle={{ paddingTop: 14, paddingBottom: 12 }}
-        >
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          {/* Scrollable Vertical (1) -> (2) Flow + Bottom Submit Section inside ScrollView */}
+          <ScrollView
+            ref={scrollViewRef}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={true}
+            className="flex-1 px-4"
+            contentContainerStyle={{ flexGrow: 1, paddingTop: 14, paddingBottom: 28 }}
+          >
             {/* Step 1: Receipt Screenshot */}
             <CreateOrderStepRow
               stepNumber={1}
@@ -485,28 +484,27 @@ export const CreateOrderScreen: React.FC = () => {
                 onLockedPress={highlightNeededReceipt}
               />
             </CreateOrderStepRow>
-        </KeyboardAwareScrollView>
 
-        {/* Sticky Bottom Action Area (hidden while typing to give Step 2 fields full room) */}
-        {!isKeyboardVisible && (
-          <View className="px-4 pt-2 pb-5">
-            <ConfirmationSubmitSection
-              title="I confirm that these order details are correct"
-              subtitle="Please make sure the order total and tracking number match your delivery receipt."
-              buttonLabel={ACTION_LABELS.createOrder}
-              errorMessage="Please check the confirmation box before submitting."
-              isChecked={isConfirmed}
-              onCheckedChange={setIsConfirmed}
-              onValidate={validateForm}
-              onSubmit={handleCompleteOrder}
-              isLoading={isSubmitting}
-              isLocked={!isDetailsActive}
-              onLockedPress={highlightNeededReceipt}
-              validateBeforeCheck
-              themeColor={BRAND_BLUE}
-            />
-          </View>
-        )}
+            {/* Bottom Action Area inside ScrollView so it stays at the bottom and never jumps with the keyboard */}
+            <View className="pt-4 pb-2">
+              <ConfirmationSubmitSection
+                title="I confirm that these order details are correct"
+                subtitle="Please make sure the order total and tracking number match your delivery receipt."
+                buttonLabel={ACTION_LABELS.createOrder}
+                errorMessage="Please check the confirmation box before submitting."
+                isChecked={isConfirmed}
+                onCheckedChange={setIsConfirmed}
+                onValidate={validateForm}
+                onSubmit={handleCompleteOrder}
+                isLoading={isSubmitting}
+                isLocked={!isDetailsActive}
+                onLockedPress={highlightNeededReceipt}
+                validateBeforeCheck
+                themeColor={BRAND_BLUE}
+              />
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </View>
     </View>
   );
