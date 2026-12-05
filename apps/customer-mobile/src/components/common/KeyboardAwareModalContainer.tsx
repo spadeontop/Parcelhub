@@ -34,9 +34,8 @@ export interface KeyboardAwareModalContainerProps {
 const MODAL_EASING = Easing.out(Easing.cubic);
 
 /**
- * Centered modal wrapper that stays centered and locked at rest, and when the keyboard opens:
- * smoothly animates above actual remaining keyboard overlap (preventing double-padding on Android),
- * respects the status bar, keeps the header pinned, and scrolls form fields inside the card.
+ * Centered modal wrapper with a stable fixed maxHeight (never resizes on keyboard toggle)
+ * and a GPU-composited translateY shift so opening/closing the keyboard is smooth with zero jitter.
  */
 export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = ({
   visible,
@@ -47,16 +46,16 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
 }) => {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const { isKeyboardVisible, animationDuration, computeOverlap } = useKeyboardMetrics();
+  const { isKeyboardVisible, keyboardTopY, animationDuration, computeOverlap } =
+    useKeyboardMetrics();
 
   const backdropRef = useRef<KeyboardTargetView | null>(null);
-  const [backdropHeight, setBackdropHeight] = useState(windowHeight);
   const [backdropBottomY, setBackdropBottomY] = useState(windowHeight);
+  const [cardHeight, setCardHeight] = useState(0);
 
   const measureBackdrop = useCallback(() => {
     backdropRef.current?.measureInWindow((_x, y, _w, h) => {
       if (h > 0) {
-        setBackdropHeight(h);
         setBackdropBottomY(y + h);
       }
     });
@@ -69,61 +68,53 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
     }
   }, [visible, isKeyboardVisible, measureBackdrop]);
 
-  const handleBackdropLayout = useCallback(
-    (e: LayoutChangeEvent) => {
-      const h = e.nativeEvent.layout.height;
-      if (h > 0) {
-        setBackdropHeight(h);
-      }
-      measureBackdrop();
-    },
-    [measureBackdrop],
-  );
-
   const statusBarInset =
     Platform.OS === 'android'
       ? Math.max(insets.top, StatusBar.currentHeight ?? 0)
       : insets.top;
 
   const topMargin = statusBarInset + 16;
+  const bottomMargin = Math.max(insets.bottom + 16, 16);
+
+  // Stable fixed maxHeight so the modal never stretches/resizes while moving
+  const stableMaxHeight = Math.min(Math.round(windowHeight * 0.56), 460);
+
+  // Compute pure GPU translateY shift only if keyboard actually overlaps the centered card
   const overlap = computeOverlap(backdropBottomY, insets.bottom);
-  const targetBottomPadding = isKeyboardVisible
-    ? overlap + 12
-    : Math.max(insets.bottom + 16, 16);
+  let targetTranslateY = 0;
 
-  const targetAvailableHeight = Math.max(
-    220,
-    backdropHeight - topMargin - targetBottomPadding,
-  );
+  if (isKeyboardVisible && overlap > 0 && cardHeight > 0) {
+    const centeredCardTop = (backdropBottomY - cardHeight) / 2;
+    const centeredCardBottom = centeredCardTop + cardHeight;
+    const desiredBottom = (keyboardTopY > 0 ? keyboardTopY : backdropBottomY - overlap) - 12;
 
-  const animatedBottomPadding = useSharedValue(targetBottomPadding);
-  const animatedMaxHeight = useSharedValue(targetAvailableHeight);
+    if (centeredCardBottom > desiredBottom) {
+      const neededShift = centeredCardBottom - desiredBottom;
+      const maxUpwardShift = Math.max(0, centeredCardTop - topMargin);
+      targetTranslateY = -Math.min(neededShift, maxUpwardShift);
+    }
+  }
+
+  const translateY = useSharedValue(0);
 
   useEffect(() => {
-    const duration = Math.min(Math.max(animationDuration || 220, 160), 300);
-    animatedBottomPadding.value = withTiming(targetBottomPadding, {
+    const duration = Math.min(Math.max(animationDuration || 220, 160), 280);
+    translateY.value = withTiming(targetTranslateY, {
       duration,
       easing: MODAL_EASING,
     });
-    animatedMaxHeight.value = withTiming(targetAvailableHeight, {
-      duration,
-      easing: MODAL_EASING,
-    });
-  }, [
-    targetBottomPadding,
-    targetAvailableHeight,
-    animationDuration,
-    animatedBottomPadding,
-    animatedMaxHeight,
-  ]);
-
-  const animatedBackdropStyle = useAnimatedStyle(() => ({
-    paddingBottom: animatedBottomPadding.value,
-  }));
+  }, [targetTranslateY, animationDuration, translateY]);
 
   const animatedCardStyle = useAnimatedStyle(() => ({
-    maxHeight: animatedMaxHeight.value,
+    transform: [{ translateY: translateY.value }],
   }));
+
+  const handleCardLayout = useCallback((e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    if (h > 0) {
+      setCardHeight(h);
+    }
+  }, []);
 
   return (
     <Modal
@@ -133,13 +124,15 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
       statusBarTranslucent
       onRequestClose={onRequestClose}
     >
-      <Animated.View
+      <View
         ref={backdropRef}
-        onLayout={handleBackdropLayout}
+        onLayout={measureBackdrop}
         style={[
           styles.backdrop,
-          { paddingTop: topMargin },
-          animatedBackdropStyle,
+          {
+            paddingTop: topMargin,
+            paddingBottom: bottomMargin,
+          },
         ]}
       >
         {/* Backdrop tap dismisses keyboard without blocking internal ScrollView gestures */}
@@ -150,9 +143,13 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
         />
 
         <Animated.View
+          onLayout={handleCardLayout}
           style={[
             styles.card,
-            { maxWidth },
+            {
+              maxWidth,
+              maxHeight: stableMaxHeight,
+            },
             animatedCardStyle,
           ]}
         >
@@ -170,7 +167,7 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
             {children}
           </KeyboardAwareScrollView>
         </Animated.View>
-      </Animated.View>
+      </View>
     </Modal>
   );
 };
