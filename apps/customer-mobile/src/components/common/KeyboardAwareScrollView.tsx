@@ -163,15 +163,22 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
     [scrollRef],
   );
 
-  // Track exact container height when keyboard is closed so we know how much Android resized it
+  const prevKeyboardVisibleRef = useRef(false);
+
+  // Track exact container height when keyboard is closed, and only clear lastFocusedRef
+  // when the keyboard actually transitions from open -> closed (never on layoutHeight changes).
   useEffect(() => {
     if (!isKeyboardVisible && layoutHeight > 0) {
-      closedContainerHeightRef.current = layoutHeight;
-    }
-    if (!isKeyboardVisible) {
-      lastFocusedRef.current = { node: null, clearance: 40 };
+      closedContainerHeightRef.current = Math.max(closedContainerHeightRef.current, layoutHeight);
     }
   }, [isKeyboardVisible, layoutHeight]);
+
+  useEffect(() => {
+    if (prevKeyboardVisibleRef.current && !isKeyboardVisible) {
+      lastFocusedRef.current = { node: null, clearance: 40 };
+    }
+    prevKeyboardVisibleRef.current = isKeyboardVisible;
+  }, [isKeyboardVisible]);
 
   // How much the OS already shrank this ScrollView container (e.g. Android adjustResize)
   const osShrunkBy =
