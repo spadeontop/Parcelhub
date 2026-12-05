@@ -55,7 +55,10 @@ export type AdminActionType =
   | "STAFF_REACTIVATED"
   | "CUSTOMER_BLACKLISTED"
   | "CUSTOMER_RESTORED"
+  | "IDENTIFIER_UNBANNED"
   | "AI_CONFIG_UPDATED";
+
+export type BlacklistedIdentifierType = "EMAIL" | "PHONE";
 
 export const customers = pgTable("customers", {
   id: text("id")
@@ -73,6 +76,7 @@ export const customers = pgTable("customers", {
   tokenVersion: integer("token_version").default(0).notNull(),
   blacklisted: boolean("blacklisted").default(false).notNull(),
   blacklistReason: text("blacklist_reason"),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -366,6 +370,29 @@ export const adminActionLogs = pgTable(
   ]
 );
 
+export const blacklistedIdentifiers = pgTable(
+  "blacklisted_identifiers",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    identifierType: text("identifier_type")
+      .$type<BlacklistedIdentifierType>()
+      .notNull(),
+    identifierHash: text("identifier_hash").notNull().unique(),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("blacklisted_identifiers_type_created_idx").on(
+      table.identifierType,
+      table.createdAt.desc()
+    ),
+  ]
+);
+
 export type CustomerRow = typeof customers.$inferSelect;
 export type NewCustomerRow = typeof customers.$inferInsert;
 
@@ -395,3 +422,6 @@ export type NewOrderAuditRow = typeof orderAudits.$inferInsert;
 
 export type AdminActionLogRow = typeof adminActionLogs.$inferSelect;
 export type NewAdminActionLogRow = typeof adminActionLogs.$inferInsert;
+
+export type BlacklistedIdentifierRow = typeof blacklistedIdentifiers.$inferSelect;
+export type NewBlacklistedIdentifierRow = typeof blacklistedIdentifiers.$inferInsert;

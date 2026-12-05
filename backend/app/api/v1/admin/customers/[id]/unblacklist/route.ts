@@ -25,6 +25,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (!existing) {
       return jsonError("Customer not found", 404, "Not Found");
     }
+    if (existing.deletedAt) {
+      return jsonError("Cannot restore a deleted customer account", 409, "Conflict");
+    }
 
     await db
       .update(customers)
