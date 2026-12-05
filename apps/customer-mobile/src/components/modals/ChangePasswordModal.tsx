@@ -127,26 +127,13 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       onRequestClose={onClose}
       header={
         <View className="flex-row items-center justify-between pb-3 border-b border-[#f1f5f9]">
-          <View className="flex-row items-center flex-1 pr-2">
-            <View className="w-9 h-9 rounded-[10px] bg-[#eff6ff] items-center justify-center mr-3">
-              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z"
-                  stroke="#2563eb"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-            </View>
-            <View className="flex-1">
-              <Text className="text-[16px] font-bold text-[#1e293b]">
-                Change Password
-              </Text>
-              <Text className="text-[11px] font-medium text-[#64748b]">
-                Update your account security credentials
-              </Text>
-            </View>
+          <View className="flex-1 pr-2">
+            <Text className="text-[16px] font-bold text-[#1e293b]">
+              Change Password
+            </Text>
+            <Text className="text-[11px] font-medium text-[#64748b]">
+              Update your account security credentials
+            </Text>
           </View>
 
           {/* Close Button */}

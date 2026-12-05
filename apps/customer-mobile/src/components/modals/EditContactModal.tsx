@@ -111,26 +111,13 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
       onRequestClose={onClose}
       header={
         <View className="flex-row items-center justify-between pb-3 border-b border-[#f1f5f9]">
-          <View className="flex-row items-center flex-1 pr-2">
-            <View className="w-9 h-9 rounded-[10px] bg-[#eff6ff] items-center justify-center mr-3">
-              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z"
-                  stroke="#2563eb"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-            </View>
-            <View className="flex-1">
-              <Text className="text-[16px] font-bold text-[#1e293b]">
-                Edit Contact Details
-              </Text>
-              <Text className="text-[11px] font-medium text-[#64748b]">
-                Update your name and phone number
-              </Text>
-            </View>
+          <View className="flex-1 pr-2">
+            <Text className="text-[16px] font-bold text-[#1e293b]">
+              Edit Contact Details
+            </Text>
+            <Text className="text-[11px] font-medium text-[#64748b]">
+              Update your name and phone number
+            </Text>
           </View>
 
           {/* Close Button */}
