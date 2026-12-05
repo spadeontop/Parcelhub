@@ -5,6 +5,8 @@ import Animated, {
   SlideInLeft,
   SlideInRight,
   SlideOutDown,
+  SlideOutLeft,
+  SlideOutRight,
 } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING, type SlideDirection } from './motion';
 
@@ -23,7 +25,15 @@ const slideForwardIn = SlideInRight.duration(MOTION_DURATION.sheetOpen).easing(
   MOTION_EASING.gcash
 );
 
+const slideForwardOut = SlideOutLeft.duration(MOTION_DURATION.sheetOpen).easing(
+  MOTION_EASING.gcash
+);
+
 const slideBackwardIn = SlideInLeft.duration(MOTION_DURATION.sheetOpen).easing(
+  MOTION_EASING.gcash
+);
+
+const slideBackwardOut = SlideOutRight.duration(MOTION_DURATION.sheetOpen).easing(
   MOTION_EASING.gcash
 );
 
@@ -52,12 +62,20 @@ export function ScreenTransition({
           ? slideForwardIn
           : slideBackwardIn;
 
+  const exiting = exitSlideDown
+    ? slideDownOut
+    : mode === 'slide'
+      ? direction === 'forward'
+        ? slideForwardOut
+        : slideBackwardOut
+      : undefined;
+
   return (
     <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}>
       <Animated.View
         key={transitionKey}
         entering={entering}
-        exiting={exitSlideDown ? slideDownOut : undefined}
+        exiting={exiting}
         style={[
           StyleSheet.absoluteFill,
           { zIndex: exitSlideDown ? 10 : 1, elevation: exitSlideDown ? 10 : 1 },

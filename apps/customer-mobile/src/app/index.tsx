@@ -68,11 +68,7 @@ export default function IndexPage() {
   }
 
   const isSheetActive = SHEET_SCREENS.has(activeScreen);
-  const backdropScreen = isSheetActive
-    ? lastTabScreenRef.current
-    : mode === 'slide' && prevScreen !== activeScreen
-      ? prevScreen
-      : null;
+  const backdropScreen = isSheetActive ? lastTabScreenRef.current : null;
 
   prevScreenRef.current = activeScreen;
 
