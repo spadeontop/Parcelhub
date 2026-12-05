@@ -7,6 +7,7 @@ export interface StepTransitionProps {
   stepKey: string | number;
   direction: SlideDirection;
   style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }
 
@@ -14,6 +15,7 @@ export function StepTransition({
   stepKey,
   direction,
   style,
+  contentStyle,
   children,
 }: StepTransitionProps) {
   const prevKeyRef = useRef(stepKey);
@@ -32,7 +34,7 @@ export function StepTransition({
 
   return (
     <View style={style}>
-      <Animated.View key={String(stepKey)} entering={entering}>
+      <Animated.View key={String(stepKey)} entering={entering} style={contentStyle}>
         {children}
       </Animated.View>
     </View>

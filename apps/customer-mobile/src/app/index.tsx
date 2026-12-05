@@ -34,7 +34,7 @@ const SHEET_DEPTH: Partial<Record<string, number>> = {
   confirm_order: 1,
   payment_verification: 1,
   order_details: 1,
-  faq: 1,
+  faq: 2,
   qr_screen: 2,
 };
 
@@ -64,6 +64,9 @@ export default function IndexPage() {
   if (prevStep !== undefined && nextStep !== undefined && prevStep !== nextStep) {
     mode = 'slide';
     direction = nextStep > prevStep ? 'forward' : 'backward';
+  } else if (prevScreen === 'register' && activeScreen === 'mpin_create') {
+    mode = 'slide';
+    direction = 'forward';
   } else if (AUTH_ROOT_SCREENS.has(prevScreen) && AUTH_SUB_SCREENS.has(activeScreen)) {
     mode = 'slide';
     direction = 'forward';

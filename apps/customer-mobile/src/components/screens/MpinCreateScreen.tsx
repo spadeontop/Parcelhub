@@ -11,6 +11,7 @@ import { FieldError } from '../common/FieldError';
 import { MpinDots, MPIN_LENGTH } from '../common/MpinDots';
 import { NumericKeypad } from '../common/NumericKeypad';
 import { SuccessBadge } from '../common/SuccessBadge';
+import { StepTransition } from '../common/StepTransition';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
 
 export function MpinCreateScreen() {
@@ -143,14 +144,19 @@ export function MpinCreateScreen() {
           <Text style={styles.step}>STEP 3 OF 3</Text>
         </View>
 
-        <Text accessibilityRole="header" style={styles.title}>
-          {isConfirming ? 'Confirm your 4-digit MPIN' : 'Set up your 4-digit MPIN'}
-        </Text>
-        <Text style={styles.subtitle}>
-          {isConfirming ? 'Re-enter your PIN to finish setting up' : 'Secures parcel claims and quick logins'}
-        </Text>
+        <StepTransition
+          stepKey={isConfirming ? 'confirm' : 'create'}
+          direction={isConfirming ? 'forward' : 'backward'}
+        >
+          <Text accessibilityRole="header" style={styles.title}>
+            {isConfirming ? 'Confirm your 4-digit MPIN' : 'Set up your 4-digit MPIN'}
+          </Text>
+          <Text style={styles.subtitle}>
+            {isConfirming ? 'Re-enter your PIN to finish setting up' : 'Secures parcel claims and quick logins'}
+          </Text>
 
-        <MpinDots filledCount={entry.length} style={styles.dots} />
+          <MpinDots filledCount={entry.length} style={styles.dots} />
+        </StepTransition>
         <View style={styles.feedback}>
           {isSaving ? (
             <ActivityIndicator accessibilityLabel="Saving MPIN" size="small" color="#2563eb" />

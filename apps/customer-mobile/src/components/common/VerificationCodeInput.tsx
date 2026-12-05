@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 function TypingCaret() {
@@ -27,7 +27,7 @@ export function VerificationCodeInput({
   length,
   autoFocus = false,
 }: VerificationCodeInputProps) {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(autoFocus);
   const activeIndex = Math.min(value.length, length - 1);
 

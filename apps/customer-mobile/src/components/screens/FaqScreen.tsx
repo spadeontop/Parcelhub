@@ -1,9 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { AppHeader } from '../layout/AppHeader';
+import { MOTION_EASING } from '../common/motion';
 
 export type FaqCategory = 'All' | 'Ordering' | 'Payment' | 'Claiming' | 'Safety & Account';
 
@@ -276,24 +278,27 @@ export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
           {filteredFaqs.map((faq) => {
             const isOpen = Boolean(expandedIds[faq.id]);
             return (
-              <TouchableOpacity
+              <Animated.View
                 key={faq.id}
-                activeOpacity={0.8}
-                onPress={() => toggleFaq(faq.id)}
-                style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: 16,
-                  padding: 16,
-                  gap: isOpen ? 12 : 0,
-                  shadowColor: '#215cd4',
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.04,
-                  shadowRadius: 10,
-                  elevation: 1,
-                  borderWidth: 1,
-                  borderColor: '#f1f5f9',
-                }}
+                layout={LinearTransition.duration(220).easing(MOTION_EASING.gcash)}
               >
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => toggleFaq(faq.id)}
+                  style={{
+                    backgroundColor: '#ffffff',
+                    borderRadius: 16,
+                    padding: 16,
+                    gap: isOpen ? 12 : 0,
+                    shadowColor: '#215cd4',
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.04,
+                    shadowRadius: 10,
+                    elevation: 1,
+                    borderWidth: 1,
+                    borderColor: '#f1f5f9',
+                  }}
+                >
                 {/* Question Row */}
                 <View
                   style={{
@@ -376,7 +381,10 @@ export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
 
                 {/* Expanded Answer Content */}
                 {isOpen && (
-                  <>
+                  <Animated.View
+                    entering={FadeIn.duration(180).easing(MOTION_EASING.gcash)}
+                    style={{ gap: 12 }}
+                  >
                     <View style={{ height: 1, backgroundColor: '#f1f5f9', width: '100%' }} />
                     <Text
                       style={{
@@ -388,9 +396,10 @@ export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
                     >
                       {faq.answer}
                     </Text>
-                  </>
+                  </Animated.View>
                 )}
-              </TouchableOpacity>
+                </TouchableOpacity>
+              </Animated.View>
             );
           })}
 
