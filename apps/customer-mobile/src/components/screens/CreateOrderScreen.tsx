@@ -386,7 +386,7 @@ export const CreateOrderScreen: React.FC = () => {
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets={true}
             className="flex-1"
-            contentContainerStyle={{ flexGrow: 1 }}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
           >
             <View className="px-4 pt-[14px] pb-3">
               {/* Step 1: Receipt Screenshot */}
@@ -481,6 +481,9 @@ export const CreateOrderScreen: React.FC = () => {
                   }
                   if (trackingError) setTrackingError(null);
                   updateOrderDraft({ trackingId: text });
+                }}
+                onFocusTrackingId={() => {
+                  setTimeout(() => scrollViewRef.current?.scrollTo({ y: 140, animated: true }), 100);
                 }}
                 onLockedPress={highlightNeededReceipt}
               />

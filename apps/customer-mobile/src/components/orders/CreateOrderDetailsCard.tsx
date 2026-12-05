@@ -41,6 +41,7 @@ export interface CreateOrderDetailsCardProps {
   readonly onChangeAmount: (text: string) => void;
   readonly onToggleAlreadyPaid: (checked: boolean) => void;
   readonly onChangeTrackingId: (text: string) => void;
+  readonly onFocusTrackingId?: () => void;
   readonly onLockedPress: () => void;
 }
 
@@ -67,6 +68,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
   onChangeAmount,
   onToggleAlreadyPaid,
   onChangeTrackingId,
+  onFocusTrackingId,
   onLockedPress,
 }) => {
   const recipientInputRef = useRef<FloatingInputHandle | null>(null);
@@ -247,6 +249,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             autoCapitalize="characters"
             containerStyle={{ marginBottom: 0 }}
             onChangeText={onChangeTrackingId}
+            onFocus={onFocusTrackingId}
             returnKeyType="done"
             onSubmitEditing={Keyboard.dismiss}
             rightElement={
