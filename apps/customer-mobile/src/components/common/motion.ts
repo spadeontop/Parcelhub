@@ -4,8 +4,8 @@ export const MOTION_DURATION = {
   tap: 75,
   screenFade: 200,
   stepSlide: 240,
-  sheetOpen: 290,
-  sheetClose: 260,
+  sheetOpen: 260,
+  sheetClose: 240,
   modalFade: 180,
   modalSheet: 220,
   toast: 220,
@@ -13,6 +13,7 @@ export const MOTION_DURATION = {
 
 export const MOTION_EASING = {
   standard: Easing.bezier(0.22, 1, 0.36, 1),
+  gcash: Easing.bezier(0.2, 0.8, 0.2, 1),
   easeOut: Easing.out(Easing.cubic),
   easeInOut: Easing.inOut(Easing.cubic),
   linear: Easing.linear,

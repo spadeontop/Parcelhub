@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useNavigationUi } from '../context/NavigationAndUiContext';
 import { ScreenTransition, type ScreenTransitionMode } from '../components/common/ScreenTransition';
 import type { SlideDirection } from '../components/common/motion';
@@ -38,8 +39,13 @@ const SHEET_SCREENS = new Set([
 export default function IndexPage() {
   const { activeScreen, goBack, resetNavigationTo } = useNavigationUi();
   const prevScreenRef = useRef<string>(activeScreen);
+  const lastTabScreenRef = useRef<string>('home');
 
   const prevScreen = prevScreenRef.current;
+  if (TAB_SCREENS.has(activeScreen)) {
+    lastTabScreenRef.current = activeScreen;
+  }
+
   const prevStep = ORDER_STEP_INDEX[prevScreen];
   const nextStep = ORDER_STEP_INDEX[activeScreen];
 
@@ -60,12 +66,11 @@ export default function IndexPage() {
     mode = 'none';
   }
 
-  const exitSlideDown = SHEET_SCREENS.has(activeScreen);
-
+  const isSheetActive = SHEET_SCREENS.has(activeScreen);
   prevScreenRef.current = activeScreen;
 
-  const renderScreen = () => {
-    switch (activeScreen) {
+  const renderScreenByName = (screen: string) => {
+    switch (screen) {
       case 'register':
         return <RegisterScreen />;
       case 'home':
@@ -104,13 +109,20 @@ export default function IndexPage() {
   };
 
   return (
-    <ScreenTransition
-      transitionKey={activeScreen}
-      mode={mode}
-      direction={direction}
-      exitSlideDown={exitSlideDown}
-    >
-      {renderScreen()}
-    </ScreenTransition>
+    <View style={{ flex: 1 }}>
+      {isSheetActive && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          {renderScreenByName(lastTabScreenRef.current)}
+        </View>
+      )}
+      <ScreenTransition
+        transitionKey={activeScreen}
+        mode={mode}
+        direction={direction}
+        exitSlideDown={isSheetActive}
+      >
+        {renderScreenByName(activeScreen)}
+      </ScreenTransition>
+    </View>
   );
 }

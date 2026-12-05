@@ -53,11 +53,11 @@ const slideBackwardIn = new Keyframe({
 }).duration(MOTION_DURATION.stepSlide);
 
 const slideUpIn = SlideInDown.duration(MOTION_DURATION.sheetOpen).easing(
-  MOTION_EASING.easeInOut
+  MOTION_EASING.gcash
 );
 
 const slideDownOut = SlideOutDown.duration(MOTION_DURATION.sheetClose).easing(
-  MOTION_EASING.easeInOut
+  MOTION_EASING.gcash
 );
 
 export function ScreenTransition({
@@ -80,7 +80,7 @@ export function ScreenTransition({
           : fadeIn;
 
   return (
-    <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: '#f8fafc' }, style]}>
+    <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}>
       <Animated.View
         key={transitionKey}
         entering={entering}
