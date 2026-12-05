@@ -39,7 +39,15 @@ import {
 
 const DEFAULT_RESEND_DELAY_SECONDS = 60;
 
-export const RegisterScreen: React.FC = () => {
+export interface RegisterScreenProps {
+  embedded?: boolean;
+  onHeaderChange?: (header: { subtitle: string; onBack?: () => void }) => void;
+}
+
+export const RegisterScreen: React.FC<RegisterScreenProps> = ({
+  embedded = false,
+  onHeaderChange,
+}) => {
   const { navigateTo } = useNavigationUi();
   const { showToast } = useToast();
   const { registerCustomer, verifyCustomerEmail } = useAuthSession();
@@ -372,36 +380,34 @@ export const RegisterScreen: React.FC = () => {
     }
   };
 
-  return (
-    <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 bg-[#2563eb]"
-      >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View className="flex-1 bg-[#2563eb]">
-            {/* Header */}
-            <AuthBrandHeader
-              title={HUB_INFO.brandName}
-              subtitle={
-                currentStep === 1
-                  ? 'Create your account'
-                  : currentStep === 2
-                    ? 'Almost there — secure your account'
-                    : 'Verify your email'
-              }
-              onBack={currentStep === 1 ? handleBackToLogin : () => { Keyboard.dismiss(); setCurrentStep(currentStep === 3 ? 2 : 1); }}
-            />
+  const headerSubtitle =
+    currentStep === 1
+      ? 'Create your account'
+      : currentStep === 2
+        ? 'Almost there — secure your account'
+        : 'Verify your email';
 
-            {/* Main non-scrollable sheet with curved top transition */}
-            <View
-              className="flex-1 bg-white rounded-t-[28px] px-4"
-              style={{
-                paddingTop: isCompact ? 24 : 32,
-                paddingBottom: isCompact ? 20 : 36,
-              }}
-            >
-              {/* Breadcrumb / Step Header (fades in place, does not swipe) */}
+  const handleHeaderBack = () => {
+    if (currentStep === 1) {
+      handleBackToLogin();
+    } else {
+      Keyboard.dismiss();
+      setCurrentStep(currentStep === 3 ? 2 : 1);
+    }
+  };
+
+  useEffect(() => {
+    if (!onHeaderChange) return;
+    onHeaderChange({
+      subtitle: headerSubtitle,
+      onBack: handleHeaderBack,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep, onHeaderChange]);
+
+  const sheetBody = (
+    <>
+      {/* Breadcrumb / Step Header (fades in place, does not swipe) */}
               <FormCardHeader
                 step={currentStep}
                 totalSteps={4}
@@ -656,17 +662,57 @@ export const RegisterScreen: React.FC = () => {
                 )}
               </View>
               </StepTransition>
+    </>
+  );
+
+  const policyModal = (
+    <LegalPolicyModal
+      visible={activePolicyTab !== null}
+      activeTab={activePolicyTab ?? 'terms'}
+      onChangeTab={setActivePolicyTab}
+      onClose={() => setActivePolicyTab(null)}
+    />
+  );
+
+  if (embedded) {
+    return (
+      <>
+        {sheetBody}
+        {policyModal}
+      </>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-[#2563eb]">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="flex-1 bg-[#2563eb]"
+      >
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+          <View className="flex-1 bg-[#2563eb]">
+            {/* Header */}
+            <AuthBrandHeader
+              title={HUB_INFO.brandName}
+              subtitle={headerSubtitle}
+              onBack={handleHeaderBack}
+            />
+
+            {/* Main non-scrollable sheet with curved top transition */}
+            <View
+              className="flex-1 bg-white rounded-t-[28px] px-4"
+              style={{
+                paddingTop: isCompact ? 24 : 32,
+                paddingBottom: isCompact ? 20 : 36,
+              }}
+            >
+              {sheetBody}
             </View>
           </View>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
 
-      <LegalPolicyModal
-        visible={activePolicyTab !== null}
-        activeTab={activePolicyTab ?? 'terms'}
-        onChangeTab={setActivePolicyTab}
-        onClose={() => setActivePolicyTab(null)}
-      />
+      {policyModal}
     </View>
   );
 };

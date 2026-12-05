@@ -11,6 +11,7 @@ import { OrderDetailsScreen } from '../components/screens/OrderDetailsScreen';
 import { TransactionsScreen } from '../components/screens/TransactionsScreen';
 import { NotificationsScreen } from '../components/screens/NotificationsScreen';
 import { LoginScreen } from '../components/screens/LoginScreen';
+import { AuthFlowShell } from '../components/layout/AuthFlowShell';
 import { PasswordRecoveryScreen } from '../components/screens/PasswordRecoveryScreen';
 import { RegisterScreen } from '../components/screens/RegisterScreen';
 import { MpinLoginScreen } from '../components/screens/MpinLoginScreen';
@@ -127,6 +128,13 @@ export default function IndexPage() {
     }
   };
 
+  const isAuthFlowScreen = activeScreen === 'login' || activeScreen === 'register';
+  const isInternalAuthSlide =
+    (prevScreen === 'login' && activeScreen === 'register') ||
+    (prevScreen === 'register' && activeScreen === 'login');
+  const outerTransitionKey = isAuthFlowScreen ? 'auth_flow' : activeScreen;
+  const outerMode: ScreenTransitionMode = isInternalAuthSlide ? 'none' : mode;
+
   return (
     <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>
       {backdropScreen && (
@@ -135,13 +143,21 @@ export default function IndexPage() {
         </View>
       )}
       <ScreenTransition
-        transitionKey={activeScreen}
-        mode={mode}
+        transitionKey={outerTransitionKey}
+        mode={outerMode}
         direction={direction}
         exitSlideDown={isSheetActive}
         zIndex={sheetZIndex}
       >
-        {renderScreenByName(activeScreen)}
+        {isAuthFlowScreen ? (
+          <AuthFlowShell
+            activeScreen={activeScreen}
+            mode={isInternalAuthSlide ? mode : 'none'}
+            direction={direction}
+          />
+        ) : (
+          renderScreenByName(activeScreen)
+        )}
       </ScreenTransition>
     </View>
   );
