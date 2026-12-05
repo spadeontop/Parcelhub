@@ -17,9 +17,13 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ScrollViewProps,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
+
+// Remember the real keyboard height across screens once measured on this device
+let cachedKeyboardHeight = 0;
 
 export type KeyboardTargetView = ComponentRef<typeof View>;
 export type KeyboardScrollViewInstance = ComponentRef<typeof ScrollView>;
@@ -62,19 +66,28 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
   ...rest
 }) => {
   const insets = useSafeAreaInsets();
-  const { isKeyboardVisible, keyboardTopY, computeOverlap } = useKeyboardMetrics();
+  const { height: windowHeight } = useWindowDimensions();
+  const { isKeyboardVisible, keyboardHeight, keyboardTopY, computeOverlap } = useKeyboardMetrics();
 
   const containerRef = useRef<KeyboardTargetView | null>(null);
   const internalScrollRef = useRef<KeyboardScrollViewInstance | null>(null);
   const scrollOffsetYRef = useRef(0);
   const lastFocusedRef = useRef<{ node: KeyboardTargetView | null; clearance: number }>({
     node: null,
-    clearance: 36,
+    clearance: 48,
   });
 
   const [containerBottomY, setContainerBottomY] = useState(0);
   const [layoutHeight, setLayoutHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
+  const [isPreScrolling, setIsPreScrolling] = useState(false);
+
+  if (keyboardHeight > 0) {
+    cachedKeyboardHeight = keyboardHeight;
+  }
+
+  const estimatedKeyboardHeight =
+    cachedKeyboardHeight > 0 ? cachedKeyboardHeight : Math.round(windowHeight * 0.36);
 
   const setCombinedScrollRef = useCallback(
     (instance: KeyboardScrollViewInstance | null) => {
@@ -96,21 +109,26 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
 
   useEffect(() => {
     if (isKeyboardVisible) {
+      setIsPreScrolling(false);
       measureContainer();
     } else {
-      lastFocusedRef.current = { node: null, clearance: 36 };
+      setIsPreScrolling(false);
+      lastFocusedRef.current = { node: null, clearance: 48 };
     }
   }, [isKeyboardVisible, measureContainer]);
 
   const scrollToNodeNow = useCallback(
-    (targetNode: KeyboardTargetView | null, extraClearance = 36) => {
-      if (!targetNode || !isKeyboardVisible || keyboardTopY <= 0) return;
+    (targetNode: KeyboardTargetView | null, extraClearance = 48, targetKeyboardTopY?: number) => {
+      const effectiveTopY =
+        targetKeyboardTopY ??
+        (keyboardTopY > 0 ? keyboardTopY : windowHeight - estimatedKeyboardHeight);
+      if (!targetNode || effectiveTopY <= 0) return;
 
       targetNode.measureInWindow((_x, y, _w, h) => {
         if (h <= 0) return;
         const targetBottom = y + h + extraClearance;
-        if (targetBottom > keyboardTopY) {
-          const delta = targetBottom - keyboardTopY;
+        if (targetBottom > effectiveTopY) {
+          const delta = targetBottom - effectiveTopY;
           internalScrollRef.current?.scrollTo({
             y: Math.max(0, scrollOffsetYRef.current + delta),
             animated: true,
@@ -118,31 +136,42 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
         }
       });
     },
-    [isKeyboardVisible, keyboardTopY],
+    [keyboardTopY, windowHeight, estimatedKeyboardHeight],
   );
 
-  // Re-run auto-scroll on the very next frame once keyboardTopY settles
+  // Fine-tune once the real keyboardTopY settles
   useEffect(() => {
     if (!isKeyboardVisible || keyboardTopY <= 0 || !lastFocusedRef.current.node) return;
     const { node, clearance } = lastFocusedRef.current;
     const rafId = requestAnimationFrame(() => {
-      scrollToNodeNow(node, clearance);
+      scrollToNodeNow(node, clearance, keyboardTopY);
     });
     return () => cancelAnimationFrame(rafId);
   }, [isKeyboardVisible, keyboardTopY, scrollToNodeNow]);
 
   const scrollToTarget = useCallback(
-    (targetNode: KeyboardTargetView | null, extraClearance = 36) => {
+    (targetNode: KeyboardTargetView | null, extraClearance = 48) => {
       lastFocusedRef.current = { node: targetNode, clearance: extraClearance };
       if (isKeyboardVisible && keyboardTopY > 0) {
-        scrollToNodeNow(targetNode, extraClearance);
+        scrollToNodeNow(targetNode, extraClearance, keyboardTopY);
+      } else {
+        // Start scrolling immediately on focus in sync with the rising keyboard
+        setIsPreScrolling(true);
+        requestAnimationFrame(() => {
+          scrollToNodeNow(targetNode, extraClearance, windowHeight - estimatedKeyboardHeight);
+        });
       }
     },
-    [isKeyboardVisible, keyboardTopY, scrollToNodeNow],
+    [isKeyboardVisible, keyboardTopY, windowHeight, estimatedKeyboardHeight, scrollToNodeNow],
   );
 
   const overlap = computeOverlap(containerBottomY, insets.bottom);
-  const dynamicPaddingBottom = isKeyboardVisible ? overlap + extraScrollPadding : 0;
+  const activePadding = isKeyboardVisible
+    ? overlap + extraScrollPadding
+    : isPreScrolling
+      ? Math.max(0, estimatedKeyboardHeight - insets.bottom) + extraScrollPadding
+      : 0;
+  const dynamicPaddingBottom = activePadding;
 
   const flattenedContentStyle = StyleSheet.flatten(contentContainerStyle) || {};
   const basePaddingBottom =
@@ -154,7 +183,7 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
   const scrollEnabled =
     rest.scrollEnabled !== undefined
       ? rest.scrollEnabled
-      : !lockScrollWhenKeyboardClosed || isKeyboardVisible || isOverflowing;
+      : !lockScrollWhenKeyboardClosed || isKeyboardVisible || isPreScrolling || isOverflowing;
 
   const handleLayout = useCallback(
     (e: LayoutChangeEvent) => {
