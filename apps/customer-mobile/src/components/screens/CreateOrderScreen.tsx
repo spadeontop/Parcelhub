@@ -146,7 +146,7 @@ export const CreateOrderScreen: React.FC = () => {
     setIsScanning(true);
 
     try {
-      await initializeCustomerOrder(imageBase64, { navigateOnSuccess: false });
+      await initializeCustomerOrder(imageBase64);
     } catch (err: any) {
       if (!isMountedRef.current) return;
       setScanFailed(true);

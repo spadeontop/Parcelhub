@@ -18,7 +18,6 @@ export type ScreenId =
   | 'mpin_recovery'
   | 'home'
   | 'create_order'
-  | 'confirm_order'
   | 'payment_verification'
   | 'qr_screen'
   | 'order_details'

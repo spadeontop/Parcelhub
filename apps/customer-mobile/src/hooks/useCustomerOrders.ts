@@ -129,7 +129,6 @@ function getCleanRecipientName(value?: string | null): string | null {
 export const useCustomerOrderActions = () => {
   const { authToken, customer } = useAuthSession();
   const {
-    navigateTo,
     setActiveScreen,
     setSelectedOrderId,
     setSelectedOrderTicketCode,
@@ -138,11 +137,7 @@ export const useCustomerOrderActions = () => {
   const { orderDraft, updateOrderDraft, clearOrderDraft } = useOrderDraft();
 
   const initializeCustomerOrder = useCallback(
-    async (
-      imageUrl: string,
-      options?: { navigateOnSuccess?: boolean }
-    ): Promise<CustomerInitOrderRes> => {
-      const navigateOnSuccess = options?.navigateOnSuccess ?? true;
+    async (imageUrl: string): Promise<CustomerInitOrderRes> => {
       let token = authToken;
       if (!token) token = await v1Storage.getAuthToken();
       if (!token) {
@@ -183,9 +178,6 @@ export const useCustomerOrderActions = () => {
 
       setSelectedOrderTicketCode(res.ticketCode);
       showToast(res.statusMessage || 'Receipt scanned & details filled');
-      if (navigateOnSuccess) {
-        navigateTo('confirm_order');
-      }
       return res;
     },
     [
@@ -194,7 +186,6 @@ export const useCustomerOrderActions = () => {
       showToast,
       updateOrderDraft,
       setSelectedOrderTicketCode,
-      navigateTo,
       setActiveScreen,
     ]
   );

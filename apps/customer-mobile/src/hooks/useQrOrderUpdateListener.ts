@@ -11,7 +11,6 @@ export const QR_FALLBACK_POLL_INTERVAL_MS = 3000;
 const PRUNE_ON_ORDER_UPDATE_SCREENS = [
   'qr_screen',
   'payment_verification',
-  'confirm_order',
   'create_order',
   'order_details',
 ] as const;
