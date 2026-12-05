@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { desc, gte, sql } from "drizzle-orm";
+import { desc, gte, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   adminActionLogs,
@@ -198,7 +198,8 @@ export async function GET(request: NextRequest) {
           id: customers.id,
           blacklisted: customers.blacklisted,
         })
-        .from(customers),
+        .from(customers)
+        .where(isNull(customers.deletedAt)),
       db
         .select({
           id: admins.id,

@@ -77,7 +77,8 @@ export type EmailVerificationPurpose =
   | "FORGOT_PASSWORD"
   | "FORGOT_MPIN"
   | "CHANGE_PASSWORD"
-  | "CHANGE_EMAIL";
+  | "CHANGE_EMAIL"
+  | "ACCOUNT_DELETION";
 
 export type OrderActorRole = "CUSTOMER" | "STAFF" | "ADMIN" | "SYSTEM";
 
@@ -724,6 +725,44 @@ export type RealtimeTokenRes = StandardSuccessResponse & {
   readonly expiresAt: ISO8601Timestamp;
 };
 
+// POST /api/v1/customer/account/delete/send-otp
+export type CustomerDeleteAccountSendOtpRes = StandardSuccessResponse & {
+  readonly expiresInSeconds: number;
+  readonly retryAfterSeconds: number;
+};
+
+// POST /api/v1/customer/account/delete/verify-otp
+export type CustomerDeleteAccountVerifyOtpReq = {
+  readonly code: string;
+};
+
+export type CustomerDeleteAccountVerifyOtpRes = StandardSuccessResponse & {
+  readonly deleteAccountToken: JWTToken;
+};
+
+// POST /api/v1/customer/account/delete
+export type CustomerDeleteAccountReq = {
+  readonly deleteAccountToken: JWTToken;
+  readonly password: string;
+  readonly reason?: string;
+};
+
+export type CustomerDeleteAccountRes = StandardSuccessResponse & {
+  readonly deletedAt: ISO8601Timestamp;
+  readonly cancelledDraftCount: number;
+};
+
+// POST /api/v1/admin/customers/unban-identifier
+export type AdminUnbanIdentifierReq = {
+  readonly email?: string;
+  readonly phoneNumber?: string;
+  readonly reason?: string;
+};
+
+export type AdminUnbanIdentifierRes = StandardSuccessResponse & {
+  readonly removedCount: number;
+};
+
 // ==========================================
 // 7. Route Map & Method Unions (Implemented v1 Routes)
 // ==========================================
@@ -747,6 +786,9 @@ export type ApiRoutes =
   | readonly ["POST", "/api/v1/customer/mpin"]
   | readonly ["POST", "/api/v1/customer/refresh"]
   | readonly ["GET", "/api/v1/customer/profile"]
+  | readonly ["POST", "/api/v1/customer/account/delete/send-otp"]
+  | readonly ["POST", "/api/v1/customer/account/delete/verify-otp"]
+  | readonly ["POST", "/api/v1/customer/account/delete"]
   | readonly ["GET", "/api/v1/customer/orders"]
   | readonly ["GET", `/api/v1/customer/orders/${string}`]
   | readonly ["GET", `/api/v1/customer/orders/${string}/photo`]
