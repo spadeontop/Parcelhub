@@ -2,6 +2,7 @@ import React, { type ComponentRef, useState, useRef, useEffect } from 'react';
 import {
   View,
   Animated,
+  Dimensions,
   KeyboardAvoidingView,
   ScrollView,
 } from 'react-native';
@@ -36,6 +37,7 @@ import {
 } from '../../constants/terminology';
 
 const BRAND_BLUE = '#215cd4';
+const INITIAL_HEIGHT = Dimensions.get('window').height;
 
 function runHorizontalShake(anim: Animated.Value) {
   anim.setValue(0);
@@ -386,7 +388,11 @@ export const CreateOrderScreen: React.FC = () => {
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets={true}
             className="flex-1"
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              minHeight: INITIAL_HEIGHT - 140,
+              paddingBottom: 24,
+            }}
           >
             <View className="px-4 pt-[14px] pb-3">
               {/* Step 1: Receipt Screenshot */}
@@ -490,8 +496,8 @@ export const CreateOrderScreen: React.FC = () => {
               </CreateOrderStepRow>
             </View>
 
-            {/* Bottom Action Area in its exact original size & bottom position */}
-            <View className="px-4 pt-2 pb-5" style={{ marginTop: 'auto' }}>
+            {/* Bottom Action Area pinned to original bottom via fixed minHeight (never jumps with keyboard) */}
+            <View className="px-4 pb-5" style={{ marginTop: 'auto', paddingTop: 24 }}>
               <ConfirmationSubmitSection
                 title="I confirm that these order details are correct"
                 subtitle="Please make sure the order total and tracking number match your delivery receipt."

@@ -65,6 +65,13 @@ export const RegisterScreen: React.FC = () => {
     });
     const hideSub = Keyboard.addListener('keyboardDidHide', () => {
       isKeyboardVisible.current = false;
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      lastNameInputRef.current?.blur();
+      middleInitialInputRef.current?.blur();
+      phoneInputRef.current?.blur();
+      passwordInputRef.current?.blur();
+      confirmPasswordInputRef.current?.blur();
+      Keyboard.dismiss();
     });
     return () => {
       showSub.remove();
