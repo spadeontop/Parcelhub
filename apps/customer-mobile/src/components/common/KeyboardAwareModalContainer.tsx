@@ -18,6 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
+import { getNativeKeyboardController } from '../../services/keyboardControllerBridge';
 import {
   KeyboardAwareScrollView,
   type KeyboardTargetView,
@@ -37,7 +38,103 @@ const MODAL_EASING = Easing.out(Easing.cubic);
  * Centered modal wrapper with a stable fixed maxHeight (never resizes on keyboard toggle)
  * and a GPU-composited translateY shift so opening/closing the keyboard is smooth with zero jitter.
  */
-export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = ({
+export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = (props) => {
+  const nativeMod = getNativeKeyboardController();
+  if (nativeMod?.useReanimatedKeyboardAnimation) {
+    return <NativeKeyboardAwareModalContainer nativeMod={nativeMod} {...props} />;
+  }
+  return <FallbackKeyboardAwareModalContainer {...props} />;
+};
+
+const NativeKeyboardAwareModalContainer: React.FC<
+  KeyboardAwareModalContainerProps & {
+    nativeMod: NonNullable<ReturnType<typeof getNativeKeyboardController>>;
+  }
+> = ({ nativeMod, visible, onRequestClose, header, children, maxWidth = 360 }) => {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const { height: keyboardHeightSV } = nativeMod.useReanimatedKeyboardAnimation();
+  const [cardHeight, setCardHeight] = useState(0);
+
+  const statusBarInset =
+    Platform.OS === 'android'
+      ? Math.max(insets.top, StatusBar.currentHeight ?? 0)
+      : insets.top;
+
+  const topMargin = statusBarInset + 16;
+  const bottomMargin = Math.max(insets.bottom + 16, 16);
+  const stableMaxHeight = Math.min(Math.round(windowHeight * 0.56), 460);
+
+  const animatedCardStyle = useAnimatedStyle(() => {
+    // keyboardHeightSV.value is 0 when closed and negative (e.g. -300) when open
+    const kbHeight = Math.abs(keyboardHeightSV.value);
+    if (kbHeight <= 0 || cardHeight <= 0) {
+      return { transform: [{ translateY: 0 }] };
+    }
+    const centeredCardTop = (windowHeight - cardHeight) / 2;
+    const centeredCardBottom = centeredCardTop + cardHeight;
+    const desiredBottom = windowHeight - kbHeight - 12;
+    if (centeredCardBottom <= desiredBottom) {
+      return { transform: [{ translateY: 0 }] };
+    }
+    const neededShift = centeredCardBottom - desiredBottom;
+    const maxUpwardShift = Math.max(0, centeredCardTop - topMargin);
+    return {
+      transform: [{ translateY: -Math.min(neededShift, maxUpwardShift) }],
+    };
+  }, [cardHeight, windowHeight, topMargin]);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onRequestClose}
+    >
+      <View
+        style={[
+          styles.backdrop,
+          {
+            paddingTop: topMargin,
+            paddingBottom: bottomMargin,
+          },
+        ]}
+      >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={Keyboard.dismiss}
+          accessible={false}
+        />
+
+        <Animated.View
+          onLayout={(e: LayoutChangeEvent) => {
+            const h = e.nativeEvent.layout.height;
+            if (h > 0) setCardHeight(h);
+          }}
+          style={[
+            styles.card,
+            { maxWidth, maxHeight: stableMaxHeight },
+            animatedCardStyle,
+          ]}
+        >
+          <View style={styles.headerWrap}>{header}</View>
+          <KeyboardAwareScrollView
+            fillAvailableSpace={false}
+            lockScrollWhenKeyboardClosed
+            extraScrollPadding={8}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.bodyContent}
+          >
+            {children}
+          </KeyboardAwareScrollView>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+};
+
+const FallbackKeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = ({
   visible,
   onRequestClose,
   header,

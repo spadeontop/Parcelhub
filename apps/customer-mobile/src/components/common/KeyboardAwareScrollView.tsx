@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
+import { getNativeKeyboardController } from '../../services/keyboardControllerBridge';
 
 // Remember the real keyboard height across screens once measured on this device
 let cachedKeyboardHeight = 0;
@@ -49,7 +50,75 @@ export interface KeyboardAwareScrollViewProps extends ScrollViewProps {
   fillAvailableSpace?: boolean;
 }
 
-export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = ({
+export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (props) => {
+  const nativeMod = getNativeKeyboardController();
+  if (nativeMod?.KeyboardAwareScrollView) {
+    return <NativeKeyboardAwareScrollViewWrapper nativeMod={nativeMod} {...props} />;
+  }
+  return <FallbackKeyboardAwareScrollView {...props} />;
+};
+
+const NativeKeyboardAwareScrollViewWrapper: React.FC<
+  KeyboardAwareScrollViewProps & {
+    nativeMod: NonNullable<ReturnType<typeof getNativeKeyboardController>>;
+  }
+> = ({
+  nativeMod,
+  children,
+  extraScrollPadding = 24,
+  lockScrollWhenKeyboardClosed = false,
+  scrollRef,
+  fillAvailableSpace = true,
+  onLayout,
+  onContentSizeChange,
+  keyboardShouldPersistTaps = 'handled',
+  keyboardDismissMode = Platform.OS === 'ios' ? 'interactive' : 'on-drag',
+  bounces = false,
+  overScrollMode = 'never',
+  ...rest
+}) => {
+  const { isKeyboardVisible } = useKeyboardMetrics();
+  const [layoutHeight, setLayoutHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+
+  const isOverflowing = layoutHeight > 0 && contentHeight > layoutHeight + 4;
+  const scrollEnabled =
+    rest.scrollEnabled !== undefined
+      ? rest.scrollEnabled
+      : !lockScrollWhenKeyboardClosed || isKeyboardVisible || isOverflowing;
+
+  const NativeScroll = nativeMod.KeyboardAwareScrollView;
+
+  return (
+    <View
+      style={fillAvailableSpace ? styles.container : styles.shrinkContainer}
+      onLayout={(e: LayoutChangeEvent) => {
+        setLayoutHeight(e.nativeEvent.layout.height);
+        onLayout?.(e);
+      }}
+    >
+      <NativeScroll
+        ref={scrollRef}
+        bottomOffset={48}
+        extraKeyboardSpace={extraScrollPadding}
+        keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+        keyboardDismissMode={keyboardDismissMode}
+        bounces={bounces}
+        overScrollMode={overScrollMode}
+        onContentSizeChange={(w: number, h: number) => {
+          setContentHeight(h);
+          onContentSizeChange?.(w, h);
+        }}
+        {...rest}
+        scrollEnabled={scrollEnabled}
+      >
+        {children}
+      </NativeScroll>
+    </View>
+  );
+};
+
+const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = ({
   children,
   contentContainerStyle,
   extraScrollPadding = 24,
