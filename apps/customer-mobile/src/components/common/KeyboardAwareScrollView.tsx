@@ -17,14 +17,10 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ScrollViewProps,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
 import { getNativeKeyboardController } from '../../services/keyboardControllerBridge';
-
-// Remember the real keyboard height across screens once measured on this device
-let cachedKeyboardHeight = 0;
 
 export type KeyboardTargetView = ComponentRef<typeof View>;
 export type KeyboardScrollViewInstance = ComponentRef<typeof ScrollView>;
@@ -48,11 +44,18 @@ export interface KeyboardAwareScrollViewProps extends ScrollViewProps {
   scrollRef?: React.RefObject<KeyboardScrollViewInstance | null>;
   /** Set to false inside auto-sized/maxHeight containers (e.g. centered modals) so Yoga doesn't collapse height to 0. */
   fillAvailableSpace?: boolean;
+  /**
+   * Set to false when rendered inside a container already positioned above the keyboard
+   * (e.g. KeyboardAwareModalContainer) so no extra keyboardHeight padding is added inside the card.
+   */
+  avoidKeyboardPadding?: boolean;
 }
 
 export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (props) => {
   const nativeMod = getNativeKeyboardController();
-  if (nativeMod?.KeyboardAwareScrollView) {
+  // Inside modals (avoidKeyboardPadding === false), use our self-contained ScrollView
+  // so react-native-keyboard-controller doesn't inject keyboardHeight padding inside the card.
+  if (props.avoidKeyboardPadding !== false && nativeMod?.KeyboardAwareScrollView) {
     return <NativeKeyboardAwareScrollViewWrapper nativeMod={nativeMod} {...props} />;
   }
   return <FallbackKeyboardAwareScrollView {...props} />;
@@ -99,7 +102,7 @@ const NativeKeyboardAwareScrollViewWrapper: React.FC<
     >
       <NativeScroll
         ref={scrollRef}
-        bottomOffset={48}
+        bottomOffset={56}
         extraKeyboardSpace={extraScrollPadding}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         keyboardDismissMode={keyboardDismissMode}
@@ -121,10 +124,11 @@ const NativeKeyboardAwareScrollViewWrapper: React.FC<
 const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = ({
   children,
   contentContainerStyle,
-  extraScrollPadding = 24,
+  extraScrollPadding = 32,
   lockScrollWhenKeyboardClosed = false,
   scrollRef,
   fillAvailableSpace = true,
+  avoidKeyboardPadding = true,
   onScroll,
   onLayout,
   onContentSizeChange,
@@ -135,28 +139,19 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
   ...rest
 }) => {
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  const { isKeyboardVisible, keyboardHeight, keyboardTopY, computeOverlap } = useKeyboardMetrics();
+  const { isKeyboardVisible, keyboardHeight } = useKeyboardMetrics();
 
   const containerRef = useRef<KeyboardTargetView | null>(null);
   const internalScrollRef = useRef<KeyboardScrollViewInstance | null>(null);
   const scrollOffsetYRef = useRef(0);
+  const closedContainerHeightRef = useRef(0);
   const lastFocusedRef = useRef<{ node: KeyboardTargetView | null; clearance: number }>({
     node: null,
-    clearance: 48,
+    clearance: 40,
   });
 
-  const [containerBottomY, setContainerBottomY] = useState(0);
   const [layoutHeight, setLayoutHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
-  const [isPreScrolling, setIsPreScrolling] = useState(false);
-
-  if (keyboardHeight > 0) {
-    cachedKeyboardHeight = keyboardHeight;
-  }
-
-  const estimatedKeyboardHeight =
-    cachedKeyboardHeight > 0 ? cachedKeyboardHeight : Math.round(windowHeight * 0.36);
 
   const setCombinedScrollRef = useCallback(
     (instance: KeyboardScrollViewInstance | null) => {
@@ -168,78 +163,97 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
     [scrollRef],
   );
 
-  const measureContainer = useCallback(() => {
-    containerRef.current?.measureInWindow((_x, y, _w, h) => {
-      if (h > 0) {
-        setContainerBottomY(y + h);
-      }
-    });
-  }, []);
-
+  // Track exact container height when keyboard is closed so we know how much Android resized it
   useEffect(() => {
-    if (isKeyboardVisible) {
-      setIsPreScrolling(false);
-      measureContainer();
-    } else {
-      setIsPreScrolling(false);
-      lastFocusedRef.current = { node: null, clearance: 48 };
+    if (!isKeyboardVisible && layoutHeight > 0) {
+      closedContainerHeightRef.current = layoutHeight;
     }
-  }, [isKeyboardVisible, measureContainer]);
+    if (!isKeyboardVisible) {
+      lastFocusedRef.current = { node: null, clearance: 40 };
+    }
+  }, [isKeyboardVisible, layoutHeight]);
 
+  // How much the OS already shrank this ScrollView container (e.g. Android adjustResize)
+  const osShrunkBy =
+    isKeyboardVisible && closedContainerHeightRef.current > 0 && layoutHeight > 0
+      ? Math.max(0, closedContainerHeightRef.current - layoutHeight)
+      : 0;
+
+  // Remaining portion of this container still covered by the keyboard (0 inside modals or fully resized Android windows)
+  const remainingKeyboardCover =
+    avoidKeyboardPadding && isKeyboardVisible && keyboardHeight > 0
+      ? Math.max(0, Math.round(keyboardHeight - insets.bottom - osShrunkBy))
+      : 0;
+
+  // Dynamic bottom padding:
+  // - Inside modals (avoidKeyboardPadding=false): 0px (never creates blank white void)
+  // - Full screens: remainingKeyboardCover + extraScrollPadding while keyboard is open, 0px at rest
+  const dynamicPaddingBottom =
+    avoidKeyboardPadding && isKeyboardVisible
+      ? remainingKeyboardCover + extraScrollPadding
+      : 0;
+
+  /**
+   * Coordinate-mismatch-free scroll calculation:
+   * Measures BOTH containerRef and targetNode via measureInWindow so any Android status bar
+   * or edge-to-edge top offset cancels out completely.
+   */
   const scrollToNodeNow = useCallback(
-    (targetNode: KeyboardTargetView | null, extraClearance = 48, targetKeyboardTopY?: number) => {
-      const rawTopY =
-        targetKeyboardTopY ??
-        (keyboardTopY > 0 ? keyboardTopY : windowHeight - estimatedKeyboardHeight);
-      const effectiveTopY =
-        containerBottomY > 0 ? Math.min(rawTopY, containerBottomY) : rawTopY;
-      if (!targetNode || effectiveTopY <= 0) return;
+    (targetNode: KeyboardTargetView | null, extraClearance = 40) => {
+      if (!targetNode || !containerRef.current || !isKeyboardVisible) return;
 
-      targetNode.measureInWindow((_x, y, _w, h) => {
-        if (h <= 0) return;
-        const targetBottom = y + h + extraClearance;
-        if (targetBottom > effectiveTopY) {
-          const delta = targetBottom - effectiveTopY;
-          internalScrollRef.current?.scrollTo({
-            y: Math.max(0, scrollOffsetYRef.current + delta),
-            animated: true,
-          });
-        }
+      containerRef.current.measureInWindow((_cx, containerY, _cw, containerH) => {
+        if (containerH <= 0) return;
+
+        const visibleHeight = Math.max(80, containerH - remainingKeyboardCover);
+
+        targetNode.measureInWindow((_tx, targetY, _tw, targetH) => {
+          if (targetH <= 0) return;
+
+          const targetTopInContainer = targetY - containerY;
+          const targetBottomInContainer = targetTopInContainer + targetH;
+          const clearance = avoidKeyboardPadding ? extraClearance : 16;
+
+          if (targetBottomInContainer + clearance > visibleHeight) {
+            const delta = targetBottomInContainer + clearance - visibleHeight;
+            internalScrollRef.current?.scrollTo({
+              y: Math.max(0, scrollOffsetYRef.current + delta),
+              animated: true,
+            });
+          } else if (targetTopInContainer < 12) {
+            const delta = 12 - targetTopInContainer;
+            internalScrollRef.current?.scrollTo({
+              y: Math.max(0, scrollOffsetYRef.current - delta),
+              animated: true,
+            });
+          }
+        });
       });
     },
-    [keyboardTopY, containerBottomY, windowHeight, estimatedKeyboardHeight],
+    [isKeyboardVisible, remainingKeyboardCover, avoidKeyboardPadding],
   );
 
-  // Fine-tune once the real keyboardTopY settles
+  // Re-run once keyboard opens or container height settles after OS resize
   useEffect(() => {
-    if (!isKeyboardVisible || keyboardTopY <= 0 || !lastFocusedRef.current.node) return;
+    if (!isKeyboardVisible || !lastFocusedRef.current.node) return;
     const { node, clearance } = lastFocusedRef.current;
-    const rafId = requestAnimationFrame(() => {
-      scrollToNodeNow(node, clearance, keyboardTopY);
-    });
-    return () => cancelAnimationFrame(rafId);
-  }, [isKeyboardVisible, keyboardTopY, scrollToNodeNow]);
+    const timer = setTimeout(() => {
+      scrollToNodeNow(node, clearance);
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [isKeyboardVisible, layoutHeight, remainingKeyboardCover, scrollToNodeNow]);
 
   const scrollToTarget = useCallback(
-    (targetNode: KeyboardTargetView | null, extraClearance = 48) => {
+    (targetNode: KeyboardTargetView | null, extraClearance = 40) => {
       lastFocusedRef.current = { node: targetNode, clearance: extraClearance };
-      if (isKeyboardVisible && keyboardTopY > 0) {
-        scrollToNodeNow(targetNode, extraClearance, keyboardTopY);
-      } else {
-        // Start scrolling immediately on focus in sync with the rising keyboard
-        setIsPreScrolling(true);
+      if (isKeyboardVisible) {
         requestAnimationFrame(() => {
-          scrollToNodeNow(targetNode, extraClearance, windowHeight - estimatedKeyboardHeight);
+          scrollToNodeNow(targetNode, extraClearance);
         });
       }
     },
-    [isKeyboardVisible, keyboardTopY, windowHeight, estimatedKeyboardHeight, scrollToNodeNow],
+    [isKeyboardVisible, scrollToNodeNow],
   );
-
-  const overlap = computeOverlap(containerBottomY, insets.bottom);
-  const dynamicPaddingBottom = isKeyboardVisible
-    ? Math.max(overlap, 80) + extraScrollPadding
-    : 0;
 
   const flattenedContentStyle = StyleSheet.flatten(contentContainerStyle) || {};
   const basePaddingBottom =
@@ -251,15 +265,20 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
   const scrollEnabled =
     rest.scrollEnabled !== undefined
       ? rest.scrollEnabled
-      : !lockScrollWhenKeyboardClosed || isKeyboardVisible || isPreScrolling || isOverflowing;
+      : !lockScrollWhenKeyboardClosed || isKeyboardVisible || isOverflowing;
 
   const handleLayout = useCallback(
     (e: LayoutChangeEvent) => {
-      setLayoutHeight(e.nativeEvent.layout.height);
-      measureContainer();
+      const h = e.nativeEvent.layout.height;
+      if (h > 0) {
+        setLayoutHeight(h);
+        if (!isKeyboardVisible) {
+          closedContainerHeightRef.current = h;
+        }
+      }
       onLayout?.(e);
     },
-    [measureContainer, onLayout],
+    [isKeyboardVisible, onLayout],
   );
 
   const handleContentSizeChange = useCallback(
@@ -267,7 +286,9 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
       setContentHeight(h);
       if (isKeyboardVisible && lastFocusedRef.current.node) {
         const { node, clearance } = lastFocusedRef.current;
-        scrollToNodeNow(node, clearance);
+        requestAnimationFrame(() => {
+          scrollToNodeNow(node, clearance);
+        });
       }
       onContentSizeChange?.(w, h);
     },

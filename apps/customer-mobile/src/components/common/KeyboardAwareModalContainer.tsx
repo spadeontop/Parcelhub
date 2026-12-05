@@ -121,8 +121,8 @@ const NativeKeyboardAwareModalContainer: React.FC<
           <View style={styles.headerWrap}>{header}</View>
           <KeyboardAwareScrollView
             fillAvailableSpace={false}
+            avoidKeyboardPadding={false}
             lockScrollWhenKeyboardClosed
-            extraScrollPadding={8}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.bodyContent}
           >
@@ -258,8 +258,8 @@ const FallbackKeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerP
           {/* Scrollable Form Body */}
           <KeyboardAwareScrollView
             fillAvailableSpace={false}
+            avoidKeyboardPadding={false}
             lockScrollWhenKeyboardClosed
-            extraScrollPadding={8}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.bodyContent}
           >

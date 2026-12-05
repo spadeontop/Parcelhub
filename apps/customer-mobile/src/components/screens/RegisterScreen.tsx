@@ -390,26 +390,30 @@ export const RegisterScreen: React.FC = () => {
         scrollRef={scrollRef}
         lockScrollWhenKeyboardClosed
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#2563eb' }}
+        style={{ backgroundColor: '#ffffff' }}
+        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#ffffff' }}
       >
         {/* Header */}
-        <AuthBrandHeader
-          title={HUB_INFO.brandName}
-          subtitle={
-            currentStep === 1
-              ? 'Create your account'
-              : currentStep === 2
-                ? 'Almost there — secure your account'
-                : 'Verify your email'
-          }
-          onBack={currentStep === 1 ? handleBackToLogin : () => { Keyboard.dismiss(); setCurrentStep(currentStep === 3 ? 2 : 1); }}
-        />
+        <View className="bg-[#2563eb]">
+          <AuthBrandHeader
+            title={HUB_INFO.brandName}
+            subtitle={
+              currentStep === 1
+                ? 'Create your account'
+                : currentStep === 2
+                  ? 'Almost there — secure your account'
+                  : 'Verify your email'
+            }
+            onBack={currentStep === 1 ? handleBackToLogin : () => { Keyboard.dismiss(); setCurrentStep(currentStep === 3 ? 2 : 1); }}
+          />
+          <View className="bg-white rounded-t-[28px] h-7" />
+        </View>
 
         {/* Main sheet with curved top transition (locked at rest, scrolls when keyboard opens) */}
         <View
-          className="flex-1 bg-white rounded-t-[28px] px-4"
+          className="flex-1 bg-white px-4"
           style={{
-            paddingTop: isCompact ? 24 : 32,
+            paddingTop: isCompact ? 0 : 4,
             paddingBottom: isCompact ? 20 : 36,
           }}
         >

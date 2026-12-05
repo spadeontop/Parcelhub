@@ -88,19 +88,23 @@ export const LoginScreen: React.FC = () => {
       <KeyboardAwareScrollView
         lockScrollWhenKeyboardClosed
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#2563eb' }}
+        style={{ backgroundColor: '#ffffff' }}
+        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#ffffff' }}
       >
         {/* Top Brand Header */}
-        <AuthBrandHeader
-          title={HUB_INFO.brandName}
-          subtitle={HUB_INFO.portalSubtitle}
-        />
+        <View className="bg-[#2563eb]">
+          <AuthBrandHeader
+            title={HUB_INFO.brandName}
+            subtitle={HUB_INFO.portalSubtitle}
+          />
+          <View className="bg-white rounded-t-[28px] h-7" />
+        </View>
 
         {/* Main White Sheet with curved top transition */}
         <View
-          className="flex-1 bg-white rounded-t-[28px] px-4"
+          className="flex-1 bg-white px-4"
           style={{
-            paddingTop: isCompact ? 24 : 32,
+            paddingTop: isCompact ? 0 : 4,
             paddingBottom: isCompact ? 20 : 36,
           }}
         >
