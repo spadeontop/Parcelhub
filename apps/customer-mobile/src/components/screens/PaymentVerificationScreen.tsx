@@ -119,7 +119,7 @@ export const PaymentVerificationScreen: React.FC = () => {
 
           {/* Payment Actions Section (matching Figma 1320:39) */}
           <View className="w-full gap-2 pt-6">
-            {/* Generate QR Pass Primary Action (matching Figma 1320:40) */}
+            {/* Show Payment / Verification QR Primary Action (matching Figma 1320:40) */}
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => navigateTo('qr_screen')}

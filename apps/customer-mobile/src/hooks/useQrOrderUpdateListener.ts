@@ -28,7 +28,7 @@ interface UseQrOrderUpdateListenerParams {
 /**
  * Listens for live updates on the order displayed by QrScreen (via Supabase Realtime
  * signals plus TanStack Query status-change fallback when offline/disconnected) and
- * redirects the customer directly to that order's Complete Details screen.
+ * redirects the customer directly to that order's Order Details screen.
  */
 export function useQrOrderUpdateListener({
   orderId,
@@ -79,7 +79,7 @@ export function useQrOrderUpdateListener({
         try {
           await refetchRef.current();
         } catch {
-          // Proceed to Complete Details even if immediate detail refetch fails
+          // Proceed to Order Details even if immediate detail refetch fails
         }
       }
 

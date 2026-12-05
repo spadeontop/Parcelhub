@@ -442,7 +442,7 @@ export const OrderDetailsScreen: React.FC = () => {
     }
   }, [isRefreshingRefund, orderId, activateRefundWindow, showToast]);
 
-  // Handle hardware back on Android: dismiss the pass and return to Complete Details or previous screen
+  // Handle hardware back on Android: dismiss the pass and return to Order Details or previous screen
   useEffect(() => {
     const onBackPress = () => {
       if (isAwaitingRefundPassView) {

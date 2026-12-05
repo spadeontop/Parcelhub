@@ -148,7 +148,7 @@ export const ProfileScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Card 2: SECURITY & LOGIN */}
+          {/* Card 2: SECURITY & SIGN-IN */}
           <View
             className="rounded-[16px] bg-white border border-[#f1f5f9] p-[17px] mb-4"
             style={{
