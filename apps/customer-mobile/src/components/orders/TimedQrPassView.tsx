@@ -17,6 +17,7 @@ import {
   ReturnHomeLink,
 } from './OrderDetailPrimitives';
 import { QrCodeFrame, QrOverlayState } from './QrCodeFrame';
+import { PASS_COPY } from '../../constants/terminology';
 
 export interface TimedQrPassViewProps {
   readonly ticketLabel: string;
@@ -140,7 +141,7 @@ export const TimedQrPassView: React.FC<TimedQrPassViewProps> = ({
             {isCompleted ? (
               <>
                 <Text className="text-[11px] font-bold text-[#94a3b8] tracking-[0.65px] uppercase">
-                  STATUS
+                  {PASS_COPY.statusHeader}
                 </Text>
                 <Text className="text-[20px] font-bold text-[#059669] mt-0.5">
                   {completedLabel}
@@ -149,7 +150,7 @@ export const TimedQrPassView: React.FC<TimedQrPassViewProps> = ({
             ) : isExpired ? (
               <>
                 <Text className="text-[11px] font-bold text-[#94a3b8] tracking-[0.65px] uppercase">
-                  STATUS
+                  {PASS_COPY.statusHeader}
                 </Text>
                 <Text className="text-[20px] font-bold text-[#dc2626] mt-0.5">
                   {expiredLabel}
@@ -158,7 +159,7 @@ export const TimedQrPassView: React.FC<TimedQrPassViewProps> = ({
             ) : (
               <>
                 <Text className="text-[11px] font-bold text-[#64748b] tracking-[0.65px] uppercase">
-                  TIME REMAINING
+                  {PASS_COPY.timeRemainingHeader}
                 </Text>
                 <Text
                   className="text-[24px] font-bold tracking-[0.5px] mt-0.5"

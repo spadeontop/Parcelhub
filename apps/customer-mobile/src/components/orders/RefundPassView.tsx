@@ -1,6 +1,12 @@
 import React from 'react';
 import { Animated } from 'react-native';
 import { TimedQrPassView } from './TimedQrPassView';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  PASS_COPY,
+  SECTION_TITLES,
+} from '../../constants/terminology';
 
 interface RefundPassViewProps {
   readonly ticketCode: string;
@@ -45,23 +51,23 @@ export const RefundPassView: React.FC<RefundPassViewProps> = ({
   onReturnHome,
 }) => (
   <TimedQrPassView
-    ticketLabel="REFUND TICKET"
+    ticketLabel={PASS_COPY.ticketCodeHeader}
     displayTicket={ticketCode || (hasOrderDetail ? orderId : '...')}
     qrIdentifier={qrIdentifier}
     timeFormatted={timeFormatted}
     isCompleted={isRefunded}
     isExpired={isRefundExpired}
     isExpiringSoon={isExpiringSoon}
-    completedLabel="Refunded"
-    expiredLabel="Refund Expired"
-    completedMessage="Your refund is complete. You can safely close this page."
-    expiredMessage="Refund pass expired. Re-activate below when you are at the counter."
-    activeMessage="Show this QR pass at the hub counter when requested by staff."
-    detailsTitle="REFUND DETAILS"
+    completedLabel={PASS_COPY.refundCompletedLabel}
+    expiredLabel={PASS_COPY.refundExpiredLabel}
+    completedMessage={PASS_COPY.refundCompletedMessage}
+    expiredMessage={PASS_COPY.refundExpiredMessage}
+    activeMessage={PASS_COPY.showAtCounter}
+    detailsTitle={SECTION_TITLES.refundDetails}
     productName={productName}
-    amountLabel="Refund Amount"
+    amountLabel={FIELD_LABELS.refundAmount}
     amountValue={refundAmount}
-    reactivateLabel="Re-activate Refund Window"
+    reactivateLabel={ACTION_LABELS.refreshRefundPass}
     isReactivating={isRefreshingRefund}
     isPullRefreshing={isPullRefreshing}
     passFadeAnim={passFadeAnim}
