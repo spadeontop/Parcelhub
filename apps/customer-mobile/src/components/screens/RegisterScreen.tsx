@@ -1,4 +1,4 @@
-import React, { type ComponentRef, useState, useEffect, useRef } from 'react';
+import React, { type ComponentRef, useCallback, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -38,7 +38,15 @@ import {
 
 const DEFAULT_RESEND_DELAY_SECONDS = 60;
 
-export const RegisterScreen: React.FC = () => {
+export interface RegisterScreenProps {
+  embedded?: boolean;
+  onHeaderChange?: (header: { subtitle: string; onBack?: () => void }) => void;
+}
+
+export const RegisterScreen: React.FC<RegisterScreenProps> = ({
+  embedded = false,
+  onHeaderChange,
+}) => {
   const { navigateTo } = useNavigationUi();
   const { showToast } = useToast();
   const { registerCustomer, verifyCustomerEmail } = useAuthSession();
@@ -338,7 +346,7 @@ export const RegisterScreen: React.FC = () => {
     }
   };
 
-  const handleBackToLogin = () => {
+  const handleBackToLogin = useCallback(() => {
     Keyboard.dismiss();
     setCurrentStep(1);
     setFirstName('');
@@ -361,7 +369,7 @@ export const RegisterScreen: React.FC = () => {
     setResendSeconds(0);
     void v1Storage.clearRegistrationDraft();
     navigateTo('login');
-  };
+  }, [navigateTo]);
 
   const handleVerifyCode = async () => {
     Keyboard.dismiss();
@@ -403,42 +411,33 @@ export const RegisterScreen: React.FC = () => {
     }
   };
 
-  return (
-    <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={true}
-          style={{ flex: 1, backgroundColor: '#ffffff' }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 24, backgroundColor: '#ffffff' }}
-        >
-        {/* Header */}
-        <View className="bg-[#2563eb]">
-          <AuthBrandHeader
-            title={HUB_INFO.brandName}
-            subtitle={
-              currentStep === 1
-                ? 'Create your account'
-                : currentStep === 2
-                  ? 'Almost there — secure your account'
-                  : 'Verify your email'
-            }
-            onBack={currentStep === 1 ? handleBackToLogin : () => { Keyboard.dismiss(); setCurrentStep(currentStep === 3 ? 2 : 1); }}
-          />
-          <View className="bg-white rounded-t-[28px] h-7" />
-        </View>
+  const headerSubtitle =
+    currentStep === 1
+      ? 'Create your account'
+      : currentStep === 2
+        ? 'Almost there — secure your account'
+        : 'Verify your email';
 
-        {/* Main sheet with curved top transition (locked at rest, scrolls when keyboard opens) */}
-        <View
-          className="flex-1 bg-white px-4"
-          style={{
-            paddingTop: isCompact ? 0 : 4,
-            paddingBottom: isCompact ? 20 : 36,
-          }}
-        >
-              {/* Breadcrumb / Step Header (fades in place, does not swipe) */}
+  const handleHeaderBack = useCallback(() => {
+    if (currentStep === 1) {
+      handleBackToLogin();
+    } else {
+      Keyboard.dismiss();
+      setCurrentStep(currentStep === 3 ? 2 : 1);
+    }
+  }, [currentStep, handleBackToLogin]);
+
+  useEffect(() => {
+    if (!onHeaderChange) return;
+    onHeaderChange({
+      subtitle: headerSubtitle,
+      onBack: handleHeaderBack,
+    });
+  }, [headerSubtitle, handleHeaderBack, onHeaderChange]);
+
+  const sheetBody = (
+    <>
+      {/* Breadcrumb / Step Header (fades in place, does not swipe) */}
               <FormCardHeader
                 step={currentStep}
                 totalSteps={4}
@@ -716,16 +715,77 @@ export const RegisterScreen: React.FC = () => {
                 )}
               </View>
               </StepTransition>
-        </View>
+    </>
+  );
+
+  const policyModal = (
+    <LegalPolicyModal
+      visible={activePolicyTab !== null}
+      activeTab={activePolicyTab ?? 'terms'}
+      onChangeTab={setActivePolicyTab}
+      onClose={() => setActivePolicyTab(null)}
+    />
+  );
+
+  if (embedded) {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={true}
+          style={{ flex: 1, backgroundColor: '#ffffff' }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            backgroundColor: '#ffffff',
+            paddingHorizontal: 16,
+            paddingTop: isCompact ? 24 : 32,
+            paddingBottom: isCompact ? 20 : 36,
+          }}
+        >
+          {sheetBody}
+        </ScrollView>
+        {policyModal}
+      </KeyboardAvoidingView>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-[#2563eb]">
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={true}
+          style={{ flex: 1, backgroundColor: '#ffffff' }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 24, backgroundColor: '#ffffff' }}
+        >
+          {/* Header */}
+          <View className="bg-[#2563eb]">
+            <AuthBrandHeader
+              title={HUB_INFO.brandName}
+              subtitle={headerSubtitle}
+              onBack={handleHeaderBack}
+            />
+            <View className="bg-white rounded-t-[28px] h-7" />
+          </View>
+
+          {/* Main sheet with curved top transition (locked at rest, scrolls when keyboard opens) */}
+          <View
+            className="flex-1 bg-white px-4"
+            style={{
+              paddingTop: isCompact ? 0 : 4,
+              paddingBottom: isCompact ? 20 : 36,
+            }}
+          >
+            {sheetBody}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <LegalPolicyModal
-        visible={activePolicyTab !== null}
-        activeTab={activePolicyTab ?? 'terms'}
-        onChangeTab={setActivePolicyTab}
-        onClose={() => setActivePolicyTab(null)}
-      />
+      {policyModal}
     </View>
   );
 };

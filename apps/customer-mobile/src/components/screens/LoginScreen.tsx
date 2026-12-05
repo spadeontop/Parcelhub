@@ -20,7 +20,11 @@ import {
   HUB_INFO,
 } from '../../constants/terminology';
 
-export const LoginScreen: React.FC = () => {
+export interface LoginScreenProps {
+  embedded?: boolean;
+}
+
+export const LoginScreen: React.FC<LoginScreenProps> = ({ embedded = false }) => {
   const { navigateTo } = useNavigationUi();
   const { showToast } = useToast();
   const { loginCustomer } = useAuthSession();
@@ -83,6 +87,111 @@ export const LoginScreen: React.FC = () => {
     navigateTo('forgot_password');
   };
 
+  const formContent = (
+    <View>
+      {/* Login Narration Header */}
+      <View className="px-1.5">
+        <LoginNarrationHeader
+          title="Welcome!"
+          subtitle={'Sign in to track deliveries, manage hub\npickups, and view your QR passes.'}
+        />
+      </View>
+
+      {/* Input Fields */}
+      <View>
+        {/* Email Input */}
+        <FloatingInput
+          label={FIELD_LABELS.emailAddress}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          value={email}
+          onChangeText={(val) => {
+            setEmail(val);
+            if (emailError) setEmailError('');
+          }}
+          error={emailError}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordInputRef.current?.focus()}
+        />
+
+        {/* Password Input */}
+        <FloatingInput
+          inputRef={passwordInputRef}
+          label={FIELD_LABELS.password}
+          secureTextEntry
+          value={password}
+          onChangeText={(val) => {
+            setPassword(val);
+            if (passwordError) setPasswordError('');
+          }}
+          error={passwordError}
+          returnKeyType="done"
+          onSubmitEditing={handleSubmit}
+        />
+
+        {/* Utility Row: Forgot Password (right-aligned in Figma: right: 8.97%) */}
+        <View className="items-end mt-1 mb-5 px-1">
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleForgotPassword}
+            className="py-1"
+          >
+            <Text className="text-[12px] font-bold text-[#2563eb]">
+              Forgot password?
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Actions Area: Sign In Button & Sign Up link placed directly below the input fields */}
+      <View className="gap-3.5 mt-1">
+        <AuthButton
+          label={ACTION_LABELS.signIn}
+          variant="primary"
+          disabled={isLoading}
+          onPress={handleSubmit}
+          isLoading={isLoading}
+        />
+
+        {/* Don't have an account? Sign Up row */}
+        <View className="flex-row items-center justify-center py-1">
+          <Text className="text-[13px] font-normal text-[#64748b]">
+            Don't have an account?{' '}
+          </Text>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleNavigateToRegister}
+            className="py-1"
+          >
+            <Text className="text-[13px] font-bold text-[#2563eb]">
+              {ACTION_LABELS.signUp}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+
+  if (embedded) {
+    return (
+      <KeyboardAwareScrollView
+        lockScrollWhenKeyboardClosed
+        showsVerticalScrollIndicator={false}
+        style={{ flex: 1, backgroundColor: '#ffffff' }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          backgroundColor: '#ffffff',
+          paddingHorizontal: 16,
+          paddingTop: isCompact ? 24 : 32,
+          paddingBottom: isCompact ? 20 : 36,
+        }}
+      >
+        {formContent}
+      </KeyboardAwareScrollView>
+    );
+  }
+
   return (
     <View className="flex-1 bg-[#2563eb]">
       <KeyboardAwareScrollView
@@ -109,89 +218,7 @@ export const LoginScreen: React.FC = () => {
           }}
         >
           {/* Form Content Area */}
-          <View>
-            {/* Login Narration Header */}
-            <View className="px-1.5">
-              <LoginNarrationHeader
-                title="Welcome!"
-                subtitle={'Sign in to track deliveries, manage hub\npickups, and view your QR passes.'}
-              />
-            </View>
-
-            {/* Input Fields */}
-            <View>
-              {/* Email Input */}
-              <FloatingInput
-                label={FIELD_LABELS.emailAddress}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={(val) => {
-                  setEmail(val);
-                  if (emailError) setEmailError('');
-                }}
-                error={emailError}
-                returnKeyType="next"
-                submitBehavior="submit"
-                onSubmitEditing={() => passwordInputRef.current?.focus()}
-              />
-
-              {/* Password Input */}
-              <FloatingInput
-                inputRef={passwordInputRef}
-                label={FIELD_LABELS.password}
-                secureTextEntry
-                value={password}
-                onChangeText={(val) => {
-                  setPassword(val);
-                  if (passwordError) setPasswordError('');
-                }}
-                error={passwordError}
-                returnKeyType="done"
-                onSubmitEditing={handleSubmit}
-              />
-
-                  {/* Utility Row: Forgot Password (right-aligned in Figma: right: 8.97%) */}
-                  <View className="items-end mt-1 mb-5 px-1">
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={handleForgotPassword}
-                      className="py-1"
-                    >
-                      <Text className="text-[12px] font-bold text-[#2563eb]">
-                        Forgot password?
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {/* Actions Area: Sign In Button & Sign Up link placed directly below the input fields */}
-                <View className="gap-3.5 mt-1">
-                  <AuthButton
-                    label={ACTION_LABELS.signIn}
-                    variant="primary"
-                    disabled={isLoading}
-                    onPress={handleSubmit}
-                    isLoading={isLoading}
-                  />
-
-                  {/* Don't have an account? Sign Up row */}
-                  <View className="flex-row items-center justify-center py-1">
-                    <Text className="text-[13px] font-normal text-[#64748b]">
-                      Don't have an account?{' '}
-                    </Text>
-                    <TouchableOpacity
-                      activeOpacity={0.7}
-                      onPress={handleNavigateToRegister}
-                      className="py-1"
-                    >
-                      <Text className="text-[13px] font-bold text-[#2563eb]">
-                        {ACTION_LABELS.signUp}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-            </View>
-          </View>
+          {formContent}
         </View>
       </KeyboardAwareScrollView>
     </View>
