@@ -1,9 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +10,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useOrderDraft } from '../../context/OrderDraftContext';
 import { useCustomerOrderActions } from '../../hooks/useCustomerOrders';
+import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
 import { compressCustomerScreenshot } from '../../utils/imageCompression';
 import { ScreenshotSourceApp } from '../../types/api';
 import {
@@ -22,6 +20,10 @@ import {
 } from '../../utils/orderValidation';
 import { AppHeader } from '../layout/AppHeader';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
+import {
+  KeyboardAwareScrollView,
+  type KeyboardScrollViewInstance,
+} from '../common/KeyboardAwareScrollView';
 import { CreateOrderStepRow } from '../orders/CreateOrderStepRow';
 import { CreateOrderReceiptCard } from '../orders/CreateOrderReceiptCard';
 import {
@@ -57,7 +59,8 @@ export const CreateOrderScreen: React.FC = () => {
   const { orderDraft, updateOrderDraft } = useOrderDraft();
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
 
-  const scrollViewRef = useRef<any>(null);
+  const scrollViewRef = useRef<KeyboardScrollViewInstance | null>(null);
+  const { isKeyboardVisible } = useKeyboardMetrics();
   const isMountedRef = useRef(true);
   const receiptShakeAnim = useRef(new Animated.Value(0)).current;
   const detailsShakeAnim = useRef(new Animated.Value(0)).current;
@@ -379,18 +382,13 @@ export const CreateOrderScreen: React.FC = () => {
 
       {/* Main Curved Sheet */}
       <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden">
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          className="flex-1"
+        {/* Scrollable Vertical (1) -> (2) Flow */}
+        <KeyboardAwareScrollView
+          scrollRef={scrollViewRef}
+          showsVerticalScrollIndicator={false}
+          className="flex-1 px-4"
+          contentContainerStyle={{ paddingTop: 14, paddingBottom: 12 }}
         >
-          {/* Scrollable Vertical (1) -> (2) Flow */}
-          <ScrollView
-            ref={scrollViewRef}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            className="flex-1 px-4"
-            contentContainerStyle={{ paddingTop: 14, paddingBottom: 12 }}
-          >
             {/* Step 1: Receipt Screenshot */}
             <CreateOrderStepRow
               stepNumber={1}
@@ -487,9 +485,10 @@ export const CreateOrderScreen: React.FC = () => {
                 onLockedPress={highlightNeededReceipt}
               />
             </CreateOrderStepRow>
-          </ScrollView>
+        </KeyboardAwareScrollView>
 
-          {/* Sticky Bottom Action Area using shared ConfirmationSubmitSection */}
+        {/* Sticky Bottom Action Area (hidden while typing to give Step 2 fields full room) */}
+        {!isKeyboardVisible && (
           <View className="px-4 pt-2 pb-5">
             <ConfirmationSubmitSection
               title="I confirm that these order details are correct"
@@ -507,7 +506,7 @@ export const CreateOrderScreen: React.FC = () => {
               themeColor={BRAND_BLUE}
             />
           </View>
-        </KeyboardAvoidingView>
+        )}
       </View>
     </View>
   );

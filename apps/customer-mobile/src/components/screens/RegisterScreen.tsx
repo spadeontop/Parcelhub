@@ -2,9 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableWithoutFeedback,
   Keyboard,
   useWindowDimensions,
 } from 'react-native';
@@ -13,7 +10,11 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { FormCardHeader } from '../common/FormCardHeader';
-import { FloatingInput } from '../common/FloatingInput';
+import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
+import {
+  KeyboardAwareScrollView,
+  type KeyboardScrollViewInstance,
+} from '../common/KeyboardAwareScrollView';
 import { AuthButton } from '../common/AuthButton';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { LegalPolicyModal, type LegalPolicyTab } from '../common/LegalPolicyModal';
@@ -51,6 +52,17 @@ export const RegisterScreen: React.FC = () => {
   const prevStepRef = useRef<1 | 2 | 3>(1);
   const stepDirection: SlideDirection = currentStep >= prevStepRef.current ? 'forward' : 'backward';
   prevStepRef.current = currentStep;
+
+  const scrollRef = useRef<KeyboardScrollViewInstance | null>(null);
+  const lastNameInputRef = useRef<FloatingInputHandle | null>(null);
+  const middleInitialInputRef = useRef<FloatingInputHandle | null>(null);
+  const phoneInputRef = useRef<FloatingInputHandle | null>(null);
+  const passwordInputRef = useRef<FloatingInputHandle | null>(null);
+  const confirmPasswordInputRef = useRef<FloatingInputHandle | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [currentStep]);
 
   // Form states matching CustomerRegisterReq
   const [firstName, setFirstName] = useState('');
@@ -374,33 +386,33 @@ export const RegisterScreen: React.FC = () => {
 
   return (
     <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 bg-[#2563eb]"
+      <KeyboardAwareScrollView
+        scrollRef={scrollRef}
+        lockScrollWhenKeyboardClosed
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#2563eb' }}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View className="flex-1 bg-[#2563eb]">
-            {/* Header */}
-            <AuthBrandHeader
-              title={HUB_INFO.brandName}
-              subtitle={
-                currentStep === 1
-                  ? 'Create your account'
-                  : currentStep === 2
-                    ? 'Almost there — secure your account'
-                    : 'Verify your email'
-              }
-              onBack={currentStep === 1 ? handleBackToLogin : () => { Keyboard.dismiss(); setCurrentStep(currentStep === 3 ? 2 : 1); }}
-            />
+        {/* Header */}
+        <AuthBrandHeader
+          title={HUB_INFO.brandName}
+          subtitle={
+            currentStep === 1
+              ? 'Create your account'
+              : currentStep === 2
+                ? 'Almost there — secure your account'
+                : 'Verify your email'
+          }
+          onBack={currentStep === 1 ? handleBackToLogin : () => { Keyboard.dismiss(); setCurrentStep(currentStep === 3 ? 2 : 1); }}
+        />
 
-            {/* Main non-scrollable sheet with curved top transition */}
-            <View
-              className="flex-1 bg-white rounded-t-[28px] px-4"
-              style={{
-                paddingTop: isCompact ? 24 : 32,
-                paddingBottom: isCompact ? 20 : 36,
-              }}
-            >
+        {/* Main sheet with curved top transition (locked at rest, scrolls when keyboard opens) */}
+        <View
+          className="flex-1 bg-white rounded-t-[28px] px-4"
+          style={{
+            paddingTop: isCompact ? 24 : 32,
+            paddingBottom: isCompact ? 20 : 36,
+          }}
+        >
               {/* Breadcrumb / Step Header (fades in place, does not swipe) */}
               <FormCardHeader
                 step={currentStep}
@@ -448,9 +460,12 @@ export const RegisterScreen: React.FC = () => {
                       error={firstNameError}
                       autoCapitalize="words"
                       returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => lastNameInputRef.current?.focus()}
                     />
 
                     <FloatingInput
+                      inputRef={lastNameInputRef}
                       label={FIELD_LABELS.lastName}
                       value={lastName}
                       onChangeText={(val) => {
@@ -469,9 +484,12 @@ export const RegisterScreen: React.FC = () => {
                       error={lastNameError}
                       autoCapitalize="words"
                       returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => middleInitialInputRef.current?.focus()}
                     />
 
                     <FloatingInput
+                      inputRef={middleInitialInputRef}
                       label={FIELD_LABELS.middleInitialOptional}
                       value={middleInitial}
                       onChangeText={(val) => {
@@ -501,9 +519,12 @@ export const RegisterScreen: React.FC = () => {
                       }}
                       error={emailError}
                       returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => phoneInputRef.current?.focus()}
                     />
 
                     <FloatingInput
+                      inputRef={phoneInputRef}
                       label={FIELD_LABELS.phoneNumber}
                       keyboardType="phone-pad"
                       value={phone}
@@ -522,9 +543,12 @@ export const RegisterScreen: React.FC = () => {
                       }}
                       error={phoneError}
                       returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => passwordInputRef.current?.focus()}
                     />
 
                     <FloatingInput
+                      inputRef={passwordInputRef}
                       label={FIELD_LABELS.password}
                       value={password}
                       onChangeText={(val) => {
@@ -534,11 +558,14 @@ export const RegisterScreen: React.FC = () => {
                       secureTextEntry
                       error={passwordError}
                       returnKeyType="next"
+                      submitBehavior="submit"
+                      onSubmitEditing={() => confirmPasswordInputRef.current?.focus()}
                     />
 
                     <PasswordRequirements password={password} />
 
                     <FloatingInput
+                      inputRef={confirmPasswordInputRef}
                       label={FIELD_LABELS.confirmPassword}
                       value={confirmPassword}
                       onChangeText={(val) => {
@@ -656,10 +683,8 @@ export const RegisterScreen: React.FC = () => {
                 )}
               </View>
               </StepTransition>
-            </View>
-          </View>
-        </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+        </View>
+      </KeyboardAwareScrollView>
 
       <LegalPolicyModal
         visible={activePolicyTab !== null}

@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableWithoutFeedback,
   Keyboard,
   TouchableOpacity,
   useWindowDimensions,
@@ -14,8 +11,9 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { LoginNarrationHeader } from '../common/LoginNarrationHeader';
-import { FloatingInput } from '../common/FloatingInput';
+import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
 import { AuthButton } from '../common/AuthButton';
+import { KeyboardAwareScrollView } from '../common/KeyboardAwareScrollView';
 import {
   ACTION_LABELS,
   FIELD_LABELS,
@@ -34,6 +32,7 @@ export const LoginScreen: React.FC = () => {
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const passwordInputRef = useRef<FloatingInputHandle | null>(null);
 
   const handleSubmit = async () => {
     Keyboard.dismiss();
@@ -86,65 +85,67 @@ export const LoginScreen: React.FC = () => {
 
   return (
     <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 bg-[#2563eb]"
+      <KeyboardAwareScrollView
+        lockScrollWhenKeyboardClosed
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#2563eb' }}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View className="flex-1 bg-[#2563eb]">
-            {/* Top Brand Header */}
-            <AuthBrandHeader
-              title={HUB_INFO.brandName}
-              subtitle={HUB_INFO.portalSubtitle}
-            />
+        {/* Top Brand Header */}
+        <AuthBrandHeader
+          title={HUB_INFO.brandName}
+          subtitle={HUB_INFO.portalSubtitle}
+        />
 
-            {/* Main White Sheet with curved top transition */}
-            <View
-              className="flex-1 bg-white rounded-t-[28px] px-4"
-              style={{
-                paddingTop: isCompact ? 24 : 32,
-                paddingBottom: isCompact ? 20 : 36,
-              }}
-            >
-              {/* Form Content Area */}
-              <View>
-                {/* Login Narration Header */}
-                <View className="px-1.5">
-                  <LoginNarrationHeader
-                    title="Welcome!"
-                    subtitle={'Sign in to track deliveries, manage hub\npickups, and view your QR passes.'}
-                  />
-                </View>
+        {/* Main White Sheet with curved top transition */}
+        <View
+          className="flex-1 bg-white rounded-t-[28px] px-4"
+          style={{
+            paddingTop: isCompact ? 24 : 32,
+            paddingBottom: isCompact ? 20 : 36,
+          }}
+        >
+          {/* Form Content Area */}
+          <View>
+            {/* Login Narration Header */}
+            <View className="px-1.5">
+              <LoginNarrationHeader
+                title="Welcome!"
+                subtitle={'Sign in to track deliveries, manage hub\npickups, and view your QR passes.'}
+              />
+            </View>
 
-                {/* Input Fields */}
-                <View>
-                  {/* Email Input */}
-                  <FloatingInput
-                    label={FIELD_LABELS.emailAddress}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    value={email}
-                    onChangeText={(val) => {
-                      setEmail(val);
-                      if (emailError) setEmailError('');
-                    }}
-                    error={emailError}
-                    returnKeyType="next"
-                  />
+            {/* Input Fields */}
+            <View>
+              {/* Email Input */}
+              <FloatingInput
+                label={FIELD_LABELS.emailAddress}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={email}
+                onChangeText={(val) => {
+                  setEmail(val);
+                  if (emailError) setEmailError('');
+                }}
+                error={emailError}
+                returnKeyType="next"
+                submitBehavior="submit"
+                onSubmitEditing={() => passwordInputRef.current?.focus()}
+              />
 
-                  {/* Password Input */}
-                  <FloatingInput
-                    label={FIELD_LABELS.password}
-                    secureTextEntry
-                    value={password}
-                    onChangeText={(val) => {
-                      setPassword(val);
-                      if (passwordError) setPasswordError('');
-                    }}
-                    error={passwordError}
-                    returnKeyType="done"
-                    onSubmitEditing={handleSubmit}
-                  />
+              {/* Password Input */}
+              <FloatingInput
+                inputRef={passwordInputRef}
+                label={FIELD_LABELS.password}
+                secureTextEntry
+                value={password}
+                onChangeText={(val) => {
+                  setPassword(val);
+                  if (passwordError) setPasswordError('');
+                }}
+                error={passwordError}
+                returnKeyType="done"
+                onSubmitEditing={handleSubmit}
+              />
 
                   {/* Utility Row: Forgot Password (right-aligned in Figma: right: 8.97%) */}
                   <View className="items-end mt-1 mb-5 px-1">
@@ -185,12 +186,10 @@ export const LoginScreen: React.FC = () => {
                       </Text>
                     </TouchableOpacity>
                   </View>
-                </View>
-              </View>
             </View>
           </View>
-        </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+        </View>
+      </KeyboardAwareScrollView>
     </View>
   );
 };

@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Animated,
-  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -16,11 +15,41 @@ import {
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { FieldError } from '../common/FieldError';
 import {
+  KeyboardAwareScrollView,
+  useKeyboardAwareScroll,
+  type KeyboardTargetView,
+} from '../common/KeyboardAwareScrollView';
+import {
   OrderAmountRow,
   OrderDetailRow,
   OrderProductBlock,
   OrderSectionCard,
 } from './OrderDetailPrimitives';
+
+const CancelNotesInput: React.FC<{
+  value: string;
+  onChangeText: (text: string) => void;
+}> = ({ value, onChangeText }) => {
+  const containerRef = useRef<KeyboardTargetView | null>(null);
+  const keyboardAwareScroll = useKeyboardAwareScroll();
+
+  return (
+    <View ref={containerRef}>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => keyboardAwareScroll?.scrollToTarget(containerRef.current, 44)}
+        onContentSizeChange={() => keyboardAwareScroll?.scrollToTarget(containerRef.current, 44)}
+        multiline
+        numberOfLines={3}
+        textAlignVertical="top"
+        placeholder="Write any extra details (optional)..."
+        placeholderTextColor="#94a3b8"
+        className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[12px] p-3 text-[12.5px] text-[#0f172a] min-h-[76px]"
+      />
+    </View>
+  );
+};
 
 export const CANCELLATION_REASONS = [
   'Changed my mind',
@@ -94,10 +123,9 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
         transform: [{ translateX: slideAnim }],
       }}
     >
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1 px-4"
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: 40 }}
       >
         {/* Item Summary Card */}
@@ -186,16 +214,7 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
             {SECTION_TITLES.additionalNotes}
           </Text>
 
-          <TextInput
-            value={additionalNotes}
-            onChangeText={onChangeNotes}
-            multiline
-            numberOfLines={3}
-            textAlignVertical="top"
-            placeholder="Write any extra details (optional)..."
-            placeholderTextColor="#94a3b8"
-            className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[12px] p-3 text-[12.5px] text-[#0f172a] min-h-[76px]"
-          />
+          <CancelNotesInput value={additionalNotes} onChangeText={onChangeNotes} />
         </View>
 
         {/* Confirmation & Actions */}
@@ -225,7 +244,7 @@ export const CancelOrderView: React.FC<CancelOrderViewProps> = ({
             </Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Animated.View>
   );
 };
