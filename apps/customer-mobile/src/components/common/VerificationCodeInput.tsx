@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 function TypingCaret() {
   const [visible, setVisible] = useState(true);
@@ -27,11 +27,33 @@ export function VerificationCodeInput({
   length,
   autoFocus = false,
 }: VerificationCodeInputProps) {
-  const [focused, setFocused] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+  const [focused, setFocused] = useState(autoFocus);
   const activeIndex = Math.min(value.length, length - 1);
 
+  useEffect(() => {
+    if (!autoFocus) return;
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 260);
+    return () => clearTimeout(timer);
+  }, [autoFocus]);
+
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => {
+      inputRef.current?.blur();
+      setFocused(false);
+    });
+    return () => sub.remove();
+  }, []);
+
+  const handlePress = () => {
+    inputRef.current?.focus();
+    setFocused(true);
+  };
+
   return (
-    <View style={styles.container}>
+    <Pressable onPress={handlePress} style={styles.container}>
       <View aria-hidden pointerEvents="none" style={styles.cells}>
         {Array.from({ length }, (_, index) => {
           const digit = value[index];
@@ -48,6 +70,7 @@ export function VerificationCodeInput({
         })}
       </View>
       <TextInput
+        ref={inputRef}
         accessibilityLabel={`${length}-digit verification code`}
         autoFocus={autoFocus}
         autoComplete="off"
@@ -61,7 +84,7 @@ export function VerificationCodeInput({
         style={[StyleSheet.absoluteFill, styles.input]}
         value={value}
       />
-    </View>
+    </Pressable>
   );
 }
 
