@@ -19,10 +19,11 @@ import {
   CustomerCreateMpinRes,
   CustomerResetMpinReq,
   CustomerResetMpinRes,
+  CustomerDeleteAccountRes,
   CustomerProfile,
   JWTToken,
 } from '../types/api';
-import { setUnauthorizedHandler } from '../services/apiClient';
+import { setUnauthorizedHandler, V1ApiError } from '../services/apiClient';
 import { authApi } from '../services/authApi';
 import { customerApi } from '../services/customerApi';
 import { notificationApi } from '../services/notificationApi';
@@ -51,6 +52,7 @@ export type AuthSessionContextType = {
   readonly refetchProfile: () => Promise<void>;
   readonly switchAccount: () => Promise<void>;
   readonly signOutCustomer: () => Promise<void>;
+  readonly deleteCustomerAccount: (password: string) => Promise<CustomerDeleteAccountRes>;
 };
 
 const AuthSessionContext = createContext<AuthSessionContextType | undefined>(undefined);
@@ -322,23 +324,26 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
     []
   );
 
-  const resetSessionState = useCallback(async () => {
-    if (authToken) {
-      try {
-        await notificationApi.deleteToken(authToken);
-      } catch (e) {
-        console.warn('[FCM] Token cleanup warning:', e);
+  const resetSessionState = useCallback(
+    async (options?: { skipRemoteFcmDelete?: boolean }) => {
+      if (authToken && !options?.skipRemoteFcmDelete) {
+        try {
+          await notificationApi.deleteToken(authToken);
+        } catch (e) {
+          console.warn('[FCM] Token cleanup warning:', e);
+        }
       }
-    }
-    await v1Storage.clearAllTokens();
-    queryClient.clear();
-    setPreAuthToken(null);
-    setAuthToken(null);
-    setCustomer(null);
-    setSessionStatus('unauthenticated');
-    clearOrderDraft();
-    resetNavigationState();
-  }, [authToken, queryClient, clearOrderDraft, resetNavigationState]);
+      await v1Storage.clearAllTokens();
+      queryClient.clear();
+      setPreAuthToken(null);
+      setAuthToken(null);
+      setCustomer(null);
+      setSessionStatus('unauthenticated');
+      clearOrderDraft();
+      resetNavigationState();
+    },
+    [authToken, queryClient, clearOrderDraft, resetNavigationState]
+  );
 
   const switchAccount = useCallback(async () => {
     await resetSessionState();
@@ -348,6 +353,29 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
     await resetSessionState();
     showToast('Signed out successfully.');
   }, [resetSessionState, showToast]);
+
+  const deleteCustomerAccount = useCallback(
+    async (password: string): Promise<CustomerDeleteAccountRes> => {
+      const token = authToken || (await v1Storage.getAuthToken());
+      if (!token) {
+        await handleUnauthorized();
+        throw new Error(SESSION_EXPIRED_ERROR);
+      }
+
+      try {
+        const res = await customerApi.deleteAccount(token, { password });
+        await resetSessionState({ skipRemoteFcmDelete: true });
+        showToast(res.statusMessage || 'Your account has been permanently deleted.');
+        return res;
+      } catch (err) {
+        if (err instanceof V1ApiError && err.statusCode === 401 && err.error === 'Unauthorized') {
+          await handleUnauthorized();
+        }
+        throw err;
+      }
+    },
+    [authToken, handleUnauthorized, resetSessionState, showToast]
+  );
 
   const value = useMemo<AuthSessionContextType>(
     () => ({
@@ -364,6 +392,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
       refetchProfile,
       switchAccount,
       signOutCustomer,
+      deleteCustomerAccount,
     }),
     [
       sessionStatus,
@@ -379,6 +408,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
       refetchProfile,
       switchAccount,
       signOutCustomer,
+      deleteCustomerAccount,
     ]
   );
 

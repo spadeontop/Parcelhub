@@ -1,6 +1,10 @@
 import { v1Fetch } from './apiClient';
 import { v1Storage } from '../utils/storage';
-import { CustomerProfileRes } from '../types/api';
+import {
+  CustomerDeleteAccountReq,
+  CustomerDeleteAccountRes,
+  CustomerProfileRes,
+} from '../types/api';
 
 export const customerApi = {
   /**
@@ -18,5 +22,21 @@ export const customerApi = {
     }
 
     return res;
+  },
+
+  /**
+   * DELETE /api/v1/customer/account/delete
+   * Soft-deletes and anonymizes the authenticated customer's account after password re-verification.
+   */
+  async deleteAccount(
+    authToken: string,
+    payload: CustomerDeleteAccountReq
+  ): Promise<CustomerDeleteAccountRes> {
+    return v1Fetch<CustomerDeleteAccountRes>('/api/v1/customer/account/delete', {
+      method: 'DELETE',
+      token: authToken,
+      body: JSON.stringify(payload),
+      skipUnauthorizedHandler: true,
+    });
   },
 };

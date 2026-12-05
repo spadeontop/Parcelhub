@@ -51,8 +51,9 @@ export type CustomerApiRoutes =
   // App Lifecycle / Session Resume (Silent MPIN Token Renewal)
   | readonly ["POST", "/api/v1/customer/refresh"]
 
-  // Screen: ProfileScreen & App Header (Customer Profile Overview)
+  // Screen: ProfileScreen & App Header (Customer Profile Overview & Account Deletion)
   | readonly ["GET", "/api/v1/customer/profile"]
+  | readonly ["DELETE", "/api/v1/customer/account/delete"]
 
   // Screen: HomeScreen & TransactionsScreen (List Orders & Filter Tabs)
   | readonly ["GET", "/api/v1/customer/orders"]
