@@ -73,7 +73,8 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
       ? Math.max(insets.top, StatusBar.currentHeight ?? 0)
       : insets.top;
 
-  const topMargin = statusBarInset + 16;
+  const isAndroid = Platform.OS === 'android';
+  const topMargin = statusBarInset + (isAndroid ? 32 : 16);
   const bottomMargin = Math.max(insets.bottom + 16, 16);
 
   // Stable fixed maxHeight so the modal never stretches/resizes while moving
@@ -130,6 +131,7 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
         style={[
           styles.backdrop,
           {
+            justifyContent: isAndroid ? 'flex-start' : 'center',
             paddingTop: topMargin,
             paddingBottom: bottomMargin,
           },
