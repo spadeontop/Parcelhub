@@ -379,16 +379,17 @@ export const CreateOrderScreen: React.FC = () => {
       {/* Main Curved Sheet */}
       <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden">
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-          {/* Scrollable Vertical (1) -> (2) Flow + Bottom Submit Section inside ScrollView */}
+          {/* Scrollable Vertical (1) -> (2) Flow + Bottom Submit Section anchored at original bottom position */}
           <ScrollView
             ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets={true}
-            className="flex-1 px-4"
-            contentContainerStyle={{ flexGrow: 1, paddingTop: 14, paddingBottom: 28 }}
+            className="flex-1"
+            contentContainerStyle={{ flexGrow: 1 }}
           >
-            {/* Step 1: Receipt Screenshot */}
+            <View className="px-4 pt-[14px] pb-3">
+              {/* Step 1: Receipt Screenshot */}
             <CreateOrderStepRow
               stepNumber={1}
               isDone={isOrderReady}
@@ -483,10 +484,11 @@ export const CreateOrderScreen: React.FC = () => {
                 }}
                 onLockedPress={highlightNeededReceipt}
               />
-            </CreateOrderStepRow>
+              </CreateOrderStepRow>
+            </View>
 
-            {/* Bottom Action Area inside ScrollView so it stays at the bottom and never jumps with the keyboard */}
-            <View className="pt-4 pb-2">
+            {/* Bottom Action Area in its exact original size & bottom position */}
+            <View className="px-4 pt-2 pb-5" style={{ marginTop: 'auto' }}>
               <ConfirmationSubmitSection
                 title="I confirm that these order details are correct"
                 subtitle="Please make sure the order total and tracking number match your delivery receipt."
