@@ -69,6 +69,8 @@ export type NavigationAndUiContextType = {
   readonly setSelectedOrderId: (id: string | null) => void;
   readonly selectedOrderTicketCode: string | null;
   readonly setSelectedOrderTicketCode: (code: string | null) => void;
+  readonly selectedOrderIsPrepaid: boolean;
+  readonly setSelectedOrderIsPrepaid: (isPrepaid: boolean) => void;
   readonly isPodModalOpen: boolean;
   readonly openPodModal: () => void;
   readonly closePodModal: () => void;
@@ -88,6 +90,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   const [transactionFilter, setTransactionFilter] = useState<TransactionFilter>('ALL');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [selectedOrderTicketCode, setSelectedOrderTicketCode] = useState<string | null>(null);
+  const [selectedOrderIsPrepaid, setSelectedOrderIsPrepaid] = useState<boolean>(false);
   const [isPodModalOpen, setIsPodModalOpen] = useState<boolean>(false);
 
   const activeScreenRef = useRef<ScreenId>(activeScreen);
@@ -119,6 +122,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
       if (screen === currentScreen) {
         if (params?.orderId !== undefined) {
           setSelectedOrderId(params.orderId);
+          setSelectedOrderIsPrepaid(false);
         }
         if (params?.ticketCode !== undefined) {
           setSelectedOrderTicketCode(params.ticketCode);
@@ -131,6 +135,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
 
       if (TOP_LEVEL_SCREENS.includes(screen)) {
         setNavigationHistory([]);
+        setSelectedOrderIsPrepaid(false);
       } else {
         setNavigationHistory((prev) => [
           ...prev,
@@ -146,6 +151,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
       setActiveScreen(screen);
       if (params?.orderId !== undefined) {
         setSelectedOrderId(params.orderId);
+        setSelectedOrderIsPrepaid(false);
       }
       if (params?.ticketCode !== undefined) {
         setSelectedOrderTicketCode(params.ticketCode);
@@ -169,6 +175,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
     ) => {
       if (TOP_LEVEL_SCREENS.includes(screen)) {
         setNavigationHistory([]);
+        setSelectedOrderIsPrepaid(false);
       } else if (params?.pruneScreens && params.pruneScreens.length > 0) {
         const pruneSet = new Set(params.pruneScreens);
         setNavigationHistory((prev) => prev.filter((entry) => !pruneSet.has(entry.screen)));
@@ -177,6 +184,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
       setActiveScreen(screen);
       if (params?.orderId !== undefined) {
         setSelectedOrderId(params.orderId);
+        setSelectedOrderIsPrepaid(false);
       }
       if (params?.ticketCode !== undefined) {
         setSelectedOrderTicketCode(params.ticketCode);
@@ -221,6 +229,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   const resetNavigationState = useCallback(() => {
     setSelectedOrderId(null);
     setSelectedOrderTicketCode(null);
+    setSelectedOrderIsPrepaid(false);
     setNavigationHistory([]);
     setTransactionFilter('ALL');
     setIsPodModalOpen(false);
@@ -245,6 +254,8 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
       setSelectedOrderId,
       selectedOrderTicketCode,
       setSelectedOrderTicketCode,
+      selectedOrderIsPrepaid,
+      setSelectedOrderIsPrepaid,
       isPodModalOpen,
       openPodModal,
       closePodModal,
@@ -259,6 +270,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
       transactionFilter,
       selectedOrderId,
       selectedOrderTicketCode,
+      selectedOrderIsPrepaid,
       isPodModalOpen,
       openPodModal,
       closePodModal,

@@ -28,6 +28,13 @@ import {
   CreateOrderDetailsCard,
   CreateOrderFieldErrors,
 } from '../orders/CreateOrderDetailsCard';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  HUB_INFO,
+  SCREEN_TITLES,
+  SESSION_EXPIRED_ERROR,
+} from '../../constants/terminology';
 
 const BRAND_BLUE = '#215cd4';
 
@@ -130,7 +137,7 @@ export const CreateOrderScreen: React.FC = () => {
 
   const liveRecipientResult =
     isDetailsActive && recipient.trim().length > 0
-      ? validateAlphaName(recipient, "Receiver's name")
+      ? validateAlphaName(recipient, FIELD_LABELS.recipientName)
       : null;
   const liveRecipientError =
     liveRecipientResult && !liveRecipientResult.ok ? liveRecipientResult.error : '';
@@ -159,7 +166,7 @@ export const CreateOrderScreen: React.FC = () => {
             : 'unknown';
         setMissingTrackingApp(app);
       }
-      if (err?.message !== 'Please log in again') {
+      if (err?.message !== SESSION_EXPIRED_ERROR) {
         showToast(err?.message || 'Failed to read receipt. Please try another screenshot.');
       }
     } finally {
@@ -174,7 +181,7 @@ export const CreateOrderScreen: React.FC = () => {
 
     if (customer?.blacklisted) {
       showToast(
-        customer.blacklistReason || 'Your account is suspended from creating new orders.'
+        customer.blacklistReason || 'Your account is currently suspended from creating new orders.'
       );
       return;
     }
@@ -244,8 +251,8 @@ export const CreateOrderScreen: React.FC = () => {
     const message = missingTrackingApp
       ? 'Please upload a receipt showing the tracking number.'
       : hasPhoto && !isOrderReady
-      ? 'Please retry scanning or replace the receipt photo.'
-      : 'Please attach a receipt photo first.';
+      ? 'Please retry scanning or replace the receipt screenshot.'
+      : 'Please attach a receipt screenshot first.';
     setReceiptHighlight(true);
     setReceiptFeedback(message);
     runHorizontalShake(receiptShakeAnim);
@@ -256,12 +263,12 @@ export const CreateOrderScreen: React.FC = () => {
   const validateForm = (): boolean => {
     const errors: CreateOrderFieldErrors = {};
 
-    const productCheck = validateRequiredText(product, 'Product name');
+    const productCheck = validateRequiredText(product, FIELD_LABELS.itemName);
     if (!productCheck.ok) {
       errors.product = productCheck.error;
     }
 
-    const recipientCheck = validateAlphaName(recipient, "Receiver's name");
+    const recipientCheck = validateAlphaName(recipient, FIELD_LABELS.recipientName);
     if (!recipientCheck.ok) {
       errors.recipient = recipientCheck.error;
     }
@@ -271,7 +278,7 @@ export const CreateOrderScreen: React.FC = () => {
       errors.amount = priceCheck.error;
     }
 
-    const trackingCheck = validateRequiredText(trackingId, 'Tracking ID');
+    const trackingCheck = validateRequiredText(trackingId, FIELD_LABELS.trackingNumber);
     if (!trackingCheck.ok) {
       errors.trackingId = trackingCheck.error;
     }
@@ -293,10 +300,10 @@ export const CreateOrderScreen: React.FC = () => {
   const handleCompleteOrder = async () => {
     if (!isDetailsActive || isSubmitting) return;
 
-    const productCheck = validateRequiredText(product, 'Product name');
-    const recipientCheck = validateAlphaName(recipient, "Receiver's name");
+    const productCheck = validateRequiredText(product, FIELD_LABELS.itemName);
+    const recipientCheck = validateAlphaName(recipient, FIELD_LABELS.recipientName);
     const priceCheck = validateOrderPrice(totalAmount);
-    const trackingCheck = validateRequiredText(trackingId, 'Tracking ID');
+    const trackingCheck = validateRequiredText(trackingId, FIELD_LABELS.trackingNumber);
 
     if (
       !productCheck.ok ||
@@ -328,7 +335,7 @@ export const CreateOrderScreen: React.FC = () => {
         err?.message?.toLowerCase().includes('already registered')
       ) {
         setTrackingError(
-          err?.message || 'Tracking number is already registered to a paid active parcel'
+          err?.message || 'This tracking number is already registered to an active order.'
         );
         runHorizontalShake(detailsShakeAnim);
       } else if (
@@ -337,9 +344,9 @@ export const CreateOrderScreen: React.FC = () => {
           (err?.error === 'OrderNotEditable' ||
             err?.message?.includes('Only PENDING_INITIALIZATION'))
         ) &&
-        err?.message !== 'Please log in again'
+        err?.message !== SESSION_EXPIRED_ERROR
       ) {
-        showToast(err?.message || 'Failed to submit order.');
+        showToast(err?.message || 'Failed to create order. Please try again.');
       }
     } finally {
       if (isMountedRef.current) {
@@ -360,8 +367,8 @@ export const CreateOrderScreen: React.FC = () => {
       <StatusBar style="light" />
 
       <AppHeader
-        title="Create Order"
-        subtitle="Lily's Catering Hub"
+        title={SCREEN_TITLES.newOrder}
+        subtitle={HUB_INFO.name}
         subtitleUppercase={false}
         showBackButton
         centerTitle
@@ -486,8 +493,8 @@ export const CreateOrderScreen: React.FC = () => {
           <View className="px-4 pt-2 pb-5">
             <ConfirmationSubmitSection
               title="I confirm that these order details are correct"
-              subtitle="Please ensure parcel amount and tracking number match your delivery receipt."
-              buttonLabel="Complete Order"
+              subtitle="Please make sure the order total and tracking number match your delivery receipt."
+              buttonLabel={ACTION_LABELS.createOrder}
               errorMessage="Please check the confirmation box before submitting."
               isChecked={isConfirmed}
               onCheckedChange={setIsConfirmed}

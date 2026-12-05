@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { SESSION_EXPIRED_ERROR } from '../constants/terminology';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CustomerInitOrderRes,
@@ -132,6 +133,7 @@ export const useCustomerOrderActions = () => {
     setActiveScreen,
     setSelectedOrderId,
     setSelectedOrderTicketCode,
+    setSelectedOrderIsPrepaid,
   } = useNavigationUi();
   const { showToast } = useToast();
   const { orderDraft, updateOrderDraft, clearOrderDraft } = useOrderDraft();
@@ -141,9 +143,9 @@ export const useCustomerOrderActions = () => {
       let token = authToken;
       if (!token) token = await v1Storage.getAuthToken();
       if (!token) {
-        showToast('Session expired. Please log in again.');
+        showToast('Session expired. Please sign in again.');
         setActiveScreen('login');
-        throw new Error('Please log in again');
+        throw new Error(SESSION_EXPIRED_ERROR);
       }
 
       const res = await orderApi.initializeOrder(token, imageUrl);
@@ -177,7 +179,7 @@ export const useCustomerOrderActions = () => {
       });
 
       setSelectedOrderTicketCode(res.ticketCode);
-      showToast(res.statusMessage || 'Receipt scanned & details filled');
+      showToast(res.statusMessage || 'Receipt scanned and details filled.');
       return res;
     },
     [
@@ -195,13 +197,13 @@ export const useCustomerOrderActions = () => {
       const token = authToken || (await v1Storage.getAuthToken());
       if (!token) {
         setActiveScreen('login');
-        throw new Error('Please log in again');
+        throw new Error(SESSION_EXPIRED_ERROR);
       }
 
       const orderId = orderDraft.orderId;
       const ticketCode = orderDraft.ticketCode;
       if (!orderId) {
-        showToast('No active order to confirm. Please start again.');
+        showToast('No active draft order found. Please start again.');
         setActiveScreen('create_order');
         throw new Error('No active order ID');
       }
@@ -213,10 +215,11 @@ export const useCustomerOrderActions = () => {
           void v1Storage.setLastRecipientName(confirmedRecipient);
         }
         setSelectedOrderId(orderId);
+        setSelectedOrderIsPrepaid(orderData.price === 0);
         if (ticketCode) {
           setSelectedOrderTicketCode(ticketCode);
         }
-        showToast(res.statusMessage || 'Order details confirmed');
+        showToast(res.statusMessage || 'Order created successfully.');
         clearOrderDraft();
         setActiveScreen('payment_verification');
         return res;
@@ -228,6 +231,7 @@ export const useCustomerOrderActions = () => {
         ) {
           showToast(err?.message || 'This order was already confirmed.');
           setSelectedOrderId(orderId);
+          setSelectedOrderIsPrepaid(orderData.price === 0);
           if (ticketCode) {
             setSelectedOrderTicketCode(ticketCode);
           }
@@ -246,6 +250,7 @@ export const useCustomerOrderActions = () => {
       setActiveScreen,
       setSelectedOrderId,
       setSelectedOrderTicketCode,
+      setSelectedOrderIsPrepaid,
     ]
   );
 
@@ -254,7 +259,7 @@ export const useCustomerOrderActions = () => {
       const token = authToken || (await v1Storage.getAuthToken());
       if (!token) {
         setActiveScreen('login');
-        throw new Error('Please log in again');
+        throw new Error(SESSION_EXPIRED_ERROR);
       }
       const res = await orderApi.getOrder(token, orderId);
       return res.order;
@@ -267,10 +272,10 @@ export const useCustomerOrderActions = () => {
       const token = authToken || (await v1Storage.getAuthToken());
       if (!token) {
         setActiveScreen('login');
-        throw new Error('Please log in again');
+        throw new Error(SESSION_EXPIRED_ERROR);
       }
       const res = await orderApi.claimOrder(token, orderId);
-      showToast(res.statusMessage || 'Order claim initiated');
+      showToast(res.statusMessage || 'Pickup pass ready.');
       return res;
     },
     [authToken, setActiveScreen, showToast]
@@ -284,10 +289,10 @@ export const useCustomerOrderActions = () => {
       const token = authToken || (await v1Storage.getAuthToken());
       if (!token) {
         setActiveScreen('login');
-        throw new Error('Please log in again');
+        throw new Error(SESSION_EXPIRED_ERROR);
       }
       const res = await orderApi.cancelOrder(token, orderId, payload);
-      showToast(res.statusMessage || 'Order cancelled');
+      showToast(res.statusMessage || 'Order cancelled.');
       return res;
     },
     [authToken, setActiveScreen, showToast]
@@ -301,10 +306,10 @@ export const useCustomerOrderActions = () => {
       const token = authToken || (await v1Storage.getAuthToken());
       if (!token) {
         setActiveScreen('login');
-        throw new Error('Please log in again');
+        throw new Error(SESSION_EXPIRED_ERROR);
       }
       const res = await orderApi.initiateRefund(token, orderId, payload);
-      showToast(res.statusMessage || 'Refund pass ready');
+      showToast(res.statusMessage || 'Refund pass ready.');
       return res;
     },
     [authToken, setActiveScreen, showToast]

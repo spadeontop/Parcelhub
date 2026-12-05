@@ -10,6 +10,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { ScreenshotSourceApp } from '../../types/api';
 import { FieldError } from '../common/FieldError';
+import { SECTION_TITLES } from '../../constants/terminology';
 
 const BRAND_BLUE = '#215cd4';
 
@@ -96,7 +97,7 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
         >
           <View className="flex-row items-center justify-between mb-2">
             <Text className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-[0.55px]">
-              RECEIPT SCREENSHOT
+              {SECTION_TITLES.receiptScreenshot}
             </Text>
             {isOrderReady && !isScanning ? (
               <Text className="text-[11px] font-semibold text-[#215cd4]">
@@ -149,7 +150,7 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
                     <Text className="text-[11.5px] text-[#64748b] mt-0.5">
                       {missingTrackingApp
                         ? 'Tracking number missing'
-                        : 'Retry or upload another photo'}
+                        : 'Retry or upload another screenshot'}
                     </Text>
                   </>
                 )}
@@ -208,7 +209,7 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
 
               <View className="flex-1">
                 <Text className="text-[13px] font-semibold text-[#111827]">
-                  {isPicking ? 'Opening gallery...' : 'Attach receipt photo'}
+                  {isPicking ? 'Opening gallery...' : 'Attach receipt screenshot'}
                 </Text>
                 <Text className="text-[11.5px] text-[#64748b] mt-0.5">
                   Shopee · Lazada · TikTok Shop

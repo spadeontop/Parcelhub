@@ -3,7 +3,11 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { CARD_SHADOW } from '../common/cardStyles';
 import { ChevronRightIcon } from '../common/Icons';
 import { formatOrderCompactTimestamp } from '../../utils/date';
-import { getStatusLabel, getStatusPillStyles } from '../../utils/statusHelpers';
+import {
+  getStatusPillStyles,
+  getStatusShortLabel,
+} from '../../utils/statusHelpers';
+import { ORDER_FALLBACKS } from '../../constants/terminology';
 import { CustomerOrderSummary } from '../../types/api';
 
 export interface OrderDateGroup {
@@ -37,11 +41,12 @@ export const OrderDateGroupCard: React.FC<OrderDateGroupCardProps> = ({
     >
       {group.items.map((order, idx) => {
         const pillStyles = getStatusPillStyles(order.status);
-        const isPassActive =
-          order.status === 'READY_TO_CLAIM' && Boolean(order.isClaimActive);
-        const statusText = isPassActive
-          ? 'Pass Active'
-          : getStatusLabel(order.status);
+        const statusText = getStatusShortLabel(order.status, {
+          isClaimActive: Boolean(order.isClaimActive),
+          isRefundEligible: order.isRefundEligible,
+          isRefunded: order.isRefunded,
+          isPrepaid: order.price === 0,
+        });
         const timeLabel = formatOrderCompactTimestamp(
           order.timestamp,
           group.isRecentDay
@@ -66,7 +71,7 @@ export const OrderDateGroupCard: React.FC<OrderDateGroupCardProps> = ({
                 numberOfLines={1}
                 ellipsizeMode="tail"
               >
-                {order.productName || 'Unknown Package'}
+                {order.productName || ORDER_FALLBACKS.untitledOrder}
               </Text>
               <View className="flex-row items-center gap-2.5 mt-1.5">
                 <View

@@ -5,10 +5,17 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useCustomerOrders } from '../../hooks/useCustomerOrders';
 import { AppHeader } from '../layout/AppHeader';
+import { ACTION_LABELS, HUB_INFO, SCREEN_TITLES } from '../../constants/terminology';
 
 export const PaymentVerificationScreen: React.FC = () => {
-  const { navigateTo } = useNavigationUi();
-  const { refetchOrders } = useCustomerOrders();
+  const { navigateTo, selectedOrderId, selectedOrderIsPrepaid } = useNavigationUi();
+  const { orders, refetchOrders } = useCustomerOrders();
+
+  const cachedOrder = orders.find(
+    (o) => o.id === selectedOrderId || o.ticketCode === selectedOrderId
+  );
+  const isPrepaid =
+    cachedOrder?.price !== undefined ? cachedOrder.price === 0 : selectedOrderIsPrepaid;
 
   const handleReturnHome = () => {
     refetchOrders().catch(() => {});
@@ -21,8 +28,8 @@ export const PaymentVerificationScreen: React.FC = () => {
 
       {/* Screen Title & Header matching Figma 1319:356 / 1320:20 */}
       <AppHeader
-        title="Order Status"
-        subtitle="Lily's Catering Hub"
+        title={SCREEN_TITLES.orderCreated}
+        subtitle={HUB_INFO.name}
         showBackButton
         centerTitle
         backgroundColor="#215cd4"
@@ -65,7 +72,7 @@ export const PaymentVerificationScreen: React.FC = () => {
                 {/* Payment Headings (matching Figma 1320:30) */}
                 <View className="w-full gap-1.5 items-start">
                   <Text className="text-[24px] font-bold text-[#24364b] leading-[30px]">
-                    Awaiting Payment
+                    {isPrepaid ? 'Verify at Hub' : 'Pay at Hub'}
                   </Text>
                   <Text className="text-[14px] font-medium text-[#047857] leading-[20px]">
                     Order created successfully!
@@ -82,7 +89,9 @@ export const PaymentVerificationScreen: React.FC = () => {
                   Next step:
                 </Text>
                 <Text className="text-[15px] font-normal text-[#24364b] leading-[23px]">
-                  Please head to Lily's Catering Hub to complete the cash payment. We will begin tracking your parcel once the payment is verified.
+                  {isPrepaid
+                    ? `Please visit ${HUB_INFO.name} and show your Verification Pass at the counter so staff can verify your prepaid order and begin tracking your parcel.`
+                    : `Please visit ${HUB_INFO.name} and show your Payment Pass at the counter to complete payment. We will begin tracking your parcel once verified.`}
                 </Text>
               </View>
             </View>
@@ -94,7 +103,7 @@ export const PaymentVerificationScreen: React.FC = () => {
               className="w-full bg-white rounded-[16px] px-5 py-4 flex-row items-center justify-between"
             >
               <Text className="text-[14px] font-medium text-[#24364b] leading-[20px]">
-                Hub Policy &amp; Information
+                Help &amp; Hub Policy
               </Text>
               <Svg width={6} height={10} viewBox="0 0 5.6 9.6" fill="none">
                 <Path
@@ -117,7 +126,7 @@ export const PaymentVerificationScreen: React.FC = () => {
               className="w-full py-4 px-5 rounded-[12px] bg-[#215cd4] flex-row items-center justify-center gap-2.5"
             >
               <Text className="text-[15px] font-bold text-white leading-[22px]">
-                Generate QR Pass
+                {isPrepaid ? ACTION_LABELS.showVerificationQr : ACTION_LABELS.showPaymentQr}
               </Text>
               <Svg width={18} height={18} viewBox="0 0 17.6 17.6" fill="none">
                 <Path
@@ -149,7 +158,7 @@ export const PaymentVerificationScreen: React.FC = () => {
               className="w-full py-3.5 items-center justify-center"
             >
               <Text className="text-[14px] font-medium text-[#64748b] leading-[20px] text-center">
-                Return to Home
+                {ACTION_LABELS.returnToHome}
               </Text>
             </TouchableOpacity>
           </View>

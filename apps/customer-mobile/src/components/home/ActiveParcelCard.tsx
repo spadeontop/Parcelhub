@@ -1,27 +1,20 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import Svg, { Circle, Path, Polygon, Rect } from 'react-native-svg';
-import { getStatusLabel } from '../../utils/statusHelpers';
-import { CustomerOrderSummary, OrderStatus } from '../../types/api';
+import {
+  getOrderProgressStep,
+  getStatusCtaLabel,
+  getStatusLabel,
+} from '../../utils/statusHelpers';
+import {
+  ACTION_LABELS,
+  ORDER_FALLBACKS,
+  PREPAID_PROGRESS_STAGES,
+  PROGRESS_STAGES,
+} from '../../constants/terminology';
+import { CustomerOrderSummary } from '../../types/api';
 import { ActiveParcelCardShell } from './ActiveParcelCardShell';
 import { ActiveParcelCardSkeleton } from './HomeScreenSkeleton';
-
-const PROGRESS_STAGES = ['Booked', 'In Transit', 'Ready'] as const;
-
-function getOrderProgressStep(status: OrderStatus): number {
-  switch (status) {
-    case 'PENDING_INITIALIZATION':
-    case 'PAYMENT_REQUIRED':
-      return 1;
-    case 'AWAITING_PARCEL':
-      return 2;
-    case 'READY_TO_CLAIM':
-    case 'CLAIMED':
-      return 3;
-    default:
-      return 0;
-  }
-}
 
 export const ParcelGraphic: React.FC<{
   size?: number;
@@ -117,16 +110,15 @@ export const ActiveParcelCard: React.FC<ActiveParcelCardProps> = ({
   }
 
   const isReady = order?.status === 'READY_TO_CLAIM';
+  const isPrepaid = order?.price === 0;
+  const progressStages = isPrepaid ? PREPAID_PROGRESS_STAGES : PROGRESS_STAGES;
 
   const ctaLabel = !order
-    ? '+ New Order'
-    : order.isClaimActive
-      ? 'Open Pickup Pass'
-      : order.status === 'READY_TO_CLAIM'
-        ? 'Claim Parcel'
-        : order.status === 'PAYMENT_REQUIRED'
-          ? 'Pay Order'
-          : 'View Details';
+    ? ACTION_LABELS.newOrderPlus
+    : getStatusCtaLabel(order.status, {
+        isClaimActive: order.isClaimActive,
+        isPrepaid,
+      });
 
   return (
     <ActiveParcelCardShell>
@@ -143,9 +135,10 @@ export const ActiveParcelCard: React.FC<ActiveParcelCardProps> = ({
 
               <View className="flex-1">
                 <Text className="text-[11px] font-bold text-[#dbeafe] uppercase tracking-[0.8px] mb-1">
-                  {order.isClaimActive
-                    ? 'Pass Active'
-                    : getStatusLabel(order.status)}
+                  {getStatusLabel(order.status, {
+                    isClaimActive: order.isClaimActive,
+                    isPrepaid,
+                  })}
                 </Text>
 
                 <Text
@@ -153,7 +146,7 @@ export const ActiveParcelCard: React.FC<ActiveParcelCardProps> = ({
                   numberOfLines={2}
                   ellipsizeMode="tail"
                 >
-                  {order.productName}
+                  {order.productName || ORDER_FALLBACKS.untitledOrder}
                 </Text>
               </View>
             </View>
@@ -161,7 +154,7 @@ export const ActiveParcelCard: React.FC<ActiveParcelCardProps> = ({
             {/* Labeled 3-Stage Progress */}
             <View className="mb-4">
               <View className="flex-row gap-1.5 mb-1.5">
-                {PROGRESS_STAGES.map((stage, index) => {
+                {progressStages.map((stage, index) => {
                   const step = index + 1;
                   const activeStep = getOrderProgressStep(order.status);
                   const isFilled = step <= activeStep;
@@ -179,15 +172,18 @@ export const ActiveParcelCard: React.FC<ActiveParcelCardProps> = ({
                 })}
               </View>
               <View className="flex-row justify-between">
-                {PROGRESS_STAGES.map((stage, index) => {
+                {progressStages.map((stage, index) => {
                   const step = index + 1;
                   const activeStep = getOrderProgressStep(order.status);
                   const isCurrent = step === activeStep;
                   return (
                     <Text
                       key={stage}
-                      className="text-[11px]"
+                      numberOfLines={1}
+                      className="flex-1 text-[10.5px]"
                       style={{
+                        textAlign:
+                          index === 0 ? 'left' : index === 1 ? 'center' : 'right',
                         color: isCurrent
                           ? '#ffffff'
                           : 'rgba(219, 234, 254, 0.72)',
@@ -226,7 +222,7 @@ export const ActiveParcelCard: React.FC<ActiveParcelCardProps> = ({
                   Expecting a delivery?
                 </Text>
                 <Text className="text-[13px] text-[#dbeafe] mt-1 leading-[19px]">
-                  Register your parcel to track when it arrives.
+                  Create an order to track your parcel at the hub.
                 </Text>
               </View>
             </View>

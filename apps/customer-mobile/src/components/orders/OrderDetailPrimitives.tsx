@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleProp, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { CARD_SHADOW } from '../common/cardStyles';
 import { CopyIcon } from '../common/Icons';
+import { ACTION_LABELS } from '../../constants/terminology';
 
 interface OrderSectionCardProps {
   readonly title: string;
@@ -198,7 +199,7 @@ export const ReturnHomeLink: React.FC<ReturnHomeLinkProps> = ({
     className="items-center justify-center py-2"
   >
     <Text className="text-[12.5px] font-semibold text-[#475569] text-center">
-      Return to Home
+      {ACTION_LABELS.returnToHome}
     </Text>
   </TouchableOpacity>
 );
