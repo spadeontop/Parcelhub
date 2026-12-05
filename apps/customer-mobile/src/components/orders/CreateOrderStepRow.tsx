@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -23,26 +24,52 @@ export interface CreateOrderStepRowProps {
   readonly children: ReactNode;
 }
 
-function AnimatedRailLine({ color }: { color: string }) {
+function AnimatedRailLine({
+  color,
+  position,
+}: {
+  color: string;
+  position: 'top' | 'bottom';
+}) {
   const isFilled = color !== INACTIVE_LINE;
+  const [railHeight, setRailHeight] = React.useState(0);
   const fillProgress = useSharedValue(isFilled ? 1 : 0);
 
   useEffect(() => {
-    fillProgress.value = withTiming(isFilled ? 1 : 0, {
-      duration: 280,
-      easing: MOTION_EASING.gcash,
-    });
-  }, [isFilled, fillProgress]);
+    const duration = 160;
+    const delay = isFilled
+      ? position === 'top'
+        ? 150
+        : 0
+      : position === 'bottom'
+        ? 150
+        : 0;
+
+    fillProgress.value = withDelay(
+      delay,
+      withTiming(isFilled ? 1 : 0, {
+        duration,
+        easing: position === 'bottom' ? MOTION_EASING.linear : MOTION_EASING.easeOut,
+      })
+    );
+  }, [isFilled, position, fillProgress]);
 
   const fillStyle = useAnimatedStyle(() => ({
-    height: `${fillProgress.value * 100}%`,
-  }));
+    height: railHeight > 0 ? fillProgress.value * railHeight : isFilled ? '100%' : 0,
+  }), [railHeight, isFilled]);
 
   return (
-    <View className="flex-1 w-[2px] overflow-hidden" style={{ backgroundColor: INACTIVE_LINE }}>
+    <View
+      onLayout={(e) => {
+        const h = e.nativeEvent.layout.height;
+        if (h > 0 && h !== railHeight) setRailHeight(h);
+      }}
+      className="flex-1 w-[2px] overflow-hidden"
+      style={{ backgroundColor: INACTIVE_LINE }}
+    >
       <Animated.View
         style={[
-          { width: '100%', backgroundColor: isFilled ? color : BRAND_BLUE },
+          { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: isFilled ? color : BRAND_BLUE },
           fillStyle,
         ]}
       />
@@ -81,7 +108,7 @@ export const CreateOrderStepRow: React.FC<CreateOrderStepRowProps> = ({
       {/* Left Vertical Rail */}
       <View className="w-5 items-center mr-2.5">
         {topLineColor ? (
-          <AnimatedRailLine color={topLineColor} />
+          <AnimatedRailLine color={topLineColor} position="top" />
         ) : (
           <View className="flex-1" />
         )}
@@ -143,7 +170,7 @@ export const CreateOrderStepRow: React.FC<CreateOrderStepRowProps> = ({
         </Animated.View>
 
         {bottomLineColor ? (
-          <AnimatedRailLine color={bottomLineColor} />
+          <AnimatedRailLine color={bottomLineColor} position="bottom" />
         ) : (
           <View className="flex-1" />
         )}
