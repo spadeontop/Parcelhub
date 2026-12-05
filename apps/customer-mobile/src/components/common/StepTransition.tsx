@@ -31,7 +31,7 @@ export function StepTransition({
       : SlideInLeft.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
 
   return (
-    <View style={[{ overflow: 'hidden' }, style]}>
+    <View style={style}>
       <Animated.View key={String(stepKey)} entering={entering}>
         {children}
       </Animated.View>
