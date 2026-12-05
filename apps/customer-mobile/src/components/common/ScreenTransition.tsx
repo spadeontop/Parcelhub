@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Keyframe,
   SlideInDown,
@@ -52,11 +52,11 @@ const slideBackwardIn = new Keyframe({
   },
 }).duration(MOTION_DURATION.stepSlide);
 
-const slideUpIn = SlideInDown.duration(MOTION_DURATION.stepSlide).easing(
+const slideUpIn = SlideInDown.duration(MOTION_DURATION.sheetOpen).easing(
   MOTION_EASING.standard
 );
 
-const slideDownOut = SlideOutDown.duration(MOTION_DURATION.modalSheet).easing(
+const slideDownOut = SlideOutDown.duration(MOTION_DURATION.sheetClose).easing(
   MOTION_EASING.standard
 );
 
@@ -68,10 +68,6 @@ export function ScreenTransition({
   style,
   children,
 }: ScreenTransitionProps) {
-  if (mode === 'none' && !exitSlideDown) {
-    return <View style={[{ flex: 1 }, style]}>{children}</View>;
-  }
-
   const entering =
     mode === 'none'
       ? undefined
@@ -89,7 +85,10 @@ export function ScreenTransition({
         key={transitionKey}
         entering={entering}
         exiting={exitSlideDown ? slideDownOut : undefined}
-        style={{ flex: 1 }}
+        style={[
+          StyleSheet.absoluteFill,
+          { zIndex: exitSlideDown ? 10 : 1, elevation: exitSlideDown ? 10 : 1 },
+        ]}
       >
         {children}
       </Animated.View>

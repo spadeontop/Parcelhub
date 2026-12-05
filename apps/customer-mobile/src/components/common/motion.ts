@@ -4,6 +4,8 @@ export const MOTION_DURATION = {
   tap: 75,
   screenFade: 200,
   stepSlide: 240,
+  sheetOpen: 320,
+  sheetClose: 300,
   modalFade: 180,
   modalSheet: 220,
   toast: 220,

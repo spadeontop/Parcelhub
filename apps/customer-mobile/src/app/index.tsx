@@ -26,7 +26,14 @@ const ORDER_STEP_INDEX: Partial<Record<string, number>> = {
 };
 
 const TAB_SCREENS = new Set(['home', 'transactions', 'notifications', 'profile']);
-const SHEET_SCREENS = new Set(['create_order', 'order_details']);
+const SHEET_SCREENS = new Set([
+  'create_order',
+  'confirm_order',
+  'payment_verification',
+  'order_details',
+  'qr_screen',
+  'faq',
+]);
 
 export default function IndexPage() {
   const { activeScreen, goBack, resetNavigationTo } = useNavigationUi();
