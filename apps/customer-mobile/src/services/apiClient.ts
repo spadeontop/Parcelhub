@@ -32,6 +32,7 @@ type V1FetchOptions = RequestInit & {
   readonly token?: string | null;
   readonly baseUrl?: string;
   readonly timeoutMs?: number;
+  readonly skipUnauthorizedHandler?: boolean;
 };
 
 type UnauthorizedHandler = () => void | Promise<void>;
@@ -109,7 +110,12 @@ export async function v1Fetch<T>(
   const errorType = errorEnvelope?.error || 'ApiError';
   const statusCode = errorEnvelope?.statusCode || response.status;
 
-  if (statusCode === 401 && options.token && unauthorizedHandler) {
+  if (
+    statusCode === 401 &&
+    options.token &&
+    unauthorizedHandler &&
+    !options.skipUnauthorizedHandler
+  ) {
     Promise.resolve(unauthorizedHandler()).catch(() => {});
   }
 
