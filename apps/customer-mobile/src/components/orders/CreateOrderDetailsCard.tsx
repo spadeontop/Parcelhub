@@ -180,7 +180,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
               </TouchableOpacity>
             </View>
 
-            <View style={{ minHeight: 56, justifyContent: "center" }}>
+            <View style={{ minHeight: 64, justifyContent: "center" }}>
               {isAlreadyPaid ? (
                 <Text
                   className={`text-[11.5px] text-right px-2 ${
