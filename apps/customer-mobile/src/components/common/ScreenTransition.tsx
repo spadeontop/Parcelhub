@@ -24,6 +24,7 @@ export interface ScreenTransitionProps {
   mode?: ScreenTransitionMode;
   direction?: SlideDirection;
   exitSlideDown?: boolean;
+  zIndex?: number;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }
@@ -41,6 +42,7 @@ export function ScreenTransition({
   mode = 'none',
   direction = 'forward',
   exitSlideDown = false,
+  zIndex,
   style,
   children,
 }: ScreenTransitionProps) {
@@ -133,6 +135,8 @@ export function ScreenTransition({
     );
   }
 
+  const resolvedZIndex = zIndex ?? (exitSlideDown ? 10 : 1);
+
   return (
     <View
       onLayout={handleLayout}
@@ -144,7 +148,7 @@ export function ScreenTransition({
         exiting={exitSlideDown ? slideDownOut : undefined}
         style={[
           StyleSheet.absoluteFill,
-          { zIndex: exitSlideDown ? 10 : 1, elevation: exitSlideDown ? 10 : 1 },
+          { zIndex: resolvedZIndex, elevation: resolvedZIndex },
         ]}
       >
         {children}

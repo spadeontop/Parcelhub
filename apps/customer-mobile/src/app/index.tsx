@@ -29,23 +29,30 @@ const ORDER_STEP_INDEX: Partial<Record<string, number>> = {
 const TAB_SCREENS = new Set(['home', 'transactions', 'notifications', 'profile']);
 const AUTH_ROOT_SCREENS = new Set(['login', 'mpin_login']);
 const AUTH_SUB_SCREENS = new Set(['register', 'forgot_password', 'mpin_recovery', 'mpin_create']);
-const SHEET_SCREENS = new Set([
-  'create_order',
-  'confirm_order',
-  'payment_verification',
-  'order_details',
-  'qr_screen',
-  'faq',
-]);
+const SHEET_DEPTH: Partial<Record<string, number>> = {
+  create_order: 1,
+  confirm_order: 1,
+  payment_verification: 1,
+  order_details: 1,
+  faq: 1,
+  qr_screen: 2,
+};
 
 export default function IndexPage() {
   const { activeScreen, goBack, resetNavigationTo } = useNavigationUi();
   const prevScreenRef = useRef<string>(activeScreen);
   const lastTabScreenRef = useRef<string>('home');
+  const lastDepth1ScreenRef = useRef<string | null>(null);
 
   const prevScreen = prevScreenRef.current;
+  const prevDepth = SHEET_DEPTH[prevScreen] ?? 0;
+  const nextDepth = SHEET_DEPTH[activeScreen] ?? 0;
+
   if (TAB_SCREENS.has(activeScreen)) {
     lastTabScreenRef.current = activeScreen;
+    lastDepth1ScreenRef.current = null;
+  } else if (nextDepth === 1) {
+    lastDepth1ScreenRef.current = activeScreen;
   }
 
   const prevStep = ORDER_STEP_INDEX[prevScreen];
@@ -63,12 +70,23 @@ export default function IndexPage() {
   } else if (AUTH_SUB_SCREENS.has(prevScreen) && AUTH_ROOT_SCREENS.has(activeScreen)) {
     mode = 'slide';
     direction = 'backward';
-  } else if (SHEET_SCREENS.has(activeScreen)) {
+  } else if (nextDepth > prevDepth) {
+    mode = 'slideUp';
+  } else if (nextDepth < prevDepth) {
+    // Closing a higher sheet reveals the lower screen still underneath
+    mode = 'none';
+  } else if (nextDepth > 0 && prevScreen !== activeScreen) {
     mode = 'slideUp';
   }
 
-  const isSheetActive = SHEET_SCREENS.has(activeScreen);
-  const backdropScreen = isSheetActive ? lastTabScreenRef.current : null;
+  const isSheetActive = nextDepth > 0;
+  const backdropScreen =
+    nextDepth === 2 && lastDepth1ScreenRef.current
+      ? lastDepth1ScreenRef.current
+      : isSheetActive
+        ? lastTabScreenRef.current
+        : null;
+  const sheetZIndex = nextDepth === 2 ? 20 : nextDepth === 1 ? 10 : 1;
 
   prevScreenRef.current = activeScreen;
 
@@ -123,6 +141,7 @@ export default function IndexPage() {
         mode={mode}
         direction={direction}
         exitSlideDown={isSheetActive}
+        zIndex={sheetZIndex}
       >
         {renderScreenByName(activeScreen)}
       </ScreenTransition>
