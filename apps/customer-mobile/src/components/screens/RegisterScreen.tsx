@@ -52,11 +52,25 @@ export const RegisterScreen: React.FC = () => {
   prevStepRef.current = currentStep;
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const isKeyboardVisible = useRef(false);
   const lastNameInputRef = useRef<FloatingInputHandle | null>(null);
   const middleInitialInputRef = useRef<FloatingInputHandle | null>(null);
   const phoneInputRef = useRef<FloatingInputHandle | null>(null);
   const passwordInputRef = useRef<FloatingInputHandle | null>(null);
   const confirmPasswordInputRef = useRef<FloatingInputHandle | null>(null);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => {
+      isKeyboardVisible.current = true;
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      isKeyboardVisible.current = false;
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -560,7 +574,8 @@ export const RegisterScreen: React.FC = () => {
                         if (passwordError) setPasswordError('');
                       }}
                       onFocus={() => {
-                        setTimeout(() => scrollRef.current?.scrollTo({ y: 120, animated: true }), 100);
+                        const delay = isKeyboardVisible.current ? 100 : 300;
+                        setTimeout(() => scrollRef.current?.scrollTo({ y: 120, animated: true }), delay);
                       }}
                       secureTextEntry
                       error={passwordError}
@@ -580,7 +595,8 @@ export const RegisterScreen: React.FC = () => {
                         if (confirmPasswordError) setConfirmPasswordError('');
                       }}
                       onFocus={() => {
-                        setTimeout(() => scrollRef.current?.scrollTo({ y: 200, animated: true }), 100);
+                        const delay = isKeyboardVisible.current ? 100 : 300;
+                        setTimeout(() => scrollRef.current?.scrollTo({ y: 200, animated: true }), delay);
                       }}
                       secureTextEntry
                       error={confirmPasswordError}
