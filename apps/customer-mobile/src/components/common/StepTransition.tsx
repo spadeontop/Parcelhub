@@ -16,14 +16,19 @@ export function StepTransition({
   style,
   children,
 }: StepTransitionProps) {
-  const initialKeyRef = useRef(stepKey);
-  const isInitial = initialKeyRef.current === stepKey;
+  const prevKeyRef = useRef(stepKey);
+  const hasTransitionedRef = useRef(false);
 
-  const entering = isInitial
+  if (prevKeyRef.current !== stepKey) {
+    hasTransitionedRef.current = true;
+    prevKeyRef.current = stepKey;
+  }
+
+  const entering = !hasTransitionedRef.current
     ? undefined
     : direction === 'forward'
-      ? SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.standard)
-      : SlideInLeft.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.standard);
+      ? SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash)
+      : SlideInLeft.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
 
   return (
     <View style={[{ overflow: 'hidden' }, style]}>
