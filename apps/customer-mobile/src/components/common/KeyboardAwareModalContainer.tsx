@@ -79,11 +79,11 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
   // Stable fixed maxHeight so the modal never stretches/resizes while moving
   const stableMaxHeight = Math.min(Math.round(windowHeight * 0.56), 460);
 
-  // Compute pure GPU translateY shift only if keyboard actually overlaps the centered card
+  // On Android, <Modal> already resizes natively above the keyboard; only apply translateY on iOS
   const overlap = computeOverlap(backdropBottomY, insets.bottom);
   let targetTranslateY = 0;
 
-  if (isKeyboardVisible && overlap > 0 && cardHeight > 0) {
+  if (Platform.OS === 'ios' && isKeyboardVisible && overlap > 0 && cardHeight > 0) {
     const centeredCardTop = (backdropBottomY - cardHeight) / 2;
     const centeredCardBottom = centeredCardTop + cardHeight;
     const desiredBottom = (keyboardTopY > 0 ? keyboardTopY : backdropBottomY - overlap) - 12;
