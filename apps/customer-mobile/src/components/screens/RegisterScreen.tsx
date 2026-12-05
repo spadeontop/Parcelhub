@@ -391,7 +391,7 @@ export const RegisterScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets={true}
           style={{ flex: 1, backgroundColor: '#ffffff' }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 120, backgroundColor: '#ffffff' }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 24, backgroundColor: '#ffffff' }}
         >
         {/* Header */}
         <View className="bg-[#2563eb]">
@@ -560,7 +560,7 @@ export const RegisterScreen: React.FC = () => {
                         if (passwordError) setPasswordError('');
                       }}
                       onFocus={() => {
-                        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+                        setTimeout(() => scrollRef.current?.scrollTo({ y: 120, animated: true }), 100);
                       }}
                       secureTextEntry
                       error={passwordError}
@@ -580,7 +580,7 @@ export const RegisterScreen: React.FC = () => {
                         if (confirmPasswordError) setConfirmPasswordError('');
                       }}
                       onFocus={() => {
-                        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+                        setTimeout(() => scrollRef.current?.scrollTo({ y: 200, animated: true }), 100);
                       }}
                       secureTextEntry
                       error={confirmPasswordError}
