@@ -80,6 +80,20 @@ export type IssueOtpResult =
       retryAfterSeconds: number;
     };
 
+function isDevEnvironment(): boolean {
+  return process.env.NODE_ENV !== "production";
+}
+
+function getDevFixedOtp(): string | null {
+  if (!isDevEnvironment()) return null;
+  const fixed = process.env.DEV_FIXED_OTP?.trim();
+  return fixed && /^\d{6}$/.test(fixed) ? fixed : null;
+}
+
+function isDevRateLimitDisabled(): boolean {
+  return isDevEnvironment() && process.env.DEV_DISABLE_OTP_RATE_LIMIT === "true";
+}
+
 export async function issueEmailOtp(params: {
   customerId?: string | null;
   email: string;
@@ -89,8 +103,9 @@ export async function issueEmailOtp(params: {
   const email = normalizeEmail(params.email);
   const config = getOtpConfig();
   const now = new Date();
+  const shouldBypassRateLimit = Boolean(params.bypassRateLimit) || isDevRateLimitDisabled();
 
-  if (!params.bypassRateLimit) {
+  if (!shouldBypassRateLimit) {
     const latest = await db.query.emailVerificationCodes.findFirst({
       where: and(
         eq(emailVerificationCodes.email, email),
@@ -132,7 +147,7 @@ export async function issueEmailOtp(params: {
     }
   }
 
-  const code = String(crypto.randomInt(100000, 1000000));
+  const code = getDevFixedOtp() ?? String(crypto.randomInt(100000, 1000000));
   const codeHash = hashOtpCode(email, params.purpose, code);
   const expiresAt = new Date(now.getTime() + config.ttlSeconds * 1000);
 
