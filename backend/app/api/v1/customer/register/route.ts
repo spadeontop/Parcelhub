@@ -1,8 +1,12 @@
 import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { customers } from "@/db/schema";
+import { blacklistedIdentifiers, customers } from "@/db/schema";
+import {
+  hashBlacklistedEmail,
+  hashBlacklistedPhone,
+} from "@/app/lib/v1/blacklist-hash";
 import { isUniqueViolation } from "@/app/lib/v1/db-errors";
 import { sendOtpEmail } from "@/app/lib/v1/email";
 import {
@@ -79,10 +83,28 @@ export async function POST(request: NextRequest) {
 
     // ---------------------------------------------------------
     // 3. Logic:
-    //    a. Fast-path check if email already registered in DB (avoids wasted bcrypt work)
-    //    b. Hash password using bcrypt (cost 10)
-    //    c. Insert new record into customers table, handling concurrent unique violations
+    //    a. Check hashed blacklist (prevents deleted blacklisted accounts from re-registering)
+    //    b. Fast-path check if email already registered in DB (avoids wasted bcrypt work)
+    //    c. Hash password using bcrypt (cost 10)
+    //    d. Insert new record into customers table, handling concurrent unique violations
     // ---------------------------------------------------------
+    const candidateHashes = [
+      hashBlacklistedEmail(email),
+      hashBlacklistedPhone(phoneNumber),
+    ];
+    const blacklistedMatch = await db.query.blacklistedIdentifiers.findFirst({
+      where: inArray(blacklistedIdentifiers.identifierHash, candidateHashes),
+      columns: { id: true },
+    });
+
+    if (blacklistedMatch) {
+      return jsonError(
+        "This account is not eligible for registration. Please contact support.",
+        403,
+        "AccountBlacklisted"
+      );
+    }
+
     const existing = await db.query.customers.findFirst({
       where: eq(customers.email, email),
       columns: { id: true, emailVerified: true },

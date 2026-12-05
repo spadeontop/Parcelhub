@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, orders } from "@/db/schema";
 import {
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "25", 10) || 25));
     const offset = (page - 1) * limit;
 
-    const conditions = [];
+    const conditions: Array<SQL | undefined> = [isNull(customers.deletedAt)];
     if (status === "restricted" || status === "blacklisted") {
       conditions.push(eq(customers.blacklisted, true));
     } else if (status === "active") {

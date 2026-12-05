@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
       where: eq(customers.id, payload.userId),
     });
 
-    if (!customer) {
+    if (!customer || customer.deletedAt) {
       return jsonError("Account not found", 404, "Not Found");
     }
 

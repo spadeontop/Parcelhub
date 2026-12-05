@@ -11,6 +11,7 @@
     "test:image-limits": "node --import tsx scripts/test-image-limits.ts",
     "test:v1:customer": "node --import tsx scripts/test-v1-customer-routes.ts",
     "test:v1:email-auth": "node --import tsx scripts/test-v1-email-auth.ts",
+    "test:v1:account-deletion": "node --import tsx scripts/test-v1-account-deletion.ts",
     "test:v1:staff": "tsx scripts/test-v1-staff-routes.ts",
     "test:v1:admin": "tsx scripts/test-v1-admin-routes.ts",
     "test:v1:notification": "tsx scripts/test-v1-notification.ts",

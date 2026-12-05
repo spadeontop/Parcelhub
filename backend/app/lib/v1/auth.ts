@@ -79,7 +79,7 @@ export async function authenticateCustomerRequest(
       },
     });
 
-    if (!customer) {
+    if (!customer || customer.deletedAt) {
       return {
         session: null,
         error: "Account not found or has been removed",
@@ -238,12 +238,16 @@ export async function authenticateAnyV1User(
       try {
         const existingCustomer = await db.query.customers.findFirst({
           where: eq(customers.id, authResult.payload.userId),
-          columns: { id: true },
+          columns: { id: true, tokenVersion: true, deletedAt: true },
         });
-        if (!existingCustomer) {
+        if (
+          !existingCustomer ||
+          existingCustomer.deletedAt ||
+          (authResult.payload.tv ?? 0) !== existingCustomer.tokenVersion
+        ) {
           return {
             session: null,
-            error: "Unauthorized: Account no longer exists in database",
+            error: "Unauthorized: Account no longer exists or session revoked",
             status: 401,
           };
         }
