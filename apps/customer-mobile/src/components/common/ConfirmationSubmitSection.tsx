@@ -10,9 +10,9 @@ import Svg, { Path } from 'react-native-svg';
 
 export interface ConfirmationSubmitSectionProps {
   /** Title shown inside the confirmation card */
-  title: string;
+  title: React.ReactNode;
   /** Subtitle/caption description shown inside the confirmation card */
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   /** Label on the primary action button */
   buttonLabel: string;
   /** Custom error message when submitted while unchecked */
