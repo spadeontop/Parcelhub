@@ -10,6 +10,12 @@ import {
   type LayoutChangeEvent,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
 import {
@@ -25,9 +31,11 @@ export interface KeyboardAwareModalContainerProps {
   maxWidth?: number;
 }
 
+const MODAL_EASING = Easing.out(Easing.cubic);
+
 /**
  * Centered modal wrapper that stays centered and locked at rest, and when the keyboard opens:
- * accounts only for actual remaining keyboard overlap (preventing double-padding on Android),
+ * smoothly animates above actual remaining keyboard overlap (preventing double-padding on Android),
  * respects the status bar, keeps the header pinned, and scrolls form fields inside the card.
  */
 export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = ({
@@ -39,7 +47,7 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
 }) => {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const { isKeyboardVisible, computeOverlap } = useKeyboardMetrics();
+  const { isKeyboardVisible, animationDuration, computeOverlap } = useKeyboardMetrics();
 
   const backdropRef = useRef<KeyboardTargetView | null>(null);
   const [backdropHeight, setBackdropHeight] = useState(windowHeight);
@@ -79,11 +87,43 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
 
   const topMargin = statusBarInset + 16;
   const overlap = computeOverlap(backdropBottomY, insets.bottom);
-  const bottomPadding = isKeyboardVisible
+  const targetBottomPadding = isKeyboardVisible
     ? overlap + 12
     : Math.max(insets.bottom + 16, 16);
 
-  const availableHeight = Math.max(220, backdropHeight - topMargin - bottomPadding);
+  const targetAvailableHeight = Math.max(
+    220,
+    backdropHeight - topMargin - targetBottomPadding,
+  );
+
+  const animatedBottomPadding = useSharedValue(targetBottomPadding);
+  const animatedMaxHeight = useSharedValue(targetAvailableHeight);
+
+  useEffect(() => {
+    const duration = Math.min(Math.max(animationDuration || 220, 160), 300);
+    animatedBottomPadding.value = withTiming(targetBottomPadding, {
+      duration,
+      easing: MODAL_EASING,
+    });
+    animatedMaxHeight.value = withTiming(targetAvailableHeight, {
+      duration,
+      easing: MODAL_EASING,
+    });
+  }, [
+    targetBottomPadding,
+    targetAvailableHeight,
+    animationDuration,
+    animatedBottomPadding,
+    animatedMaxHeight,
+  ]);
+
+  const animatedBackdropStyle = useAnimatedStyle(() => ({
+    paddingBottom: animatedBottomPadding.value,
+  }));
+
+  const animatedCardStyle = useAnimatedStyle(() => ({
+    maxHeight: animatedMaxHeight.value,
+  }));
 
   return (
     <Modal
@@ -93,15 +133,13 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
       statusBarTranslucent
       onRequestClose={onRequestClose}
     >
-      <View
+      <Animated.View
         ref={backdropRef}
         onLayout={handleBackdropLayout}
         style={[
           styles.backdrop,
-          {
-            paddingTop: topMargin,
-            paddingBottom: bottomPadding,
-          },
+          { paddingTop: topMargin },
+          animatedBackdropStyle,
         ]}
       >
         {/* Backdrop tap dismisses keyboard without blocking internal ScrollView gestures */}
@@ -111,13 +149,11 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
           accessible={false}
         />
 
-        <View
+        <Animated.View
           style={[
             styles.card,
-            {
-              maxWidth,
-              maxHeight: availableHeight,
-            },
+            { maxWidth },
+            animatedCardStyle,
           ]}
         >
           {/* Pinned Modal Header */}
@@ -133,8 +169,8 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
           >
             {children}
           </KeyboardAwareScrollView>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 };
