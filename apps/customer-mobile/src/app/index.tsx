@@ -27,6 +27,8 @@ const ORDER_STEP_INDEX: Partial<Record<string, number>> = {
 };
 
 const TAB_SCREENS = new Set(['home', 'transactions', 'notifications', 'profile']);
+const AUTH_ROOT_SCREENS = new Set(['login', 'mpin_login']);
+const AUTH_SUB_SCREENS = new Set(['register', 'forgot_password', 'mpin_recovery', 'mpin_create']);
 const SHEET_SCREENS = new Set([
   'create_order',
   'confirm_order',
@@ -55,11 +57,23 @@ export default function IndexPage() {
   if (prevStep !== undefined && nextStep !== undefined && prevStep !== nextStep) {
     mode = 'slide';
     direction = nextStep > prevStep ? 'forward' : 'backward';
+  } else if (AUTH_ROOT_SCREENS.has(prevScreen) && AUTH_SUB_SCREENS.has(activeScreen)) {
+    mode = 'slide';
+    direction = 'forward';
+  } else if (AUTH_SUB_SCREENS.has(prevScreen) && AUTH_ROOT_SCREENS.has(activeScreen)) {
+    mode = 'slide';
+    direction = 'backward';
   } else if (SHEET_SCREENS.has(activeScreen)) {
     mode = 'slideUp';
   }
 
   const isSheetActive = SHEET_SCREENS.has(activeScreen);
+  const backdropScreen = isSheetActive
+    ? lastTabScreenRef.current
+    : mode === 'slide' && prevScreen !== activeScreen
+      ? prevScreen
+      : null;
+
   prevScreenRef.current = activeScreen;
 
   const renderScreenByName = (screen: string) => {
@@ -102,10 +116,10 @@ export default function IndexPage() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      {isSheetActive && (
+    <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>
+      {backdropScreen && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          {renderScreenByName(lastTabScreenRef.current)}
+          {renderScreenByName(backdropScreen)}
         </View>
       )}
       <ScreenTransition

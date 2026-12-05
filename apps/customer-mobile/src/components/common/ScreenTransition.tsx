@@ -1,13 +1,14 @@
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
-  Keyframe,
   SlideInDown,
+  SlideInLeft,
+  SlideInRight,
   SlideOutDown,
 } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING, type SlideDirection } from './motion';
 
-export type ScreenTransitionMode = 'none' | 'fade' | 'slide' | 'slideUp';
+export type ScreenTransitionMode = 'none' | 'slide' | 'slideUp';
 
 export interface ScreenTransitionProps {
   transitionKey: string;
@@ -18,39 +19,13 @@ export interface ScreenTransitionProps {
   children: React.ReactNode;
 }
 
-const fadeIn = new Keyframe({
-  0: {
-    opacity: 0.2,
-  },
-  100: {
-    opacity: 1,
-    easing: MOTION_EASING.standard,
-  },
-}).duration(MOTION_DURATION.screenFade);
+const slideForwardIn = SlideInRight.duration(MOTION_DURATION.sheetOpen).easing(
+  MOTION_EASING.gcash
+);
 
-const slideForwardIn = new Keyframe({
-  0: {
-    opacity: 0.35,
-    transform: [{ translateX: 48 }],
-  },
-  100: {
-    opacity: 1,
-    transform: [{ translateX: 0 }],
-    easing: MOTION_EASING.standard,
-  },
-}).duration(MOTION_DURATION.stepSlide);
-
-const slideBackwardIn = new Keyframe({
-  0: {
-    opacity: 0.35,
-    transform: [{ translateX: -48 }],
-  },
-  100: {
-    opacity: 1,
-    transform: [{ translateX: 0 }],
-    easing: MOTION_EASING.standard,
-  },
-}).duration(MOTION_DURATION.stepSlide);
+const slideBackwardIn = SlideInLeft.duration(MOTION_DURATION.sheetOpen).easing(
+  MOTION_EASING.gcash
+);
 
 const slideUpIn = SlideInDown.duration(MOTION_DURATION.sheetOpen).easing(
   MOTION_EASING.gcash
@@ -62,7 +37,7 @@ const slideDownOut = SlideOutDown.duration(MOTION_DURATION.sheetClose).easing(
 
 export function ScreenTransition({
   transitionKey,
-  mode = 'fade',
+  mode = 'none',
   direction = 'forward',
   exitSlideDown = false,
   style,
@@ -73,11 +48,9 @@ export function ScreenTransition({
       ? undefined
       : mode === 'slideUp'
         ? slideUpIn
-        : mode === 'slide'
-          ? direction === 'forward'
-            ? slideForwardIn
-            : slideBackwardIn
-          : fadeIn;
+        : direction === 'forward'
+          ? slideForwardIn
+          : slideBackwardIn;
 
   return (
     <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}>
