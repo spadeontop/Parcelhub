@@ -378,17 +378,33 @@ export const RegisterScreen: React.FC = () => {
                 paddingBottom: isCompact ? 20 : 36,
               }}
             >
-              {/* Form content */}
+              {/* Breadcrumb / Step Header (fades in place, does not swipe) */}
+              <FormCardHeader
+                step={currentStep}
+                totalSteps={4}
+                title={
+                  currentStep === 1
+                    ? 'Personal Details'
+                    : currentStep === 2
+                      ? 'Account & Security'
+                      : 'Verify your email'
+                }
+                subtitle={
+                  currentStep === 1 ? (
+                    'Enter your name for deliveries'
+                  ) : currentStep === 2 ? (
+                    'Set up your login credentials and contact info'
+                  ) : (
+                    <>Enter the 6-digit code for <Text className="font-bold text-[#1e293b]">{email.trim()}</Text>.</>
+                  )
+                }
+              />
+
+              {/* Form content + Action buttons slide together */}
               <StepTransition stepKey={currentStep} direction={stepDirection}>
                 {currentStep === 1 ? (
                   /* STEP 1: Personal Details */
                   <View key="personal-details">
-                    <FormCardHeader
-                      step={1}
-                      totalSteps={4}
-                      title="Personal Details"
-                      subtitle="Enter your name for deliveries"
-                    />
 
                     <FloatingInput
                       label="First name"
@@ -450,12 +466,6 @@ export const RegisterScreen: React.FC = () => {
                 ) : currentStep === 2 ? (
                   /* STEP 2: Account & Security */
                   <View key="account-security">
-                    <FormCardHeader
-                      step={2}
-                      totalSteps={4}
-                      title="Account & Security"
-                      subtitle="Set up your login credentials and contact info"
-                    />
 
                     <FloatingInput
                       label="Email"
@@ -530,12 +540,6 @@ export const RegisterScreen: React.FC = () => {
                   </View>
                 ) : (
                   <View key="email-verification">
-                    <FormCardHeader
-                      step={3}
-                      totalSteps={4}
-                      title="Verify your email"
-                      subtitle={<>Enter the 6-digit code for <Text className="font-bold text-[#1e293b]">{email.trim()}</Text>.</>}
-                    />
                     <View className="mt-4 mb-4">
                       <VerificationCodeInput
                         autoFocus
@@ -551,9 +555,8 @@ export const RegisterScreen: React.FC = () => {
                     </View>
                   </View>
                 )}
-              </StepTransition>
 
-              {/* Action buttons */}
+                {/* Action buttons */}
               <View className="gap-3.5 mt-1">
                 {currentStep === 1 ? (
                   <>
@@ -608,6 +611,7 @@ export const RegisterScreen: React.FC = () => {
                   </>
                 )}
               </View>
+              </StepTransition>
             </View>
           </View>
         </TouchableWithoutFeedback>
