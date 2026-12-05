@@ -22,26 +22,32 @@ import {
 import { HOME_CARD_SHADOW, HOME_FAB_SHADOW } from '../home/homeStyles';
 import { formatOrderDate } from '../../utils/date';
 import {
-  getStatusLabel,
   getStatusPillStyles,
+  getStatusShortLabel,
 } from '../../utils/statusHelpers';
+import {
+  ACTION_LABELS,
+  HUB_INFO,
+  ORDER_FALLBACKS,
+  SECTION_TITLES,
+} from '../../constants/terminology';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
-    title: 'Register your parcel',
-    desc: 'Upload your receipt or order details before delivery.',
+    title: 'Create a new order',
+    desc: 'Upload your delivery receipt screenshot before the courier arrives.',
   },
   {
     step: '02',
-    title: 'We receive it at the hub',
-    desc: 'Get notified as soon as your package arrives safely.',
+    title: 'We receive your parcel',
+    desc: 'Pay at the hub if COD, then get alerted once your parcel arrives safely.',
   },
   {
     step: '03',
-    title: 'Claim with your QR pass',
-    desc: 'Present your pickup pass at the counter for quick release.',
+    title: 'Claim with your Pickup Pass',
+    desc: 'Start your claim at the hub counter and show your QR Pickup Pass.',
   },
 ] as const;
 
@@ -179,7 +185,7 @@ export const HomeScreen: React.FC = () => {
     if (isBlacklisted) {
       showToast(
         customer?.blacklistReason ||
-          'Your account is suspended from creating new orders.'
+          'Your account is currently suspended from creating new orders.'
       );
       return;
     }
@@ -194,7 +200,7 @@ export const HomeScreen: React.FC = () => {
   }> = [
     {
       filter: 'READY_TO_CLAIM',
-      label: 'Claimable',
+      label: getStatusShortLabel('READY_TO_CLAIM'),
       count: readyCount,
       renderIcon: () => (
         <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
@@ -210,7 +216,7 @@ export const HomeScreen: React.FC = () => {
     },
     {
       filter: 'AWAITING_PARCEL',
-      label: 'Awaiting',
+      label: getStatusShortLabel('AWAITING_PARCEL'),
       count: awaitingCount,
       renderIcon: () => (
         <MovingTruckIcon size={21} color="#2563eb" strokeWidth={1.9} />
@@ -218,7 +224,7 @@ export const HomeScreen: React.FC = () => {
     },
     {
       filter: 'PAYMENT_REQUIRED',
-      label: 'Unpaid',
+      label: getStatusShortLabel('PAYMENT_REQUIRED'),
       count: unpaidCount,
       renderIcon: () => (
         <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
@@ -246,8 +252,8 @@ export const HomeScreen: React.FC = () => {
     <View className="flex-1 bg-[#2563eb]">
       {/* Brand Header */}
       <AppHeader
-        title="ParcelHub"
-        subtitle="Lily's Catering Hub"
+        title={HUB_INFO.brandName}
+        subtitle={HUB_INFO.name}
         subtitleUppercase={false}
         showLogo
         statusDotColor="#10b981"
@@ -336,7 +342,7 @@ export const HomeScreen: React.FC = () => {
                   <View>
                     <View className="flex-row items-center justify-between mb-2.5 px-1">
                       <Text className="text-[12px] font-bold text-[#64748b] uppercase tracking-[0.6px]">
-                        Recent Activity
+                        {SECTION_TITLES.recentActivity}
                       </Text>
                       <TouchableOpacity
                         activeOpacity={0.7}
@@ -383,7 +389,7 @@ export const HomeScreen: React.FC = () => {
                                 numberOfLines={1}
                                 ellipsizeMode="tail"
                               >
-                                {order.productName}
+                                {order.productName || ORDER_FALLBACKS.untitledOrder}
                               </Text>
                               <Text
                                 className="text-[11.5px] font-medium text-[#64748b] mt-0.5"
@@ -403,7 +409,12 @@ export const HomeScreen: React.FC = () => {
                                   className="text-[11px] font-semibold leading-[14px]"
                                   style={{ color: pillStyles.textColor }}
                                 >
-                                  {getStatusLabel(order.status)}
+                                  {getStatusShortLabel(order.status, {
+                                    isClaimActive: order.isClaimActive,
+                                    isRefundEligible: order.isRefundEligible,
+                                    isRefunded: order.isRefunded,
+                                    isPrepaid: order.price === 0,
+                                  })}
                                 </Text>
                               </View>
                               <Svg width={5} height={9} viewBox="0 0 6 10" fill="none">
@@ -424,7 +435,7 @@ export const HomeScreen: React.FC = () => {
                 ) : (
                   <View>
                     <Text className="text-[12px] font-bold text-[#64748b] uppercase tracking-[0.6px] mb-2.5 px-1">
-                      How Pickup Works
+                      {SECTION_TITLES.howPickupWorks}
                     </Text>
                     <View
                       className="bg-white rounded-[20px] border border-[#edf2f7] p-4"
@@ -463,7 +474,7 @@ export const HomeScreen: React.FC = () => {
             <TouchableOpacity
               activeOpacity={0.85}
               onPress={handleCreateOrder}
-              accessibilityLabel="New Order"
+              accessibilityLabel={ACTION_LABELS.newOrder}
               className="absolute w-14 h-14 rounded-full bg-[#2563eb] items-center justify-center"
               style={[
                 HOME_FAB_SHADOW,

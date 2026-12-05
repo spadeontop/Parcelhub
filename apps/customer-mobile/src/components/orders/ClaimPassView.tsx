@@ -1,6 +1,12 @@
 import React from 'react';
 import { Animated } from 'react-native';
 import { TimedQrPassView } from './TimedQrPassView';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  PASS_COPY,
+  SECTION_TITLES,
+} from '../../constants/terminology';
 
 interface ClaimPassViewProps {
   readonly ticketCode: string;
@@ -45,24 +51,24 @@ export const ClaimPassView: React.FC<ClaimPassViewProps> = ({
   onReturnHome,
 }) => (
   <TimedQrPassView
-    ticketLabel="PICKUP TICKET"
+    ticketLabel={PASS_COPY.ticketCodeHeader}
     displayTicket={ticketCode || (hasOrderDetail ? orderId : '...')}
     qrIdentifier={qrIdentifier}
     timeFormatted={timeFormatted}
     isCompleted={isClaimed}
     isExpired={isReleaseExpired}
     isExpiringSoon={isExpiringSoon}
-    completedLabel="Claimed"
-    expiredLabel="Claim Expired"
-    completedMessage="Your order has been claimed. You can safely close this page."
-    expiredMessage="Pickup pass expired. Re-activate below when you are at the counter."
-    activeMessage="Show this QR pass at the hub counter when requested by staff."
-    detailsTitle="ORDER DETAILS"
+    completedLabel={PASS_COPY.claimCompletedLabel}
+    expiredLabel={PASS_COPY.claimExpiredLabel}
+    completedMessage={PASS_COPY.claimCompletedMessage}
+    expiredMessage={PASS_COPY.claimExpiredMessage}
+    activeMessage={PASS_COPY.showAtCounter}
+    detailsTitle={SECTION_TITLES.orderDetails}
     productName={productName}
-    amountLabel="Cash Change"
+    amountLabel={FIELD_LABELS.cashChange}
     amountValue={change}
     muteZeroAmount
-    reactivateLabel="Re-activate Release Window"
+    reactivateLabel={ACTION_LABELS.refreshPickupPass}
     isReactivating={isRefreshingRelease}
     isPullRefreshing={isPullRefreshing}
     passFadeAnim={passFadeAnim}

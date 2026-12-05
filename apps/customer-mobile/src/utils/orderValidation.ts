@@ -20,7 +20,7 @@ export function validateRequiredText(
 ): ValidationResult<string> {
   const trimmed = value.trim();
   if (!trimmed) {
-    return { ok: false, error: `${fieldLabel} is required` };
+    return { ok: false, error: `${fieldLabel} is required.` };
   }
   return { ok: true, value: trimmed };
 }
@@ -35,13 +35,13 @@ export function validateAlphaName(
 ): ValidationResult<string> {
   const normalized = value.trim().replace(/\s+/g, ' ');
   if (!normalized) {
-    return { ok: false, error: `${fieldLabel} is required` };
+    return { ok: false, error: `${fieldLabel} is required.` };
   }
 
   if (!ALPHA_SPACE_REGEX.test(normalized)) {
     return {
       ok: false,
-      error: `${fieldLabel} must contain letters only (no numbers or special characters)`,
+      error: `${fieldLabel} must contain letters only (no numbers or special characters).`,
     };
   }
 
@@ -61,25 +61,25 @@ export function validateOrderPrice(
   } else {
     const trimmed = value.trim();
     if (!trimmed) {
-      return { ok: false, error: 'Total amount is required' };
+      return { ok: false, error: 'Order total is required.' };
     }
 
     const cleaned = trimmed.replace(/^₱\s*/, '').replace(/,/g, '');
     if (!NUMERIC_PRICE_REGEX.test(cleaned)) {
-      return { ok: false, error: 'Price must be a valid number' };
+      return { ok: false, error: 'Order total must be a valid number.' };
     }
 
     numericValue = Number(cleaned);
   }
 
   if (!Number.isFinite(numericValue)) {
-    return { ok: false, error: 'Price must be a valid number' };
+    return { ok: false, error: 'Order total must be a valid number.' };
   }
 
   if (numericValue < MIN_ORDER_PRICE) {
     return {
       ok: false,
-      error: `Price must be at least ${MIN_ORDER_PRICE}`,
+      error: `Order total must be at least ${MIN_ORDER_PRICE}.`,
     };
   }
 

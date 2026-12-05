@@ -24,13 +24,13 @@ export function validateAlphaName(
 ): ValidationResult<string> {
   const normalized = value.trim().replace(/\s+/g, ' ');
   if (!normalized) {
-    return { ok: false, error: `${fieldLabel} is required` };
+    return { ok: false, error: `${fieldLabel} is required.` };
   }
 
   if (!ALPHA_SPACE_REGEX.test(normalized)) {
     return {
       ok: false,
-      error: `${fieldLabel} must contain letters only (no numbers or special characters)`,
+      error: `${fieldLabel} must contain letters only (no numbers or special characters).`,
     };
   }
 
@@ -44,7 +44,7 @@ export function validateMiddleInitial(value: string): ValidationResult<string | 
   }
 
   if (!MIDDLE_INITIAL_REGEX.test(trimmed)) {
-    return { ok: false, error: 'Middle initial must be a single letter (A-Z)' };
+    return { ok: false, error: 'Middle initial must be a single letter (A–Z).' };
   }
 
   return { ok: true, value: trimmed.toUpperCase() };
@@ -53,13 +53,13 @@ export function validateMiddleInitial(value: string): ValidationResult<string | 
 export function validatePhoneNumber(value: string): ValidationResult<string> {
   const trimmed = value.trim();
   if (!trimmed) {
-    return { ok: false, error: 'Phone number is required' };
+    return { ok: false, error: 'Phone number is required.' };
   }
 
   if (!PH_PHONE_REGEX.test(trimmed)) {
     return {
       ok: false,
-      error: 'Phone number must be in 09XXXXXXXXX format (11 digits)',
+      error: 'Phone number must be in 09XXXXXXXXX format (11 digits).',
     };
   }
 
@@ -85,33 +85,33 @@ export function getPasswordRequirements(password: string) {
 
 export function validatePassword(value: string): ValidationResult<string> {
   if (value.length < 8) {
-    return { ok: false, error: 'Password must be at least 8 characters' };
+    return { ok: false, error: 'Password must be at least 8 characters.' };
   }
 
   if (getUtf8ByteLength(value) > 72) {
-    return { ok: false, error: 'Password must not exceed 72 bytes' };
+    return { ok: false, error: 'Password must not exceed 72 bytes.' };
   }
 
   if (!/[A-Z]/.test(value)) {
     return {
       ok: false,
-      error: 'Password must contain at least one uppercase letter',
+      error: 'Password must contain at least one uppercase letter.',
     };
   }
 
   if (!/[a-z]/.test(value)) {
     return {
       ok: false,
-      error: 'Password must contain at least one lowercase letter',
+      error: 'Password must contain at least one lowercase letter.',
     };
   }
 
   if (!/\d/.test(value)) {
-    return { ok: false, error: 'Password must contain at least one number' };
+    return { ok: false, error: 'Password must contain at least one number.' };
   }
 
   if (!PASSWORD_SYMBOL_REGEX.test(value)) {
-    return { ok: false, error: 'Password must contain at least one symbol' };
+    return { ok: false, error: 'Password must contain at least one symbol.' };
   }
 
   return { ok: true, value };

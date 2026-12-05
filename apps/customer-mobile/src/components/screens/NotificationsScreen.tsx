@@ -11,6 +11,7 @@ import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { BottomNav } from '../layout/BottomNav';
 import { AppHeader } from '../layout/AppHeader';
+import { SCREEN_TITLES } from '../../constants/terminology';
 
 export const NotificationsScreen: React.FC = () => {
   const { navigateTo } = useNavigationUi();
@@ -23,8 +24,8 @@ export const NotificationsScreen: React.FC = () => {
 
       {/* Top Header */}
       <AppHeader
-        title="Notifications"
-        subtitle="ACTIVITY UPDATES"
+        title={SCREEN_TITLES.alerts}
+        subtitle={SCREEN_TITLES.alertsSubtitle}
       />
 
       {/* Main Sheet with Curved Transition */}
@@ -110,10 +111,10 @@ export const NotificationsScreen: React.FC = () => {
                 </View>
 
                 <Text className="text-[17px] font-bold text-[#1e293b] text-center">
-                  No notifications yet
+                  No alerts yet
                 </Text>
                 <Text className="text-[12px] font-normal text-[#64748b] text-center mt-2 max-w-[260px] leading-[18px]">
-                  When your parcel status updates or requires pickup action, you'll see the notifications here.
+                  When your order status updates or your parcel is ready to claim, you'll see alerts here.
                 </Text>
 
                 <TouchableOpacity
@@ -122,7 +123,7 @@ export const NotificationsScreen: React.FC = () => {
                   className="mt-6 px-6 py-2.5 rounded-xl border border-[#cbd5e1] bg-white active:bg-slate-50 items-center justify-center"
                 >
                   <Text className="text-[12px] font-bold text-[#334155]">
-                    View Active Orders
+                    View Orders
                   </Text>
                 </TouchableOpacity>
               </View>

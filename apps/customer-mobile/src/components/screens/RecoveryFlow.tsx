@@ -15,6 +15,7 @@ import { SuccessBadge } from '../common/SuccessBadge';
 import { isValidEmail } from '../../utils/authValidation';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
+import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
 
 type Step = 'email' | 'code' | 'reset' | 'success';
 
@@ -191,8 +192,6 @@ export function RecoveryFlow({
     });
   }
 
-  const resendTime = `${Math.floor(resendSeconds / 60)}:${String(resendSeconds % 60).padStart(2, '0')}`;
-
   if (step === 'success') {
     return (
       <AuthSheetLayout>
@@ -223,8 +222,8 @@ export function RecoveryFlow({
             />
             <View style={styles.emailField}>
               <FloatingInput
-                label="Email"
-                accessibilityLabel="Email"
+                label={FIELD_LABELS.emailAddress}
+                accessibilityLabel={FIELD_LABELS.emailAddress}
                 autoCapitalize="none"
                 autoCorrect={false}
                 error={error?.field === 'email' ? error.message : undefined}
@@ -266,19 +265,19 @@ export function RecoveryFlow({
               {error?.field === 'code' && <FieldError message={error.message} />}
             </View>
             <View style={styles.codeAction}>
-              <AuthButton label="Verify Code" onPress={verifyCode} isLoading={isSubmitting} />
+              <AuthButton label={ACTION_LABELS.verifyCode} onPress={verifyCode} isLoading={isSubmitting} />
             </View>
             <Text style={styles.footer}>
               Didn&apos;t receive a code?{' '}
               {resendSeconds > 0 ? (
-                <Text style={styles.resendDisabled}>Resend in {resendTime}</Text>
+                <Text style={styles.resendDisabled}>Resend in {resendSeconds}s</Text>
               ) : (
                 <Text
                   accessibilityRole="button"
                   onPress={resendCode}
                   style={isSubmitting ? styles.resendDisabled : styles.link}
                 >
-                  Resend
+                  {ACTION_LABELS.resendCode}
                 </Text>
               )}
             </Text>

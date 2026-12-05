@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
+import { NAV_LABELS } from '../../constants/terminology';
 
 interface BottomNavProps {
   activeTab?: 'home' | 'transactions' | 'notifications' | 'profile';
@@ -45,7 +46,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             activeOpacity={0.7}
             onPress={() => navigateTo('home')}
             className="items-center justify-center py-1 px-3"
-            accessibilityLabel="Home"
+            accessibilityLabel={NAV_LABELS.home}
           >
             {/* Filled Home Icon when active, Outline when inactive */}
             {activeTab === 'home' ? (
@@ -80,7 +81,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Home
+              {NAV_LABELS.home}
             </Text>
           </TouchableOpacity>
         </View>
@@ -91,7 +92,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             activeOpacity={0.7}
             onPress={() => navigateTo('transactions')}
             className="items-center justify-center py-1 px-3"
-            accessibilityLabel="Orders"
+            accessibilityLabel={NAV_LABELS.orders}
           >
             <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
               <Path
@@ -109,7 +110,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Orders
+              {NAV_LABELS.orders}
             </Text>
           </TouchableOpacity>
         </View>
@@ -120,7 +121,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             activeOpacity={0.7}
             onPress={() => navigateTo('notifications')}
             className="items-center justify-center py-1 px-3 relative"
-            accessibilityLabel="Alerts"
+            accessibilityLabel={NAV_LABELS.alerts}
           >
             <View className="relative">
               <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
@@ -145,7 +146,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Alerts
+              {NAV_LABELS.alerts}
             </Text>
           </TouchableOpacity>
         </View>
@@ -156,7 +157,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             activeOpacity={0.7}
             onPress={() => navigateTo('profile')}
             className="items-center justify-center py-1 px-3"
-            accessibilityLabel="Profile"
+            accessibilityLabel={NAV_LABELS.profile}
           >
             <View
               className="w-[22px] h-[22px] rounded-full items-center justify-center"
@@ -188,7 +189,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
                   : 'font-medium text-[#94a3b8]'
               }`}
             >
-              Profile
+              {NAV_LABELS.profile}
             </Text>
           </TouchableOpacity>
         </View>

@@ -27,6 +27,11 @@ import {
 } from '../../utils/authValidation';
 import { authApi } from '../../services/authApi';
 import { v1Storage } from '../../utils/storage';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  HUB_INFO,
+} from '../../constants/terminology';
 
 const DEFAULT_RESEND_DELAY_SECONDS = 60;
 
@@ -156,8 +161,8 @@ export const RegisterScreen: React.FC = () => {
   };
 
   const validateStep1Fields = () => {
-    const firstNameResult = validateAlphaName(firstName, 'First name');
-    const lastNameResult = validateAlphaName(lastName, 'Last name');
+    const firstNameResult = validateAlphaName(firstName, FIELD_LABELS.firstName);
+    const lastNameResult = validateAlphaName(lastName, FIELD_LABELS.lastName);
     const middleInitialResult = validateMiddleInitial(middleInitial);
 
     setFirstNameError(firstNameResult.ok ? '' : firstNameResult.error);
@@ -211,7 +216,7 @@ export const RegisterScreen: React.FC = () => {
       passwordResult.ok && confirmPassword.length > 0 && confirmPassword === password
     );
 
-    const nextEmailError = emailValid ? '' : 'Please enter a valid email.';
+    const nextEmailError = emailValid ? '' : 'Please enter a valid email address.';
     const nextPhoneError = phoneResult.ok ? '' : phoneResult.error;
     const nextPasswordError = passwordResult.ok ? '' : passwordResult.error;
     const nextConfirmPasswordError = confirmMatches ? '' : 'Passwords do not match.';
@@ -254,7 +259,7 @@ export const RegisterScreen: React.FC = () => {
       }
     } catch (err: any) {
       const statusCode = err?.statusCode;
-      const message = err?.message || 'Registration failed';
+      const message = err?.message || 'Registration failed. Please try again.';
       const isPendingVerification = err?.error === 'EmailPendingVerification';
       const isConflict =
         statusCode === 409 ||
@@ -354,7 +359,7 @@ export const RegisterScreen: React.FC = () => {
           <View className="flex-1 bg-[#2563eb]">
             {/* Header */}
             <AuthBrandHeader
-              title="ParcelHub"
+              title={HUB_INFO.brandName}
               subtitle={
                 currentStep === 1
                   ? 'Create your account'
@@ -386,18 +391,18 @@ export const RegisterScreen: React.FC = () => {
                     />
 
                     <FloatingInput
-                      label="First name"
+                      label={FIELD_LABELS.firstName}
                       value={firstName}
                       onChangeText={(val) => {
                         setFirstName(val);
                         if (firstNameError) {
-                          const res = validateAlphaName(val, 'First name');
+                          const res = validateAlphaName(val, FIELD_LABELS.firstName);
                           setFirstNameError(res.ok ? '' : res.error);
                         }
                       }}
                       onBlur={() => {
                         if (firstName.trim().length > 0) {
-                          const res = validateAlphaName(firstName, 'First name');
+                          const res = validateAlphaName(firstName, FIELD_LABELS.firstName);
                           setFirstNameError(res.ok ? '' : res.error);
                         }
                       }}
@@ -407,18 +412,18 @@ export const RegisterScreen: React.FC = () => {
                     />
 
                     <FloatingInput
-                      label="Last name"
+                      label={FIELD_LABELS.lastName}
                       value={lastName}
                       onChangeText={(val) => {
                         setLastName(val);
                         if (lastNameError) {
-                          const res = validateAlphaName(val, 'Last name');
+                          const res = validateAlphaName(val, FIELD_LABELS.lastName);
                           setLastNameError(res.ok ? '' : res.error);
                         }
                       }}
                       onBlur={() => {
                         if (lastName.trim().length > 0) {
-                          const res = validateAlphaName(lastName, 'Last name');
+                          const res = validateAlphaName(lastName, FIELD_LABELS.lastName);
                           setLastNameError(res.ok ? '' : res.error);
                         }
                       }}
@@ -428,7 +433,7 @@ export const RegisterScreen: React.FC = () => {
                     />
 
                     <FloatingInput
-                      label="Middle initial (optional)"
+                      label={FIELD_LABELS.middleInitialOptional}
                       value={middleInitial}
                       onChangeText={(val) => {
                         setMiddleInitial(val);
@@ -449,11 +454,11 @@ export const RegisterScreen: React.FC = () => {
                       step={2}
                       totalSteps={4}
                       title="Account & Security"
-                      subtitle="Set up your login credentials and contact info"
+                      subtitle="Set up your sign-in credentials and contact info"
                     />
 
                     <FloatingInput
-                      label="Email"
+                      label={FIELD_LABELS.emailAddress}
                       keyboardType="email-address"
                       autoCapitalize="none"
                       value={email}
@@ -466,7 +471,7 @@ export const RegisterScreen: React.FC = () => {
                     />
 
                     <FloatingInput
-                      label="Phone number"
+                      label={FIELD_LABELS.phoneNumber}
                       keyboardType="phone-pad"
                       value={phone}
                       onChangeText={(val) => {
@@ -487,7 +492,7 @@ export const RegisterScreen: React.FC = () => {
                     />
 
                     <FloatingInput
-                      label="Password"
+                      label={FIELD_LABELS.password}
                       value={password}
                       onChangeText={(val) => {
                         setPassword(val);
@@ -501,7 +506,7 @@ export const RegisterScreen: React.FC = () => {
                     <PasswordRequirements password={password} />
 
                     <FloatingInput
-                      label="Confirm password"
+                      label={FIELD_LABELS.confirmPassword}
                       value={confirmPassword}
                       onChangeText={(val) => {
                         setConfirmPassword(val);
@@ -559,7 +564,7 @@ export const RegisterScreen: React.FC = () => {
                       showArrow
                     />
                     <AuthButton
-                      label="Back to login"
+                      label={ACTION_LABELS.backToSignIn}
                       variant="secondary"
                       onPress={handleBackToLogin}
                     />
@@ -582,7 +587,7 @@ export const RegisterScreen: React.FC = () => {
                 ) : (
                   <>
                     <AuthButton
-                      label="Verify Code"
+                      label={ACTION_LABELS.verifyCode}
                       onPress={handleVerifyCode}
                       isLoading={isLoading}
                     />
@@ -597,7 +602,7 @@ export const RegisterScreen: React.FC = () => {
                           ? 'Sending...'
                           : resendSeconds > 0
                             ? `Resend in ${resendSeconds}s`
-                            : 'Resend code'}
+                            : ACTION_LABELS.resendCode}
                       </Text>
                     </Text>
                   </>

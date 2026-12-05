@@ -60,7 +60,7 @@ export type CustomerApiRoutes =
   // Screen: CreateOrderScreen (Upload Receipt Image / Link -> Initializes Order & Generates Ticket)
   | readonly ["POST", "/api/v1/customer/orders/initialize"]
 
-  // Screen: ConfirmOrderScreen (Finalize Complete Order Details via PUT)
+  // Screen: CreateOrderScreen (Finalize Order Details via PUT)
   | readonly ["PUT", `/api/v1/customer/orders/${string}`]
 
   // Screen: OrderDetailsScreen (Live Polling & Timeline Tracking)

@@ -3,6 +3,11 @@ import { Text, TouchableOpacity } from 'react-native';
 import { OrderStatus, OrderStatusHistoryTuple } from '../../types/api';
 import { ChevronRightIcon, QrCodeIcon } from '../common/Icons';
 import {
+  ACTION_LABELS,
+  HUB_INFO,
+  SECTION_TITLES,
+} from '../../constants/terminology';
+import {
   getTimelineEntryTime,
   OrderStatusTimeline,
   OrderTimelineStepItem,
@@ -11,6 +16,8 @@ import {
 interface OrderTimelineStepperProps {
   readonly status: OrderStatus;
   readonly statusTimeline: OrderStatusHistoryTuple;
+  readonly isPrepaid?: boolean;
+  readonly change?: number;
   readonly onViewQr: () => void;
   readonly onOpenPod: () => void;
   readonly onCancelOrder?: () => void;
@@ -23,6 +30,8 @@ interface OrderTimelineStepperProps {
 export const OrderTimelineStepper: React.FC<OrderTimelineStepperProps> = ({
   status,
   statusTimeline,
+  isPrepaid = false,
+  change = 0,
   onViewQr,
   onOpenPod,
   onCancelOrder,
@@ -50,8 +59,18 @@ export const OrderTimelineStepper: React.FC<OrderTimelineStepperProps> = ({
   const steps: OrderTimelineStepItem[] = [
     {
       key: 'placed',
-      title: 'Order Placed',
-      description: 'Order by the user from the app',
+      title:
+        status === 'PAYMENT_REQUIRED'
+          ? isPrepaid
+            ? 'Verify at Hub'
+            : 'Pay at Hub'
+          : 'Order Created',
+      description:
+        status === 'PAYMENT_REQUIRED'
+          ? isPrepaid
+            ? `Visit ${HUB_INFO.name} to verify your prepaid order.`
+            : `Visit ${HUB_INFO.name} to complete payment.`
+          : 'You created this order in the app.',
       timestamp: step1Timestamp,
       variant: isStep1Done ? 'done' : isStep1Active ? 'active' : 'pending',
       action:
@@ -62,22 +81,24 @@ export const OrderTimelineStepper: React.FC<OrderTimelineStepperProps> = ({
             className="self-start mt-2 py-0.5"
           >
             <Text className="text-[12.5px] font-semibold text-[#dc2626]">
-              Cancel Order
+              {ACTION_LABELS.cancelOrder}
             </Text>
           </TouchableOpacity>
         ) : undefined,
     },
     {
       key: 'awaiting',
-      title: 'Awaiting',
-      description: 'The hub is actively waiting for the product',
+      title: 'Awaiting Parcel',
+      description: isPrepaid
+        ? 'Order verified. Waiting for courier delivery to the hub.'
+        : 'Payment verified. Waiting for courier delivery to the hub.',
       timestamp: isStep2Done || isStep2Active ? step2Timestamp : null,
       variant: isStep2Done ? 'done' : isStep2Active ? 'active' : 'pending',
     },
     {
       key: 'claimable',
-      title: 'Claimable',
-      description: 'The product is at the hub, ready for claim',
+      title: 'Ready to Claim',
+      description: 'Your parcel has arrived at the hub and is ready to claim.',
       timestamp: isStep3Done || isStep3Active ? step3Timestamp : null,
       variant: isStep3Done ? 'done' : isStep3Active ? 'active' : 'pending',
       action:
@@ -88,7 +109,7 @@ export const OrderTimelineStepper: React.FC<OrderTimelineStepperProps> = ({
             className="flex-row items-center self-start mt-2 py-0.5"
           >
             <Text className="text-[12.5px] font-semibold text-[#215cd4] mr-1">
-              View Proof of Delivery
+              {ACTION_LABELS.viewProofOfDelivery}
             </Text>
             <ChevronRightIcon size={14} color="#215cd4" />
           </TouchableOpacity>
@@ -98,8 +119,10 @@ export const OrderTimelineStepper: React.FC<OrderTimelineStepperProps> = ({
       key: 'claimed',
       title: 'Parcel Claimed',
       description: isStep4Done
-        ? 'Handover verified. Cash change returned.'
-        : 'Confirmation pending customer claim',
+        ? !isPrepaid && (change ?? 0) > 0
+          ? 'Handover verified. Cash change returned.'
+          : 'Handover verified. Parcel released at the hub.'
+        : 'Waiting for you to claim your parcel at the hub.',
       timestamp: isStep4Done ? step4Timestamp : null,
       variant: isStep4Done ? 'done' : 'pending',
       titleTone: isStep4Done ? 'default' : 'muted',
@@ -111,7 +134,7 @@ export const OrderTimelineStepper: React.FC<OrderTimelineStepperProps> = ({
       activeOpacity={0.7}
       onPress={onViewQr}
       className="w-8 h-8 rounded-[10px] bg-[#f8fafc] border border-[#e2e8f0] items-center justify-center"
-      accessibilityLabel="View QR Code"
+      accessibilityLabel="Show QR Pass"
     >
       <QrCodeIcon size={16} color="#475569" />
     </TouchableOpacity>
@@ -119,7 +142,7 @@ export const OrderTimelineStepper: React.FC<OrderTimelineStepperProps> = ({
 
   return (
     <OrderStatusTimeline
-      title="TRACKING PROGRESS"
+      title={SECTION_TITLES.orderTimeline}
       headerRight={qrButton}
       steps={steps}
       style={{ marginBottom: 16 }}

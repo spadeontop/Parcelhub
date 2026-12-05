@@ -23,6 +23,12 @@ import { QrCodeIcon } from '../common/Icons';
 import { AppHeader } from '../layout/AppHeader';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { getStatusLabel } from '../../utils/statusHelpers';
+import {
+  ACTION_LABELS,
+  HUB_INFO,
+  ORDER_FALLBACKS,
+  SCREEN_TITLES,
+} from '../../constants/terminology';
 import { buildCancelReasonPayload } from '../../utils/cancelReasonMapper';
 import { useClaimCountdown } from '../orders/useClaimCountdown';
 import { ClaimPassView } from '../orders/ClaimPassView';
@@ -97,11 +103,18 @@ export const OrderDetailsScreen: React.FC = () => {
     cachedSummary?.ticketCode ||
     '';
   const status = orderDetail?.status || cachedSummary?.status || 'PENDING_INITIALIZATION';
-  const productName = orderDetail?.productName || cachedSummary?.productName || 'Order Item';
+  const productName =
+    orderDetail?.productName ||
+    cachedSummary?.productName ||
+    ORDER_FALLBACKS.untitledOrder;
   const recipientName =
     orderDetail?.recipientName ||
-    (customer?.firstName ? `${customer.firstName} ${customer.lastName || ''}`.trim() : 'Recipient');
-  const price = orderDetail?.price ?? 0;
+    (customer?.firstName
+      ? `${customer.firstName} ${customer.lastName || ''}`.trim()
+      : ORDER_FALLBACKS.recipient);
+  const resolvedPrice = orderDetail?.price ?? cachedSummary?.price;
+  const price = resolvedPrice ?? 0;
+  const isPrepaid = resolvedPrice === 0;
   const amountReceived = orderDetail?.amountReceived ?? cachedSummary?.amountReceived ?? null;
   const change = orderDetail?.change ?? 0;
   const trackingNumber = orderDetail?.trackingId || cachedSummary?.trackingId || '—';
@@ -163,7 +176,12 @@ export const OrderDetailsScreen: React.FC = () => {
   const isExpiringSoon =
     isFocusedPassView && !isClaimed && !isReleaseExpired && remainingSecs <= 60;
 
-  const headerSubtitle = getStatusLabel(status);
+  const headerSubtitle = getStatusLabel(status, {
+    isClaimActive: isServerClaimActive,
+    isRefundEligible: orderDetail?.isRefundEligible,
+    isRefunded: orderDetail?.isRefunded,
+    isPrepaid,
+  });
 
   // Transition animation values when entering focused pass view (Ready for Release)
   const passFadeAnim = useRef(new Animated.Value(isFocusedPassView ? 1 : 0)).current;
@@ -406,7 +424,7 @@ export const OrderDetailsScreen: React.FC = () => {
       await activateRefundWindow(orderId);
     } catch (err: any) {
       setIsRefundSessionActive(false);
-      showToast(err?.message || 'Failed to initiate refund.');
+      showToast(err?.message || 'Failed to start refund. Please try again.');
     } finally {
       setIsInitiatingRefund(false);
     }
@@ -418,13 +436,13 @@ export const OrderDetailsScreen: React.FC = () => {
     try {
       await activateRefundWindow(orderId);
     } catch (err: any) {
-      showToast(err?.message || 'Failed to refresh refund window.');
+      showToast(err?.message || 'Failed to refresh refund pass. Please try again.');
     } finally {
       setIsRefreshingRefund(false);
     }
   }, [isRefreshingRefund, orderId, activateRefundWindow, showToast]);
 
-  // Handle hardware back on Android: dismiss the pass and return to Complete Details or previous screen
+  // Handle hardware back on Android: dismiss the pass and return to Order Details or previous screen
   useEffect(() => {
     const onBackPress = () => {
       if (isAwaitingRefundPassView) {
@@ -489,7 +507,7 @@ export const OrderDetailsScreen: React.FC = () => {
 
   const handleInitiateClaim = useCallback(async () => {
     if (!claimConfirmed) {
-      showToast('Please check the confirmation box before initiating claim.');
+      showToast('Please check the confirmation box before starting your claim.');
       return;
     }
     if (isInitiatingClaim || isClaimLocked || !orderId) return;
@@ -501,7 +519,7 @@ export const OrderDetailsScreen: React.FC = () => {
     } catch (err: any) {
       setIsClaimSessionActive(false);
       setIsClaimLocked(false);
-      showToast(err?.message || 'Failed to initiate claim.');
+      showToast(err?.message || 'Failed to start claim. Please try again.');
     } finally {
       setIsInitiatingClaim(false);
     }
@@ -513,7 +531,7 @@ export const OrderDetailsScreen: React.FC = () => {
     try {
       await activateClaimWindow(orderId);
     } catch (err: any) {
-      showToast(err?.message || 'Failed to refresh release window.');
+      showToast(err?.message || 'Failed to refresh pickup pass. Please try again.');
     } finally {
       setIsRefreshingRelease(false);
     }
@@ -563,7 +581,7 @@ export const OrderDetailsScreen: React.FC = () => {
                 justifyContent: 'center',
                 zIndex: 10,
               }}
-              accessibilityLabel="Go Back"
+              accessibilityLabel="Back"
             >
               <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
                 <Path
@@ -578,10 +596,14 @@ export const OrderDetailsScreen: React.FC = () => {
 
             <View className="absolute inset-0 items-center justify-center">
               <Text className="text-[18px] font-bold text-white text-center">
-                {isAwaitingRefundPassView ? 'Ready For Refund' : 'Ready For Release'}
+                {isAwaitingRefundPassView
+                  ? SCREEN_TITLES.readyForRefund
+                  : SCREEN_TITLES.readyToClaim}
               </Text>
               <Text className="text-[12px] font-normal text-[#DBEAFE] text-center mt-0.5">
-                {isAwaitingRefundPassView ? 'Refund Pass' : 'Pickup Pass'}
+                {isAwaitingRefundPassView
+                  ? SCREEN_TITLES.refundPassSubtitle
+                  : SCREEN_TITLES.pickupPassSubtitle}
               </Text>
             </View>
 
@@ -613,15 +635,15 @@ export const OrderDetailsScreen: React.FC = () => {
         </View>
       ) : status === 'REFUNDED' ? (
         <AppHeader
-          title="Order Refunded"
-          subtitle="Refund Completed"
+          title={SCREEN_TITLES.orderRefunded}
+          subtitle={SCREEN_TITLES.refundCompleted}
           showBackButton
           centerTitle
           onBack={goBack}
         />
       ) : isAwaitingCancelView ? (
         <AppHeader
-          title="Cancel Order"
+          title={SCREEN_TITLES.cancelOrder}
           subtitle={ticketCode || orderId}
           showBackButton
           centerTitle
@@ -629,7 +651,7 @@ export const OrderDetailsScreen: React.FC = () => {
         />
       ) : isUnpaidCancelView ? (
         <AppHeader
-          title="Cancel Order"
+          title={SCREEN_TITLES.cancelOrder}
           subtitle={trackingNumber}
           showBackButton
           centerTitle
@@ -637,23 +659,23 @@ export const OrderDetailsScreen: React.FC = () => {
         />
       ) : isUnpaidCancelledView ? (
         <AppHeader
-          title="Order Cancelled"
-          subtitle="No Refund Required"
+          title={SCREEN_TITLES.orderCancelled}
+          subtitle={SCREEN_TITLES.noRefundRequired}
           showBackButton
           centerTitle
           onBack={() => navigateTo('home')}
         />
       ) : isCancelledRefundPendingView ? (
         <AppHeader
-          title="Order Cancelled"
-          subtitle="Ready For Refund"
+          title={SCREEN_TITLES.orderCancelled}
+          subtitle={SCREEN_TITLES.readyForRefund}
           showBackButton
           centerTitle
           onBack={goBack}
         />
       ) : (
         <AppHeader
-          title="Complete Details"
+          title={SCREEN_TITLES.orderDetails}
           subtitle={headerSubtitle}
           showBackButton
           centerTitle
@@ -672,8 +694,8 @@ export const OrderDetailsScreen: React.FC = () => {
             ticketCode={ticketCode}
             orderId={orderId}
             cancellationReason={orderDetail?.refundReason || orderDetail?.cancelReason || cancelReason}
-            hubName="Lily’s Catering Hub"
-            hubAddress="Yati, Liloan, Cebu, 6002"
+            hubName={HUB_INFO.name}
+            hubAddress={HUB_INFO.address}
             statusTimeline={statusTimeline}
             isPullRefreshing={isPullRefreshing}
             onRefresh={handlePullRefresh}
@@ -688,8 +710,8 @@ export const OrderDetailsScreen: React.FC = () => {
             ticketCode={ticketCode}
             orderId={orderId}
             cancellationReason={orderDetail?.refundReason || orderDetail?.cancelReason || cancelReason}
-            hubName="Lily’s Catering Hub"
-            hubAddress="Yati, Liloan, Cebu, 6002"
+            hubName={HUB_INFO.name}
+            hubAddress={HUB_INFO.address}
             hubOpen={hubOpen}
             statusTimeline={statusTimeline}
             cancelledAt={orderDetail?.cancelledAt}
@@ -727,7 +749,7 @@ export const OrderDetailsScreen: React.FC = () => {
         ) : isAwaitingCancelView ? (
           <CancelOrderView
             productName={productName}
-            hubName="Lily’s Catering Hub"
+            hubName={HUB_INFO.name}
             refundableAmount={orderDetail?.refundAmount ?? amountReceived ?? price}
             selectedReason={cancelReason}
             onSelectReason={setCancelReason}
@@ -840,6 +862,8 @@ export const OrderDetailsScreen: React.FC = () => {
             <OrderTimelineStepper
               status={status}
               statusTimeline={statusTimeline}
+              isPrepaid={isPrepaid}
+              change={change}
               onViewQr={() => navigateTo('qr_screen')}
               onOpenPod={openPodModal}
               onCancelOrder={status === 'PAYMENT_REQUIRED' ? handleOpenUnpaidCancel : undefined}
@@ -861,7 +885,9 @@ export const OrderDetailsScreen: React.FC = () => {
                   }}
                 >
                   <Text className="text-white font-bold text-[14px] tracking-[0.35px]">
-                    Generate QR Pass
+                    {isPrepaid
+                      ? ACTION_LABELS.showVerificationQr
+                      : ACTION_LABELS.showPaymentQr}
                   </Text>
                   <QrCodeIcon size={18} color="#ffffff" />
                 </TouchableOpacity>
@@ -873,16 +899,16 @@ export const OrderDetailsScreen: React.FC = () => {
                     {orderDetail?.claimInitiatedAt && remainingSecs === 0 && (
                       <View className="bg-amber-50 py-2 px-3 rounded-xl border border-amber-200">
                         <Text className="text-[11px] text-amber-700 font-semibold text-center">
-                          Previous claim window elapsed. Press Initiate Claim to unlock counter.
+                          Previous pickup pass expired. Tap Start Claim when you are at the hub counter.
                         </Text>
                       </View>
                     )}
 
                     <ConfirmationSubmitSection
-                      title="I confirm that I want to claim the order"
-                      subtitle="Only initiate claim when you’re physically claiming at the hub"
-                      buttonLabel="Initiate Claim"
-                      errorMessage="Please check the confirmation box before initiating claim."
+                      title="I confirm that I want to claim this parcel"
+                      subtitle="Only start claim when you're physically at the hub counter."
+                      buttonLabel={ACTION_LABELS.startClaim}
+                      errorMessage="Please check the confirmation box before starting your claim."
                       isChecked={claimConfirmed}
                       onCheckedChange={setClaimConfirmed}
                       onSubmit={handleInitiateClaim}
@@ -893,11 +919,11 @@ export const OrderDetailsScreen: React.FC = () => {
                 ) : (
                   <View className="gap-2">
                     <Text className="text-[12px] font-normal text-[#64748b] text-center">
-                      Only initiate claim when you’re physically claiming at the hub
+                      Only start claim when you're physically at the hub counter.
                     </Text>
                     <View className="w-full h-[48px] rounded-[12px] bg-[#94a3b8] opacity-75 items-center justify-center">
                       <Text className="text-white font-semibold text-[14px]">
-                        Cannot initiate claim when the hub is closed
+                        Cannot start claim while the hub is closed
                       </Text>
                     </View>
                   </View>
@@ -910,7 +936,7 @@ export const OrderDetailsScreen: React.FC = () => {
                   className="w-full h-[48px] rounded-[12px] bg-[#fef2f2] border border-[#fecaca] items-center justify-center"
                 >
                   <Text className="text-[#dc2626] font-bold text-[14px]">
-                    Cancel Order
+                    {ACTION_LABELS.cancelOrder}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -967,7 +993,7 @@ export const OrderDetailsScreen: React.FC = () => {
                 : isInitiatingRefund
                 ? 'Preparing Refund Pass...'
                 : isRefreshingRelease
-                ? 'Refreshing Pass...'
+                ? 'Refreshing Pickup Pass...'
                 : 'Preparing Pickup Pass...'}
             </Text>
             <Text
@@ -980,8 +1006,8 @@ export const OrderDetailsScreen: React.FC = () => {
               }}
             >
               {isInitiatingRefund || isRefreshingRefund
-                ? 'Securing refund pass timer...'
-                : 'Securing claim release timer...'}
+                ? 'Activating 5-minute refund timer...'
+                : 'Activating 5-minute pickup timer...'}
             </Text>
           </View>
         </View>

@@ -4,6 +4,7 @@ import { useNavigationUi } from '../context/NavigationAndUiContext';
 import { useNotifications } from '../context/NotificationsContext';
 import { useToast } from '../context/ToastContext';
 import { customerQueryKeys } from '../query/queryClient';
+import { getQrRedirectToast } from '../utils/statusHelpers';
 import type { OrderStatus, RealtimeOrderSignal } from '../types/api';
 
 export const QR_FALLBACK_POLL_INTERVAL_MS = 3000;
@@ -11,27 +12,9 @@ export const QR_FALLBACK_POLL_INTERVAL_MS = 3000;
 const PRUNE_ON_ORDER_UPDATE_SCREENS = [
   'qr_screen',
   'payment_verification',
-  'confirm_order',
   'create_order',
   'order_details',
 ] as const;
-
-function getOrderUpdateToastMessage(status?: OrderStatus): string {
-  switch (status) {
-    case 'AWAITING_PARCEL':
-      return 'Payment verified! Opening complete details.';
-    case 'READY_TO_CLAIM':
-      return 'Parcel is ready to claim! Opening complete details.';
-    case 'CLAIMED':
-      return 'Parcel claimed! Opening complete details.';
-    case 'CANCELLED':
-      return 'Order was cancelled. Opening complete details.';
-    case 'REFUNDED':
-      return 'Order refunded. Opening complete details.';
-    default:
-      return 'Order updated! Opening complete details.';
-  }
-}
 
 interface UseQrOrderUpdateListenerParams {
   readonly orderId: string;
@@ -45,7 +28,7 @@ interface UseQrOrderUpdateListenerParams {
 /**
  * Listens for live updates on the order displayed by QrScreen (via Supabase Realtime
  * signals plus TanStack Query status-change fallback when offline/disconnected) and
- * redirects the customer directly to that order's Complete Details screen.
+ * redirects the customer directly to that order's Order Details screen.
  */
 export function useQrOrderUpdateListener({
   orderId,
@@ -96,7 +79,7 @@ export function useQrOrderUpdateListener({
         try {
           await refetchRef.current();
         } catch {
-          // Proceed to Complete Details even if immediate detail refetch fails
+          // Proceed to Order Details even if immediate detail refetch fails
         }
       }
 
@@ -111,7 +94,7 @@ export function useQrOrderUpdateListener({
       const targetTicketCode =
         options.resolvedTicketCode || ticketCode || selectedOrderTicketCode || null;
 
-      showToast(getOrderUpdateToastMessage(options.nextStatus));
+      showToast(getQrRedirectToast(options.nextStatus));
       replaceScreen('order_details', {
         orderId: targetOrderId,
         ticketCode: targetTicketCode,

@@ -36,7 +36,7 @@ export type OrderDraftContextType = {
 const OrderDraftContext = createContext<OrderDraftContextType | undefined>(undefined);
 
 /**
- * Holds in-progress order creation draft state shared across CreateOrderScreen and ConfirmOrderScreen.
+ * Holds in-progress order creation draft state used on CreateOrderScreen.
  */
 export const OrderDraftProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [orderDraft, setOrderDraft] = useState<OrderDraft>(DEFAULT_ORDER_DRAFT);

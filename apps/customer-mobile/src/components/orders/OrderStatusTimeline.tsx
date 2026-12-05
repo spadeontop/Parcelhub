@@ -3,6 +3,7 @@ import { StyleProp, Text, View, ViewStyle } from 'react-native';
 import { OrderStatus, OrderStatusHistoryTuple } from '../../types/api';
 import { CheckIcon, CloseIcon } from '../common/Icons';
 import { OrderSectionCard } from './OrderDetailPrimitives';
+import { SECTION_TITLES } from '../../constants/terminology';
 
 export type TimelineNodeVariant = 'done' | 'active' | 'cancelled' | 'pending';
 
@@ -133,7 +134,7 @@ const resolveTimestampColor = (
  * that never bleed behind trailing hollow step nodes.
  */
 export const OrderStatusTimeline: React.FC<OrderStatusTimelineProps> = ({
-  title = 'STATUS TIMELINE',
+  title = SECTION_TITLES.orderTimeline,
   headerRight,
   steps,
   style,

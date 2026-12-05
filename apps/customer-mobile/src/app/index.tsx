@@ -2,7 +2,6 @@ import React from 'react';
 import { useNavigationUi } from '../context/NavigationAndUiContext';
 import { HomeScreen } from '../components/screens/HomeScreen';
 import { CreateOrderScreen } from '../components/screens/CreateOrderScreen';
-import { ConfirmOrderScreen } from '../components/screens/ConfirmOrderScreen';
 import { PaymentVerificationScreen } from '../components/screens/PaymentVerificationScreen';
 import { QrScreen } from '../components/screens/QrScreen';
 import { OrderDetailsScreen } from '../components/screens/OrderDetailsScreen';
@@ -27,8 +26,6 @@ export default function IndexPage() {
       return <HomeScreen />;
     case 'create_order':
       return <CreateOrderScreen />;
-    case 'confirm_order':
-      return <ConfirmOrderScreen />;
     case 'payment_verification':
       return <PaymentVerificationScreen />;
     case 'qr_screen':

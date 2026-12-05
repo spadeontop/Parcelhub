@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleProp, Text, View, ViewStyle } from 'react-native';
 import { CARD_SHADOW } from '../common/cardStyles';
+import { HUB_INFO } from '../../constants/terminology';
 
 interface OrderHubCardProps {
   readonly hubName?: string;
@@ -15,8 +16,8 @@ interface OrderHubCardProps {
  * and understated open/closed or refunded status pill.
  */
 export const OrderHubCard: React.FC<OrderHubCardProps> = ({
-  hubName = 'Lily’s Catering Hub',
-  hubAddress = 'Yati, Liloan, Cebu, 6002',
+  hubName = HUB_INFO.name,
+  hubAddress = HUB_INFO.address,
   hubOpen = true,
   statusOverride,
   style,

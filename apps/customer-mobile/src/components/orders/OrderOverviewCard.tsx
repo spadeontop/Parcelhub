@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { OrderStatus } from '../../types/api';
 import { formatPeso, formatPesoOrDash } from '../../utils/currency';
+import { FIELD_LABELS, SECTION_TITLES } from '../../constants/terminology';
 import {
   OrderAmountRow,
   OrderCodeBadge,
@@ -39,18 +40,18 @@ export const OrderOverviewCard: React.FC<OrderOverviewCardProps> = ({
   const isClaimed = status === 'CLAIMED';
   const isPrepaid = price === 0;
   const paidDisplayAmount = amountReceived ?? price;
-  const formattedPrice = isPrepaid ? 'Prepaid' : formatPesoOrDash(price);
-  const changeLabel = isClaimed ? 'Change Returned' : 'Change';
+  const formattedPrice = isPrepaid ? FIELD_LABELS.prepaidBadge : formatPesoOrDash(price);
+  const changeLabel = isClaimed ? FIELD_LABELS.changeReturned : FIELD_LABELS.cashChange;
 
   return (
     <View>
-      <OrderSectionCard title="ORDER DETAILS">
+      <OrderSectionCard title={SECTION_TITLES.orderDetails}>
         <OrderProductBlock productName={productName} />
 
         <View className="pt-3.5 gap-3.5">
-          <OrderDetailRow label="Recipient" value={recipientName} />
+          <OrderDetailRow label={FIELD_LABELS.recipientName} value={recipientName} />
           <OrderDetailRow
-            label="Tracking No."
+            label={FIELD_LABELS.trackingNumber}
             value={<OrderCodeBadge code={trackingNumber} onCopy={onCopyTracking} />}
           />
         </View>
@@ -58,7 +59,7 @@ export const OrderOverviewCard: React.FC<OrderOverviewCardProps> = ({
         {isUnpaid && (
           <View className="mt-4">
             <OrderAmountRow
-              label="Amount Due"
+              label={FIELD_LABELS.amountDue}
               value={formattedPrice}
               emphasized
               withTopDivider
@@ -68,14 +69,18 @@ export const OrderOverviewCard: React.FC<OrderOverviewCardProps> = ({
       </OrderSectionCard>
 
       {!isUnpaid && (
-        <OrderSectionCard title="PAYMENT SUMMARY">
+        <OrderSectionCard title={SECTION_TITLES.paymentSummary}>
           <View className="mt-3.5 gap-3">
             {isPrepaid ? (
-              <OrderAmountRow label="Order Total" value="Prepaid" emphasized />
+              <OrderAmountRow
+                label={FIELD_LABELS.orderTotal}
+                value={FIELD_LABELS.prepaidBadge}
+                emphasized
+              />
             ) : (
               <>
-                <OrderAmountRow label="Order Total" value={formattedPrice} />
-                <OrderAmountRow label="Amount Paid" value={formatPeso(paidDisplayAmount)} />
+                <OrderAmountRow label={FIELD_LABELS.orderTotal} value={formattedPrice} />
+                <OrderAmountRow label={FIELD_LABELS.amountPaid} value={formatPeso(paidDisplayAmount)} />
                 <OrderAmountRow
                   label={changeLabel}
                   value={formatPeso(change)}

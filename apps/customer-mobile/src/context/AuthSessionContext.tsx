@@ -28,6 +28,7 @@ import { customerApi } from '../services/customerApi';
 import { notificationApi } from '../services/notificationApi';
 import { customerQueryKeys } from '../query/queryClient';
 import { useCustomerProfileQuery } from '../query/useCustomerQueries';
+import { SESSION_EXPIRED_ERROR } from '../constants/terminology';
 import { v1Storage } from '../utils/storage';
 import { isJwtExpired } from '../utils/jwt';
 import { useToast } from './ToastContext';
@@ -87,7 +88,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
       const refresh = await v1Storage.getRefreshToken();
       if (refresh) {
         setSessionStatus('locked_mpin');
-        showToast('Session expired. Enter MPIN to resume.');
+        showToast('Session expired. Enter your MPIN to continue.');
         resetNavigationTo('mpin_login');
       } else {
         queryClient.clear();
@@ -185,7 +186,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
         phoneNumber: payload.phoneNumber,
       });
 
-      showToast(res.statusMessage || 'Registration successful');
+      showToast(res.statusMessage || 'Registration successful.');
       if (res.preAuthToken && !res.emailVerificationRequired) {
         await v1Storage.clearRegistrationDraft();
         setActiveScreen('mpin_create');
@@ -205,7 +206,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
         email: payload.email.trim().toLowerCase(),
       }));
 
-      showToast(res.statusMessage || 'Email verified successfully');
+      showToast(res.statusMessage || 'Email verified successfully.');
       await v1Storage.clearRegistrationDraft();
       setActiveScreen(res.hasMpin ? 'mpin_login' : 'mpin_create');
       return res;
@@ -238,9 +239,9 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
       }
 
       if (!activePreAuth) {
-        showToast('Session expired. Please log in again.');
+        showToast('Session expired. Please sign in again.');
         setActiveScreen('login');
-        throw new Error('Pre-auth token missing. Please log in again.');
+        throw new Error('Session expired. Please sign in again.');
       }
 
       const res = await authApi.createMpin({
@@ -280,7 +281,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
         }
         setPreAuthToken(null);
 
-        showToast(res.statusMessage || 'Access granted');
+        showToast(res.statusMessage || 'Signed in successfully.');
         setActiveScreen('home');
         return;
       }
@@ -294,15 +295,15 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
 
         setAuthToken(res.authToken);
         setSessionStatus('authenticated');
-        showToast(res.statusMessage || 'Session renewed');
+        showToast(res.statusMessage || 'Session resumed.');
         setActiveScreen('home');
         return;
       }
 
-      showToast('Session expired. Please log in again.');
+      showToast('Session expired. Please sign in again.');
       setSessionStatus('unauthenticated');
       setActiveScreen('login');
-      throw new Error('Please log in again');
+      throw new Error(SESSION_EXPIRED_ERROR);
     },
     [preAuthToken, showToast, setActiveScreen]
   );
@@ -345,7 +346,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
 
   const signOutCustomer = useCallback(async () => {
     await resetSessionState();
-    showToast('Signed out successfully');
+    showToast('Signed out successfully.');
   }, [resetSessionState, showToast]);
 
   const value = useMemo<AuthSessionContextType>(

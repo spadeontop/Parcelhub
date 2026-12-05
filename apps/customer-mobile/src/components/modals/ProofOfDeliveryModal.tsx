@@ -459,11 +459,11 @@ export const ProofOfDeliveryModal: React.FC = () => {
                 <View className="py-12 px-8 rounded-3xl bg-gray-900 border border-gray-800 items-center justify-center">
                   <View className="w-24 h-20 rounded-xl bg-amber-500/20 border-2 border-amber-400 items-center justify-center mb-3">
                     <Text className="text-xs font-mono font-bold text-amber-300">
-                      POUCH
+                      PARCEL
                     </Text>
                   </View>
                   <Text className="text-sm font-mono text-[#10b780] font-bold">
-                    MATCH: {trackingNumber}
+                    TRACKING: {trackingNumber}
                   </Text>
                   <Text className="text-xs font-normal text-gray-400 mt-1">
                     Hub Counter Camera • Verified Intact

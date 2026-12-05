@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { OrderProductBlock, OrderSectionCard } from './OrderDetailPrimitives';
+import { ACTION_LABELS, SECTION_TITLES } from '../../constants/terminology';
 
 export const UNPAID_CANCELLATION_REASONS = [
   'Changed my mind',
@@ -49,7 +50,7 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
       contentContainerStyle={{ paddingBottom: 32, paddingTop: 4, gap: 14 }}
     >
       {/* Order Summary Card */}
-      <OrderSectionCard title="ITEM TO CANCEL" style={{ marginBottom: 0 }}>
+      <OrderSectionCard title={SECTION_TITLES.itemToCancel} style={{ marginBottom: 0 }}>
         <OrderProductBlock productName={productName} withDivider={false} />
       </OrderSectionCard>
 
@@ -65,7 +66,7 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
         }}
       >
         <Text className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-[0.66px]">
-          SELECT CANCELLATION REASON
+          {SECTION_TITLES.selectCancelReason}
         </Text>
 
         <View className="gap-[10px] pt-[6px]">
@@ -104,7 +105,7 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
         </View>
 
         <Text className="text-[11px] font-bold text-[#94a3b8] uppercase tracking-[0.66px] pt-[7px]">
-          ADDITIONAL NOTES (OPTIONAL)
+          {SECTION_TITLES.additionalNotes}
         </Text>
 
         <TextInput
@@ -137,7 +138,7 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
         >
           {isLoading && <ActivityIndicator size="small" color="#ffffff" />}
           <Text className="text-[14px] font-bold text-white text-center">
-            {isLoading ? 'Cancelling Order...' : 'Confirm Cancellation'}
+            {isLoading ? ACTION_LABELS.cancellingOrder : ACTION_LABELS.confirmCancellation}
           </Text>
         </TouchableOpacity>
 
@@ -148,7 +149,7 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
           className="px-3 pt-[3px] pb-[4px] rounded-[8px] items-center justify-center"
         >
           <Text className="text-[13.5px] font-semibold text-[#475569] text-center">
-            Keep Order
+            {ACTION_LABELS.keepOrder}
           </Text>
         </TouchableOpacity>
       </View>

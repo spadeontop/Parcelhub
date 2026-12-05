@@ -2,6 +2,7 @@ import React from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { OrderStatusHistoryTuple } from '../../types/api';
 import { formatPesoOrDash } from '../../utils/currency';
+import { FIELD_LABELS, SECTION_TITLES } from '../../constants/terminology';
 import {
   OrderAmountRow,
   OrderCodeBadge,
@@ -61,7 +62,7 @@ export const OrderRefundedView: React.FC<OrderRefundedViewProps> = ({
     {
       key: 'cancelled',
       title: 'Order Cancelled',
-      description: 'Refund pass verified by hub staff',
+      description: 'Cancelled by you. Cash refund requested.',
       timestamp: cancelledTime,
       variant: 'done',
     },
@@ -70,8 +71,8 @@ export const OrderRefundedView: React.FC<OrderRefundedViewProps> = ({
       title: 'Refund Issued',
       description:
         price > 0
-          ? `${formattedRefundAmount} returned to customer`
-          : 'Refund returned to customer',
+          ? `${formattedRefundAmount} returned to you at the hub.`
+          : 'Refund returned to you at the hub.',
       timestamp: refundedTime,
       variant: 'done',
       titleTone: 'success',
@@ -93,16 +94,16 @@ export const OrderRefundedView: React.FC<OrderRefundedViewProps> = ({
         />
       }
     >
-      <OrderSectionCard title="ORDER DETAILS">
+      <OrderSectionCard title={SECTION_TITLES.orderDetails}>
         <OrderProductBlock productName={productName} />
 
         <View className="pt-3.5 gap-3.5">
           <OrderDetailRow
-            label="Refund Ticket"
+            label={FIELD_LABELS.ticketCode}
             value={<OrderCodeBadge code={displayTicket} />}
           />
           <OrderDetailRow
-            label="Reason"
+            label={FIELD_LABELS.reason}
             value={cancellationReason || '—'}
             alignTop
             valueNumberOfLines={2}
@@ -110,18 +111,18 @@ export const OrderRefundedView: React.FC<OrderRefundedViewProps> = ({
         </View>
       </OrderSectionCard>
 
-      <OrderSectionCard title="REFUND SUMMARY">
+      <OrderSectionCard title={SECTION_TITLES.refundSummary}>
         <View className="mt-3.5 gap-3">
           <OrderAmountRow
-            label="Order Total"
+            label={FIELD_LABELS.orderTotal}
             value={formatPesoOrDash(orderPrice ?? price)}
           />
           <OrderAmountRow
-            label="Amount Paid"
+            label={FIELD_LABELS.amountPaid}
             value={formatPesoOrDash(paidAmount ?? price)}
           />
           <OrderAmountRow
-            label="Refund Returned"
+            label={FIELD_LABELS.refundReturned}
             value={formattedRefundAmount}
             emphasized
             withTopDivider
