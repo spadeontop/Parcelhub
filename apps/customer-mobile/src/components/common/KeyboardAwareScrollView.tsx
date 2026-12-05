@@ -188,9 +188,11 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
 
   const scrollToNodeNow = useCallback(
     (targetNode: KeyboardTargetView | null, extraClearance = 48, targetKeyboardTopY?: number) => {
-      const effectiveTopY =
+      const rawTopY =
         targetKeyboardTopY ??
         (keyboardTopY > 0 ? keyboardTopY : windowHeight - estimatedKeyboardHeight);
+      const effectiveTopY =
+        containerBottomY > 0 ? Math.min(rawTopY, containerBottomY) : rawTopY;
       if (!targetNode || effectiveTopY <= 0) return;
 
       targetNode.measureInWindow((_x, y, _w, h) => {
@@ -205,7 +207,7 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
         }
       });
     },
-    [keyboardTopY, windowHeight, estimatedKeyboardHeight],
+    [keyboardTopY, containerBottomY, windowHeight, estimatedKeyboardHeight],
   );
 
   // Fine-tune once the real keyboardTopY settles
@@ -235,7 +237,9 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
   );
 
   const overlap = computeOverlap(containerBottomY, insets.bottom);
-  const dynamicPaddingBottom = isKeyboardVisible ? overlap + extraScrollPadding : 0;
+  const dynamicPaddingBottom = isKeyboardVisible
+    ? Math.max(overlap, 80) + extraScrollPadding
+    : 0;
 
   const flattenedContentStyle = StyleSheet.flatten(contentContainerStyle) || {};
   const basePaddingBottom =
@@ -261,9 +265,13 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
   const handleContentSizeChange = useCallback(
     (w: number, h: number) => {
       setContentHeight(h);
+      if (isKeyboardVisible && lastFocusedRef.current.node) {
+        const { node, clearance } = lastFocusedRef.current;
+        scrollToNodeNow(node, clearance);
+      }
       onContentSizeChange?.(w, h);
     },
-    [onContentSizeChange],
+    [isKeyboardVisible, scrollToNodeNow, onContentSizeChange],
   );
 
   const handleScroll = useCallback(
