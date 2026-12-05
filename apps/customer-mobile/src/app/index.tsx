@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useNavigationUi } from '../context/NavigationAndUiContext';
+import { ScreenTransition, type ScreenTransitionMode } from '../components/common/ScreenTransition';
+import type { SlideDirection } from '../components/common/motion';
 import { HomeScreen } from '../components/screens/HomeScreen';
 import { CreateOrderScreen } from '../components/screens/CreateOrderScreen';
 import { PaymentVerificationScreen } from '../components/screens/PaymentVerificationScreen';
@@ -16,41 +19,130 @@ import { MpinCreateScreen } from '../components/screens/MpinCreateScreen';
 import { ProfileScreen } from '../components/screens/ProfileScreen';
 import { FaqScreen } from '../components/screens/FaqScreen';
 
+const ORDER_STEP_INDEX: Partial<Record<string, number>> = {
+  create_order: 0,
+  payment_verification: 1,
+};
+
+const TAB_SCREENS = new Set(['home', 'transactions', 'notifications', 'profile']);
+const AUTH_ROOT_SCREENS = new Set(['login', 'mpin_login']);
+const AUTH_SUB_SCREENS = new Set(['register', 'forgot_password', 'mpin_recovery', 'mpin_create']);
+const SHEET_DEPTH: Partial<Record<string, number>> = {
+  create_order: 1,
+  payment_verification: 1,
+  order_details: 1,
+  faq: 2,
+  qr_screen: 2,
+};
+
 export default function IndexPage() {
   const { activeScreen, goBack, resetNavigationTo } = useNavigationUi();
+  const prevScreenRef = useRef<string>(activeScreen);
+  const lastTabScreenRef = useRef<string>('home');
+  const lastDepth1ScreenRef = useRef<string | null>(null);
 
-  switch (activeScreen) {
-    case 'register':
-      return <RegisterScreen />;
-    case 'home':
-      return <HomeScreen />;
-    case 'create_order':
-      return <CreateOrderScreen />;
-    case 'payment_verification':
-      return <PaymentVerificationScreen />;
-    case 'qr_screen':
-      return <QrScreen />;
-    case 'order_details':
-      return <OrderDetailsScreen />;
-    case 'transactions':
-      return <TransactionsScreen />;
-    case 'notifications':
-      return <NotificationsScreen />;
-    case 'login':
-      return <LoginScreen />;
-    case 'forgot_password':
-      return <PasswordRecoveryScreen onSignIn={() => resetNavigationTo('login')} />;
-    case 'mpin_login':
-      return <MpinLoginScreen />;
-    case 'mpin_recovery':
-      return <MpinRecoveryScreen onExit={goBack} onDone={() => resetNavigationTo('home')} />;
-    case 'mpin_create':
-      return <MpinCreateScreen />;
-    case 'profile':
-      return <ProfileScreen />;
-    case 'faq':
-      return <FaqScreen />;
-    default:
-      return <RegisterScreen />;
+  const prevScreen = prevScreenRef.current;
+  const prevDepth = SHEET_DEPTH[prevScreen] ?? 0;
+  const nextDepth = SHEET_DEPTH[activeScreen] ?? 0;
+
+  if (TAB_SCREENS.has(activeScreen)) {
+    lastTabScreenRef.current = activeScreen;
+    lastDepth1ScreenRef.current = null;
+  } else if (nextDepth === 1) {
+    lastDepth1ScreenRef.current = activeScreen;
   }
+
+  const prevStep = ORDER_STEP_INDEX[prevScreen];
+  const nextStep = ORDER_STEP_INDEX[activeScreen];
+
+  let mode: ScreenTransitionMode = 'none';
+  let direction: SlideDirection = 'forward';
+
+  if (prevStep !== undefined && nextStep !== undefined && prevStep !== nextStep) {
+    mode = 'slide';
+    direction = nextStep > prevStep ? 'forward' : 'backward';
+  } else if (prevScreen === 'register' && activeScreen === 'mpin_create') {
+    mode = 'slide';
+    direction = 'forward';
+  } else if (AUTH_ROOT_SCREENS.has(prevScreen) && AUTH_SUB_SCREENS.has(activeScreen)) {
+    mode = 'slide';
+    direction = 'forward';
+  } else if (AUTH_SUB_SCREENS.has(prevScreen) && AUTH_ROOT_SCREENS.has(activeScreen)) {
+    mode = 'slide';
+    direction = 'backward';
+  } else if (nextDepth > prevDepth) {
+    mode = 'slideUp';
+  } else if (nextDepth < prevDepth) {
+    // Closing a higher sheet reveals the lower screen still underneath
+    mode = 'none';
+  } else if (nextDepth > 0 && prevScreen !== activeScreen) {
+    mode = 'slideUp';
+  }
+
+  const isSheetActive = nextDepth > 0;
+  const backdropScreen =
+    nextDepth === 2 && lastDepth1ScreenRef.current
+      ? lastDepth1ScreenRef.current
+      : isSheetActive
+        ? lastTabScreenRef.current
+        : null;
+  const sheetZIndex = nextDepth === 2 ? 20 : nextDepth === 1 ? 10 : 1;
+
+  prevScreenRef.current = activeScreen;
+
+  const renderScreenByName = (screen: string) => {
+    switch (screen) {
+      case 'register':
+        return <RegisterScreen />;
+      case 'home':
+        return <HomeScreen />;
+      case 'create_order':
+        return <CreateOrderScreen />;
+      case 'payment_verification':
+        return <PaymentVerificationScreen />;
+      case 'qr_screen':
+        return <QrScreen />;
+      case 'order_details':
+        return <OrderDetailsScreen />;
+      case 'transactions':
+        return <TransactionsScreen />;
+      case 'notifications':
+        return <NotificationsScreen />;
+      case 'login':
+        return <LoginScreen />;
+      case 'forgot_password':
+        return <PasswordRecoveryScreen onSignIn={() => resetNavigationTo('login')} />;
+      case 'mpin_login':
+        return <MpinLoginScreen />;
+      case 'mpin_recovery':
+        return <MpinRecoveryScreen onExit={goBack} onDone={() => resetNavigationTo('home')} />;
+      case 'mpin_create':
+        return <MpinCreateScreen />;
+      case 'profile':
+        return <ProfileScreen />;
+      case 'faq':
+        return <FaqScreen />;
+      default:
+        return <RegisterScreen />;
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>
+      {backdropScreen && (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          {renderScreenByName(backdropScreen)}
+        </View>
+      )}
+      <ScreenTransition
+        transitionKey={activeScreen}
+        mode={mode}
+        direction={direction}
+        exitSlideDown={isSheetActive}
+        zIndex={sheetZIndex}
+      >
+        {renderScreenByName(activeScreen)}
+      </ScreenTransition>
+    </View>
+  );
 }

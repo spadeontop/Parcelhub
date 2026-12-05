@@ -18,6 +18,8 @@ import { AuthButton } from '../common/AuthButton';
 import { PasswordRequirements } from '../common/PasswordRequirements';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { FieldError } from '../common/FieldError';
+import { StepTransition } from '../common/StepTransition';
+import type { SlideDirection } from '../common/motion';
 import {
   isValidEmail,
   validateAlphaName,
@@ -44,6 +46,9 @@ export const RegisterScreen: React.FC = () => {
   const isCompact = height < 700;
 
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const prevStepRef = useRef<1 | 2 | 3>(1);
+  const stepDirection: SlideDirection = currentStep >= prevStepRef.current ? 'forward' : 'backward';
+  prevStepRef.current = currentStep;
 
   // Form states matching CustomerRegisterReq
   const [firstName, setFirstName] = useState('');
@@ -378,17 +383,33 @@ export const RegisterScreen: React.FC = () => {
                 paddingBottom: isCompact ? 20 : 36,
               }}
             >
-              {/* Form content */}
-              <View>
+              {/* Breadcrumb / Step Header (fades in place, does not swipe) */}
+              <FormCardHeader
+                step={currentStep}
+                totalSteps={4}
+                title={
+                  currentStep === 1
+                    ? 'Personal Details'
+                    : currentStep === 2
+                      ? 'Account & Security'
+                      : 'Verify your email'
+                }
+                subtitle={
+                  currentStep === 1 ? (
+                    'Enter your name for deliveries'
+                  ) : currentStep === 2 ? (
+                    'Set up your login credentials and contact info'
+                  ) : (
+                    <>Enter the 6-digit code for <Text className="font-bold text-[#1e293b]">{email.trim()}</Text>.</>
+                  )
+                }
+              />
+
+              {/* Form content + Action buttons slide together */}
+              <StepTransition stepKey={currentStep} direction={stepDirection}>
                 {currentStep === 1 ? (
                   /* STEP 1: Personal Details */
                   <View key="personal-details">
-                    <FormCardHeader
-                      step={1}
-                      totalSteps={4}
-                      title="Personal Details"
-                      subtitle="Enter your name for deliveries"
-                    />
 
                     <FloatingInput
                       label={FIELD_LABELS.firstName}
@@ -450,12 +471,6 @@ export const RegisterScreen: React.FC = () => {
                 ) : currentStep === 2 ? (
                   /* STEP 2: Account & Security */
                   <View key="account-security">
-                    <FormCardHeader
-                      step={2}
-                      totalSteps={4}
-                      title="Account & Security"
-                      subtitle="Set up your sign-in credentials and contact info"
-                    />
 
                     <FloatingInput
                       label={FIELD_LABELS.emailAddress}
@@ -530,12 +545,6 @@ export const RegisterScreen: React.FC = () => {
                   </View>
                 ) : (
                   <View key="email-verification">
-                    <FormCardHeader
-                      step={3}
-                      totalSteps={4}
-                      title="Verify your email"
-                      subtitle={<>Enter the 6-digit code for <Text className="font-bold text-[#1e293b]">{email.trim()}</Text>.</>}
-                    />
                     <View className="mt-4 mb-4">
                       <VerificationCodeInput
                         autoFocus
@@ -551,9 +560,8 @@ export const RegisterScreen: React.FC = () => {
                     </View>
                   </View>
                 )}
-              </View>
 
-              {/* Action buttons */}
+                {/* Action buttons */}
               <View className="gap-3.5 mt-1">
                 {currentStep === 1 ? (
                   <>
@@ -608,6 +616,7 @@ export const RegisterScreen: React.FC = () => {
                   </>
                 )}
               </View>
+              </StepTransition>
             </View>
           </View>
         </TouchableWithoutFeedback>

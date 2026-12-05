@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
+import Animated, { SlideInRight } from 'react-native-reanimated';
+import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
+import { StepTransition } from '../common/StepTransition';
 import { FieldError } from '../common/FieldError';
 import { MpinDots, MPIN_LENGTH } from '../common/MpinDots';
 import { NumericKeypad } from '../common/NumericKeypad';
@@ -115,20 +118,27 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
     setErrorMessage(null);
   };
 
+  const stepSlideIn = SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
+
   return (
     <AuthSheetLayout onBack={isConfirming || isSubmitting ? undefined : onBack}>
-      <View style={styles.content}>
+      <Animated.View entering={stepSlideIn} style={styles.content}>
         <View style={styles.account}>
           <Text style={styles.email}>{email}</Text>
           <Text style={styles.step}>STEP 3 OF 3</Text>
         </View>
-        <Text accessibilityRole="header" style={styles.title}>
-          {isConfirming ? 'Confirm your 4-digit MPIN' : 'Create new 4-digit MPIN'}
-        </Text>
-        <Text style={styles.subtitle}>
-          {isConfirming ? 'Re-enter your new MPIN to save changes.' : 'Avoid sequential numbers like 1234.'}
-        </Text>
-        <MpinDots filledCount={entry.length} style={styles.dots} />
+        <StepTransition
+          stepKey={isConfirming ? 'confirm' : 'create'}
+          direction={isConfirming ? 'forward' : 'backward'}
+        >
+          <Text accessibilityRole="header" style={styles.title}>
+            {isConfirming ? 'Confirm your 4-digit MPIN' : 'Create new 4-digit MPIN'}
+          </Text>
+          <Text style={styles.subtitle}>
+            {isConfirming ? 'Re-enter your new MPIN to save changes.' : 'Avoid sequential numbers like 1234.'}
+          </Text>
+          <MpinDots filledCount={entry.length} style={styles.dots} />
+        </StepTransition>
         {isSubmitting && <ActivityIndicator color="#2563eb" size="small" style={styles.loader} />}
         {errorMessage && (
           <View style={styles.error}>
@@ -149,7 +159,7 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
         >
           {isConfirming ? 'Re-enter New MPIN' : 'Cancel Reset'}
         </Text>
-      </View>
+      </Animated.View>
     </AuthSheetLayout>
   );
 }

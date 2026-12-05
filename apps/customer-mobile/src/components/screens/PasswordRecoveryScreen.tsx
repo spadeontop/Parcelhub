@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import Animated, { SlideInRight } from 'react-native-reanimated';
+import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
 import { AuthButton } from '../common/AuthButton';
 import { FloatingInput } from '../common/FloatingInput';
 import { FormCardHeader } from '../common/FormCardHeader';
@@ -84,6 +86,8 @@ function PasswordStep({
     }
   };
 
+  const stepSlideIn = SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
+
   return (
     <AuthSheetLayout onBack={onBack}>
       <View style={styles.form}>
@@ -93,36 +97,38 @@ function PasswordStep({
           title="Create new password"
           subtitle="Choose a strong password for your account."
         />
-        <View style={styles.passwordFields}>
-          <FloatingInput
-            label={FIELD_LABELS.newPassword}
-            accessibilityLabel={FIELD_LABELS.newPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            error={error?.field === 'password' ? error.message : undefined}
-            containerStyle={styles.field}
-            isPassword
-            value={password}
-            onChangeText={(value) => { setPassword(value); setError(null); }}
-          />
-          <PasswordRequirements password={password} />
-          <FloatingInput
-            label={FIELD_LABELS.confirmNewPassword}
-            accessibilityLabel={FIELD_LABELS.confirmNewPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            error={error?.field === 'confirmation' ? error.message : undefined}
-            containerStyle={styles.field}
-            isPassword
-            value={confirmation}
-            onChangeText={(value) => { setConfirmation(value); setError(null); }}
-            onSubmitEditing={updatePassword}
-            returnKeyType="done"
-          />
-        </View>
-        <View style={styles.passwordAction}>
-          <AuthButton label="Update Password" onPress={updatePassword} isLoading={isSubmitting} />
-        </View>
+        <Animated.View entering={stepSlideIn}>
+          <View style={styles.passwordFields}>
+            <FloatingInput
+              label={FIELD_LABELS.newPassword}
+              accessibilityLabel={FIELD_LABELS.newPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              error={error?.field === 'password' ? error.message : undefined}
+              containerStyle={styles.field}
+              isPassword
+              value={password}
+              onChangeText={(value) => { setPassword(value); setError(null); }}
+            />
+            <PasswordRequirements password={password} />
+            <FloatingInput
+              label={FIELD_LABELS.confirmNewPassword}
+              accessibilityLabel={FIELD_LABELS.confirmNewPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              error={error?.field === 'confirmation' ? error.message : undefined}
+              containerStyle={styles.field}
+              isPassword
+              value={confirmation}
+              onChangeText={(value) => { setConfirmation(value); setError(null); }}
+              onSubmitEditing={updatePassword}
+              returnKeyType="done"
+            />
+          </View>
+          <View style={styles.passwordAction}>
+            <AuthButton label="Update Password" onPress={updatePassword} isLoading={isSubmitting} />
+          </View>
+        </Animated.View>
       </View>
     </AuthSheetLayout>
   );

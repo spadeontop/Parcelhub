@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleProp, ViewStyle } from 'react-native';
+import { View, Text, StyleProp, ViewStyle } from 'react-native';
 import { BackspaceIcon } from './Icons';
+import { AnimatedPressable } from './AnimatedPressable';
 
 export interface NumericKeypadProps {
   onPressDigit: (digit: string) => void;
@@ -26,6 +27,30 @@ const NUMPAD_ROWS: readonly (readonly string[])[] = [
   ['1', '2', '3'],
 ];
 
+const DIGIT_KEY_STYLE: ViewStyle = {
+  width: 64,
+  height: 64,
+  borderRadius: 32,
+  borderWidth: 1,
+  borderColor: '#e2e8f0',
+  backgroundColor: '#ffffff',
+  alignItems: 'center',
+  justifyContent: 'center',
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: 1 },
+  shadowOpacity: 0.05,
+  shadowRadius: 1,
+  elevation: 1,
+};
+
+const ACTION_KEY_STYLE: ViewStyle = {
+  width: 64,
+  height: 64,
+  borderRadius: 32,
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
 export const NumericKeypad: React.FC<NumericKeypadProps> = ({
   onPressDigit,
   onPressBackspace,
@@ -48,84 +73,62 @@ export const NumericKeypad: React.FC<NumericKeypadProps> = ({
       {digitRows.map((row, rowIndex) => (
         <View key={rowIndex} className="flex-row justify-between mb-[14px]">
           {row.map((digit) => (
-            <TouchableOpacity
+            <AnimatedPressable
               key={digit}
-              activeOpacity={0.7}
+              scaleTo={0.92}
               disabled={disabled}
               onPress={() => onPressDigit(digit)}
-              className={`w-16 h-16 rounded-full border border-[#e2e8f0] bg-white items-center justify-center ${
-                disabled ? 'opacity-50' : ''
-              }`}
-              style={{
-                shadowColor: '#000000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.05,
-                shadowRadius: 1,
-                elevation: 1,
-              }}
+              style={[DIGIT_KEY_STYLE, disabled ? { opacity: 0.5 } : undefined]}
               accessibilityRole="button"
               accessibilityLabel={digit}
               testID={testID ? `${testID}-digit-${digit}` : undefined}
             >
               <Text className="text-[#1e293b] text-[20px] font-bold leading-7">{digit}</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           ))}
         </View>
       ))}
 
       <View className="flex-row justify-between mb-1">
         {onPressClear ? (
-          <TouchableOpacity
-            activeOpacity={0.7}
+          <AnimatedPressable
+            scaleTo={0.92}
             disabled={disabled}
             onPress={onPressClear}
-            className={`w-16 h-16 rounded-full items-center justify-center ${
-              disabled ? 'opacity-50' : ''
-            }`}
+            style={[ACTION_KEY_STYLE, disabled ? { opacity: 0.5 } : undefined]}
             accessibilityRole="button"
             accessibilityLabel={clearLabel}
             testID={testID ? `${testID}-clear` : undefined}
           >
             <Text className="text-[#64748b] text-[12px] font-semibold">{clearLabel}</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         ) : (
           <View className="w-16 h-16" />
         )}
 
-        <TouchableOpacity
-          activeOpacity={0.7}
+        <AnimatedPressable
+          scaleTo={0.92}
           disabled={disabled}
           onPress={() => onPressDigit('0')}
-          className={`w-16 h-16 rounded-full border border-[#e2e8f0] bg-white items-center justify-center ${
-            disabled ? 'opacity-50' : ''
-          }`}
-          style={{
-            shadowColor: '#000000',
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: 0.05,
-            shadowRadius: 1,
-            elevation: 1,
-          }}
+          style={[DIGIT_KEY_STYLE, disabled ? { opacity: 0.5 } : undefined]}
           accessibilityRole="button"
           accessibilityLabel="0"
           testID={testID ? `${testID}-digit-0` : undefined}
         >
           <Text className="text-[#1e293b] text-[20px] font-bold leading-7">0</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
 
-        <TouchableOpacity
-          activeOpacity={0.7}
+        <AnimatedPressable
+          scaleTo={0.92}
           disabled={disabled}
           onPress={onPressBackspace}
-          className={`w-16 h-16 rounded-full items-center justify-center ${
-            disabled ? 'opacity-50' : ''
-          }`}
+          style={[ACTION_KEY_STYLE, disabled ? { opacity: 0.5 } : undefined]}
           accessibilityRole="button"
           accessibilityLabel="Backspace"
           testID={testID ? `${testID}-backspace` : undefined}
         >
           <BackspaceIcon size={24} color="#64748B" />
-        </TouchableOpacity>
+        </AnimatedPressable>
       </View>
     </View>
   );
