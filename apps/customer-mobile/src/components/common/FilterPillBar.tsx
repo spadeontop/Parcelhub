@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { AnimatedPressable } from './AnimatedPressable';
 
 export interface FilterPillOption<T extends string> {
   readonly value: T;
@@ -40,14 +41,19 @@ export function FilterPillBar<T extends string>({
         {options.map((option) => {
           const isSelected = value === option.value;
           return (
-            <TouchableOpacity
+            <AnimatedPressable
               key={option.value}
-              activeOpacity={0.8}
+              scaleTo={0.95}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
               onPress={() => onChange(option.value)}
-              className="h-9 px-3.5 rounded-full flex-row items-center gap-1.5"
               style={{
+                height: 36,
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
                 backgroundColor: isSelected ? '#2563eb' : '#ffffff',
                 borderWidth: 1,
                 borderColor: isSelected ? '#2563eb' : '#e2e8f0',
@@ -73,7 +79,7 @@ export function FilterPillBar<T extends string>({
                   {option.count}
                 </Text>
               )}
-            </TouchableOpacity>
+            </AnimatedPressable>
           );
         })}
       </ScrollView>

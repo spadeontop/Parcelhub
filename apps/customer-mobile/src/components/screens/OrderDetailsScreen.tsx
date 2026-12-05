@@ -21,6 +21,8 @@ import { customerQueryKeys } from '../../query/queryClient';
 import { useCustomerOrderDetailQuery } from '../../query/useCustomerQueries';
 import { QrCodeIcon } from '../common/Icons';
 import { AppHeader } from '../layout/AppHeader';
+import { StepTransition } from '../common/StepTransition';
+import type { SlideDirection } from '../common/motion';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { getStatusLabel } from '../../utils/statusHelpers';
 import {
@@ -552,6 +554,31 @@ export const OrderDetailsScreen: React.FC = () => {
     }
   }, [trackingNumber, showToast]);
 
+  const subViewKey =
+    status === 'REFUNDED'
+      ? 'refunded'
+      : isAwaitingRefundPassView
+        ? 'refund_pass'
+        : isAwaitingCancelView
+          ? 'awaiting_cancel'
+          : isFocusedPassView
+            ? 'claim_pass'
+            : isUnpaidCancelView
+              ? 'unpaid_cancel'
+              : isUnpaidCancelledView
+                ? 'unpaid_cancelled'
+                : isCancelledRefundPendingView
+                  ? 'refund_pending'
+                  : 'details';
+
+  const prevSubViewRef = useRef(subViewKey);
+  const subViewDirection: SlideDirection =
+    subViewKey === 'details' && prevSubViewRef.current !== 'details'
+      ? 'backward'
+      : 'forward';
+  prevSubViewRef.current = subViewKey;
+
+  // Main Curved Transition Sheet
   return (
     <View className="flex-1 bg-[#2563eb]">
       <StatusBar style="light" />
@@ -685,6 +712,12 @@ export const OrderDetailsScreen: React.FC = () => {
 
       {/* Main Curved Transition Sheet */}
       <View className="flex-1 bg-[#f1f5f9] rounded-t-[24px] pt-4 overflow-hidden">
+        <StepTransition
+          stepKey={subViewKey}
+          direction={subViewDirection}
+          style={{ flex: 1 }}
+          contentStyle={{ flex: 1 }}
+        >
         {status === 'REFUNDED' ? (
           <OrderRefundedView
             productName={productName}
@@ -946,6 +979,7 @@ export const OrderDetailsScreen: React.FC = () => {
           </ScrollView>
           </Animated.View>
         )}
+        </StepTransition>
       </View>
 
       {/* Full-Screen Loading Overlay for Claim / Refund Initiation & Refresh */}
