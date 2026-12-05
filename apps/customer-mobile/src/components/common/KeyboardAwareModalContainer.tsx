@@ -1,15 +1,21 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   Modal,
+  Platform,
   Pressable,
+  StatusBar,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
-import { KeyboardAwareScrollView } from './KeyboardAwareScrollView';
+import {
+  KeyboardAwareScrollView,
+  type KeyboardTargetView,
+} from './KeyboardAwareScrollView';
 
 export interface KeyboardAwareModalContainerProps {
   visible: boolean;
@@ -20,9 +26,9 @@ export interface KeyboardAwareModalContainerProps {
 }
 
 /**
- * Centered modal wrapper that stays locked at rest, and when the keyboard opens:
- * lifts cleanly above the keyboard, caps card height to the visible viewport,
- * keeps the header pinned, and makes form fields scrollable inside the card.
+ * Centered modal wrapper that stays centered and locked at rest, and when the keyboard opens:
+ * accounts only for actual remaining keyboard overlap (preventing double-padding on Android),
+ * respects the status bar, keeps the header pinned, and scrolls form fields inside the card.
  */
 export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = ({
   visible,
@@ -33,14 +39,51 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
 }) => {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const { isKeyboardVisible, keyboardHeight } = useKeyboardMetrics();
+  const { isKeyboardVisible, computeOverlap } = useKeyboardMetrics();
 
-  const topMargin = Math.max(insets.top + 12, 16);
+  const backdropRef = useRef<KeyboardTargetView | null>(null);
+  const [backdropHeight, setBackdropHeight] = useState(windowHeight);
+  const [backdropBottomY, setBackdropBottomY] = useState(windowHeight);
+
+  const measureBackdrop = useCallback(() => {
+    backdropRef.current?.measureInWindow((_x, y, _w, h) => {
+      if (h > 0) {
+        setBackdropHeight(h);
+        setBackdropBottomY(y + h);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (visible) {
+      const rafId = requestAnimationFrame(measureBackdrop);
+      return () => cancelAnimationFrame(rafId);
+    }
+  }, [visible, isKeyboardVisible, measureBackdrop]);
+
+  const handleBackdropLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const h = e.nativeEvent.layout.height;
+      if (h > 0) {
+        setBackdropHeight(h);
+      }
+      measureBackdrop();
+    },
+    [measureBackdrop],
+  );
+
+  const statusBarInset =
+    Platform.OS === 'android'
+      ? Math.max(insets.top, StatusBar.currentHeight ?? 0)
+      : insets.top;
+
+  const topMargin = statusBarInset + 16;
+  const overlap = computeOverlap(backdropBottomY, insets.bottom);
   const bottomPadding = isKeyboardVisible
-    ? Math.max(keyboardHeight + 12, 16)
+    ? overlap + 12
     : Math.max(insets.bottom + 16, 16);
 
-  const availableHeight = Math.max(220, windowHeight - topMargin - bottomPadding);
+  const availableHeight = Math.max(220, backdropHeight - topMargin - bottomPadding);
 
   return (
     <Modal
@@ -51,6 +94,8 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
       onRequestClose={onRequestClose}
     >
       <View
+        ref={backdropRef}
+        onLayout={handleBackdropLayout}
         style={[
           styles.backdrop,
           {

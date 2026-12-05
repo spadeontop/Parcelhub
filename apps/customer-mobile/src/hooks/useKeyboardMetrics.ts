@@ -38,24 +38,12 @@ export function useKeyboardMetrics(): KeyboardMetrics {
       setAnimationDuration(event.duration || 200);
     };
 
-    const handleFrameChange = (event: KeyboardEvent) => {
-      const coords = event.endCoordinates;
-      if (!coords) return;
-      if (coords.height > 0) {
-        setIsKeyboardVisible(true);
-        setKeyboardHeight(coords.height);
-        setKeyboardTopY(coords.screenY ?? 0);
-      }
-    };
-
     const showSub = Keyboard.addListener(showEvent, handleShow);
     const hideSub = Keyboard.addListener(hideEvent, handleHide);
-    const frameSub = Keyboard.addListener('keyboardDidChangeFrame', handleFrameChange);
 
     return () => {
       showSub.remove();
       hideSub.remove();
-      frameSub.remove();
     };
   }, []);
 
