@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
-import { View, TouchableOpacity, Text } from 'react-native';
+import { View, Text } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
+import { AnimatedPressable } from '../common/AnimatedPressable';
 
 interface BottomNavProps {
   activeTab?: 'home' | 'transactions' | 'notifications' | 'profile';
@@ -41,10 +42,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
       >
         {/* 1. Home */}
         <View className="flex-1 items-center">
-          <TouchableOpacity
-            activeOpacity={0.7}
+          <AnimatedPressable
+            scaleTo={0.92}
             onPress={() => navigateTo('home')}
-            className="items-center justify-center py-1 px-3"
+            style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
             accessibilityLabel="Home"
           >
             {/* Filled Home Icon when active, Outline when inactive */}
@@ -82,15 +83,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             >
               Home
             </Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         {/* 2. Orders */}
         <View className="flex-1 items-center">
-          <TouchableOpacity
-            activeOpacity={0.7}
+          <AnimatedPressable
+            scaleTo={0.92}
             onPress={() => navigateTo('transactions')}
-            className="items-center justify-center py-1 px-3"
+            style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
             accessibilityLabel="Orders"
           >
             <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
@@ -111,15 +112,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             >
               Orders
             </Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         {/* 3. Alerts */}
         <View className="flex-1 items-center">
-          <TouchableOpacity
-            activeOpacity={0.7}
+          <AnimatedPressable
+            scaleTo={0.92}
             onPress={() => navigateTo('notifications')}
-            className="items-center justify-center py-1 px-3 relative"
+            style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12, position: 'relative' }}
             accessibilityLabel="Alerts"
           >
             <View className="relative">
@@ -147,15 +148,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             >
               Alerts
             </Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         {/* 4. Profile */}
         <View className="flex-1 items-center">
-          <TouchableOpacity
-            activeOpacity={0.7}
+          <AnimatedPressable
+            scaleTo={0.92}
             onPress={() => navigateTo('profile')}
-            className="items-center justify-center py-1 px-3"
+            style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
             accessibilityLabel="Profile"
           >
             <View
@@ -190,7 +191,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             >
               Profile
             </Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
       </View>
     </View>

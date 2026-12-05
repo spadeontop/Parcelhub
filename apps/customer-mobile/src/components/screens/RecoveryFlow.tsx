@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
   Keyboard,
@@ -14,6 +14,8 @@ import { FormCardHeader } from '../common/FormCardHeader';
 import { SuccessBadge } from '../common/SuccessBadge';
 import { isValidEmail } from '../../utils/authValidation';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
+import { StepTransition } from '../common/StepTransition';
+import type { SlideDirection } from '../common/motion';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
 
 type Step = 'email' | 'code' | 'reset' | 'success';
@@ -58,6 +60,10 @@ export function RecoveryFlow({
   renderReset,
 }: RecoveryFlowProps) {
   const [step, setStep] = useState<Step>('email');
+  const prevStepRef = useRef<Step>('email');
+  const stepOrder: Record<Step, number> = { email: 0, code: 1, reset: 2, success: 3 };
+  const stepDirection: SlideDirection = stepOrder[step] >= stepOrder[prevStepRef.current] ? 'forward' : 'backward';
+  prevStepRef.current = step;
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [resetToken, setResetToken] = useState('');
@@ -212,7 +218,7 @@ export function RecoveryFlow({
 
   return (
     <AuthSheetLayout onBack={goBack}>
-      <View style={styles.form}>
+      <StepTransition stepKey={step} direction={stepDirection} style={styles.form}>
         {step === 'email' && (
           <>
             <FormCardHeader
@@ -286,7 +292,7 @@ export function RecoveryFlow({
           </>
         )}
 
-      </View>
+      </StepTransition>
     </AuthSheetLayout>
   );
 }

@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleProp, TouchableOpacity, ViewStyle } from 'react-native';
+import { StyleProp, ViewStyle } from 'react-native';
 import { ArrowLeftIcon } from './Icons';
+import { AnimatedPressable } from './AnimatedPressable';
 
 export interface BackButtonProps {
   /** Callback invoked when the back button is pressed. */
@@ -13,9 +14,9 @@ export interface BackButtonProps {
   accessibilityLabel?: string;
   /** Disables the button when true. */
   disabled?: boolean;
-  /** Optional NativeWind className applied to the TouchableOpacity wrapper. */
+  /** Optional NativeWind className applied to the wrapper. */
   className?: string;
-  /** Optional inline style applied to the TouchableOpacity wrapper. */
+  /** Optional inline style applied to the wrapper. */
   style?: StyleProp<ViewStyle>;
   /** Optional testID for automated testing. */
   testID?: string;
@@ -27,25 +28,23 @@ export const BackButton: React.FC<BackButtonProps> = ({
   color = '#1f2937',
   accessibilityLabel = 'Back',
   disabled = false,
-  className = '',
   style,
   testID,
 }) => {
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
+    <AnimatedPressable
+      scaleTo={0.9}
       disabled={disabled}
       onPress={onPress}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
-      className={`items-center justify-center ${className}`.trim()}
-      style={[{ width: 32, height: 32 }, style]}
+      style={[{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }, style]}
       testID={testID}
     >
       <ArrowLeftIcon size={size} color={color} />
-    </TouchableOpacity>
+    </AnimatedPressable>
   );
 };
 

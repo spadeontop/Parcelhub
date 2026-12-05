@@ -18,6 +18,8 @@ import { AuthButton } from '../common/AuthButton';
 import { PasswordRequirements } from '../common/PasswordRequirements';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { FieldError } from '../common/FieldError';
+import { StepTransition } from '../common/StepTransition';
+import type { SlideDirection } from '../common/motion';
 import {
   isValidEmail,
   validateAlphaName,
@@ -39,6 +41,9 @@ export const RegisterScreen: React.FC = () => {
   const isCompact = height < 700;
 
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const prevStepRef = useRef<1 | 2 | 3>(1);
+  const stepDirection: SlideDirection = currentStep >= prevStepRef.current ? 'forward' : 'backward';
+  prevStepRef.current = currentStep;
 
   // Form states matching CustomerRegisterReq
   const [firstName, setFirstName] = useState('');
@@ -374,7 +379,7 @@ export const RegisterScreen: React.FC = () => {
               }}
             >
               {/* Form content */}
-              <View>
+              <StepTransition stepKey={currentStep} direction={stepDirection}>
                 {currentStep === 1 ? (
                   /* STEP 1: Personal Details */
                   <View key="personal-details">
@@ -546,7 +551,7 @@ export const RegisterScreen: React.FC = () => {
                     </View>
                   </View>
                 )}
-              </View>
+              </StepTransition>
 
               {/* Action buttons */}
               <View className="gap-3.5 mt-1">

@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useNavigationUi } from '../context/NavigationAndUiContext';
+import { ScreenTransition, type ScreenTransitionMode } from '../components/common/ScreenTransition';
+import type { SlideDirection } from '../components/common/motion';
 import { HomeScreen } from '../components/screens/HomeScreen';
 import { CreateOrderScreen } from '../components/screens/CreateOrderScreen';
 import { ConfirmOrderScreen } from '../components/screens/ConfirmOrderScreen';
@@ -17,43 +19,91 @@ import { MpinCreateScreen } from '../components/screens/MpinCreateScreen';
 import { ProfileScreen } from '../components/screens/ProfileScreen';
 import { FaqScreen } from '../components/screens/FaqScreen';
 
+const ORDER_STEP_INDEX: Partial<Record<string, number>> = {
+  create_order: 0,
+  confirm_order: 1,
+  payment_verification: 2,
+};
+
+const TAB_SCREENS = new Set(['home', 'transactions', 'notifications', 'profile']);
+const SHEET_SCREENS = new Set(['create_order', 'order_details']);
+
 export default function IndexPage() {
   const { activeScreen, goBack, resetNavigationTo } = useNavigationUi();
+  const prevScreenRef = useRef<string>(activeScreen);
 
-  switch (activeScreen) {
-    case 'register':
-      return <RegisterScreen />;
-    case 'home':
-      return <HomeScreen />;
-    case 'create_order':
-      return <CreateOrderScreen />;
-    case 'confirm_order':
-      return <ConfirmOrderScreen />;
-    case 'payment_verification':
-      return <PaymentVerificationScreen />;
-    case 'qr_screen':
-      return <QrScreen />;
-    case 'order_details':
-      return <OrderDetailsScreen />;
-    case 'transactions':
-      return <TransactionsScreen />;
-    case 'notifications':
-      return <NotificationsScreen />;
-    case 'login':
-      return <LoginScreen />;
-    case 'forgot_password':
-      return <PasswordRecoveryScreen onSignIn={() => resetNavigationTo('login')} />;
-    case 'mpin_login':
-      return <MpinLoginScreen />;
-    case 'mpin_recovery':
-      return <MpinRecoveryScreen onExit={goBack} onDone={() => resetNavigationTo('home')} />;
-    case 'mpin_create':
-      return <MpinCreateScreen />;
-    case 'profile':
-      return <ProfileScreen />;
-    case 'faq':
-      return <FaqScreen />;
-    default:
-      return <RegisterScreen />;
+  const prevScreen = prevScreenRef.current;
+  const prevStep = ORDER_STEP_INDEX[prevScreen];
+  const nextStep = ORDER_STEP_INDEX[activeScreen];
+
+  let mode: ScreenTransitionMode = 'fade';
+  let direction: SlideDirection = 'forward';
+
+  if (prevStep !== undefined && nextStep !== undefined && prevStep !== nextStep) {
+    mode = 'slide';
+    direction = nextStep > prevStep ? 'forward' : 'backward';
+  } else if (SHEET_SCREENS.has(activeScreen)) {
+    mode = 'slideUp';
+  } else if (TAB_SCREENS.has(prevScreen) && TAB_SCREENS.has(activeScreen)) {
+    mode = 'none';
+  } else if (
+    (SHEET_SCREENS.has(prevScreen) || prevStep !== undefined) &&
+    TAB_SCREENS.has(activeScreen)
+  ) {
+    mode = 'none';
   }
+
+  const exitSlideDown = SHEET_SCREENS.has(activeScreen);
+
+  prevScreenRef.current = activeScreen;
+
+  const renderScreen = () => {
+    switch (activeScreen) {
+      case 'register':
+        return <RegisterScreen />;
+      case 'home':
+        return <HomeScreen />;
+      case 'create_order':
+        return <CreateOrderScreen />;
+      case 'confirm_order':
+        return <ConfirmOrderScreen />;
+      case 'payment_verification':
+        return <PaymentVerificationScreen />;
+      case 'qr_screen':
+        return <QrScreen />;
+      case 'order_details':
+        return <OrderDetailsScreen />;
+      case 'transactions':
+        return <TransactionsScreen />;
+      case 'notifications':
+        return <NotificationsScreen />;
+      case 'login':
+        return <LoginScreen />;
+      case 'forgot_password':
+        return <PasswordRecoveryScreen onSignIn={() => resetNavigationTo('login')} />;
+      case 'mpin_login':
+        return <MpinLoginScreen />;
+      case 'mpin_recovery':
+        return <MpinRecoveryScreen onExit={goBack} onDone={() => resetNavigationTo('home')} />;
+      case 'mpin_create':
+        return <MpinCreateScreen />;
+      case 'profile':
+        return <ProfileScreen />;
+      case 'faq':
+        return <FaqScreen />;
+      default:
+        return <RegisterScreen />;
+    }
+  };
+
+  return (
+    <ScreenTransition
+      transitionKey={activeScreen}
+      mode={mode}
+      direction={direction}
+      exitSlideDown={exitSlideDown}
+    >
+      {renderScreen()}
+    </ScreenTransition>
+  );
 }
