@@ -34,11 +34,11 @@ export const CreateOrderStepRow: React.FC<CreateOrderStepRowProps> = ({
       <View className="w-5 items-center mr-2.5">
         {topLineColor ? (
           <View
-            className="flex-1 w-[2px]"
-            style={{ backgroundColor: topLineColor }}
+            className="w-[2px]"
+            style={{ height: 18, backgroundColor: topLineColor }}
           />
         ) : (
-          <View className="flex-1" />
+          <View style={{ height: 18 }} />
         )}
 
         {isDone ? (
