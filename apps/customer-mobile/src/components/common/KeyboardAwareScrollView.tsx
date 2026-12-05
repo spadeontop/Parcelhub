@@ -166,12 +166,7 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
   );
 
   const overlap = computeOverlap(containerBottomY, insets.bottom);
-  const activePadding = isKeyboardVisible
-    ? overlap + extraScrollPadding
-    : isPreScrolling
-      ? Math.max(0, estimatedKeyboardHeight - insets.bottom) + extraScrollPadding
-      : 0;
-  const dynamicPaddingBottom = activePadding;
+  const dynamicPaddingBottom = isKeyboardVisible ? overlap + extraScrollPadding : 0;
 
   const flattenedContentStyle = StyleSheet.flatten(contentContainerStyle) || {};
   const basePaddingBottom =
