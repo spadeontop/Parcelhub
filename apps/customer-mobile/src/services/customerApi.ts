@@ -1,6 +1,13 @@
 import { v1Fetch } from './apiClient';
 import { v1Storage } from '../utils/storage';
-import { CustomerProfileRes } from '../types/api';
+import {
+  CustomerDeleteAccountReq,
+  CustomerDeleteAccountRes,
+  CustomerDeleteAccountSendOtpRes,
+  CustomerDeleteAccountVerifyOtpReq,
+  CustomerDeleteAccountVerifyOtpRes,
+  CustomerProfileRes,
+} from '../types/api';
 
 export const customerApi = {
   /**
@@ -18,5 +25,55 @@ export const customerApi = {
     }
 
     return res;
+  },
+
+  /**
+   * POST /api/v1/customer/account/delete/send-otp
+   * Checks for blocking orders upfront and emails a 6-digit account deletion OTP.
+   */
+  async sendDeleteAccountOtp(
+    authToken: string
+  ): Promise<CustomerDeleteAccountSendOtpRes> {
+    return v1Fetch<CustomerDeleteAccountSendOtpRes>(
+      '/api/v1/customer/account/delete/send-otp',
+      {
+        method: 'POST',
+        token: authToken,
+      }
+    );
+  },
+
+  /**
+   * POST /api/v1/customer/account/delete/verify-otp
+   * Verifies the 6-digit email OTP and returns a short-lived deleteAccountToken.
+   */
+  async verifyDeleteAccountOtp(
+    authToken: string,
+    payload: CustomerDeleteAccountVerifyOtpReq
+  ): Promise<CustomerDeleteAccountVerifyOtpRes> {
+    return v1Fetch<CustomerDeleteAccountVerifyOtpRes>(
+      '/api/v1/customer/account/delete/verify-otp',
+      {
+        method: 'POST',
+        token: authToken,
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  /**
+   * POST /api/v1/customer/account/delete
+   * Soft-deletes and anonymizes the authenticated customer's account after OTP + password verification.
+   */
+  async deleteAccount(
+    authToken: string,
+    payload: CustomerDeleteAccountReq
+  ): Promise<CustomerDeleteAccountRes> {
+    return v1Fetch<CustomerDeleteAccountRes>('/api/v1/customer/account/delete', {
+      method: 'POST',
+      token: authToken,
+      body: JSON.stringify(payload),
+      skipUnauthorizedHandler: true,
+    });
   },
 };
