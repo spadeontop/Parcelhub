@@ -1,12 +1,18 @@
-import React from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
+  runOnJS,
   SlideInDown,
-  SlideInLeft,
-  SlideInRight,
   SlideOutDown,
-  SlideOutLeft,
-  SlideOutRight,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING, type SlideDirection } from './motion';
 
@@ -20,22 +26,6 @@ export interface ScreenTransitionProps {
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }
-
-const slideForwardIn = SlideInRight.duration(MOTION_DURATION.sheetOpen).easing(
-  MOTION_EASING.gcash
-);
-
-const slideForwardOut = SlideOutLeft.duration(MOTION_DURATION.sheetOpen).easing(
-  MOTION_EASING.gcash
-);
-
-const slideBackwardIn = SlideInLeft.duration(MOTION_DURATION.sheetOpen).easing(
-  MOTION_EASING.gcash
-);
-
-const slideBackwardOut = SlideOutRight.duration(MOTION_DURATION.sheetOpen).easing(
-  MOTION_EASING.gcash
-);
 
 const slideUpIn = SlideInDown.duration(MOTION_DURATION.sheetOpen).easing(
   MOTION_EASING.gcash
@@ -53,29 +43,89 @@ export function ScreenTransition({
   style,
   children,
 }: ScreenTransitionProps) {
-  const entering =
-    mode === 'none'
-      ? undefined
-      : mode === 'slideUp'
-        ? slideUpIn
-        : direction === 'forward'
-          ? slideForwardIn
-          : slideBackwardIn;
+  const { width } = useWindowDimensions();
+  const progress = useSharedValue(1);
+  const slideDir = useSharedValue(1);
 
-  const exiting = exitSlideDown
-    ? slideDownOut
-    : mode === 'slide'
-      ? direction === 'forward'
-        ? slideForwardOut
-        : slideBackwardOut
-      : undefined;
+  const prevSnapshotRef = useRef<{ key: string; node: React.ReactNode }>({
+    key: transitionKey,
+    node: children,
+  });
+
+  const [exitingSlide, setExitingSlide] = useState<{
+    key: string;
+    node: React.ReactNode;
+  } | null>(null);
+
+  useEffect(() => {
+    const prev = prevSnapshotRef.current;
+
+    if (prev.key !== transitionKey && mode === 'slide') {
+      setExitingSlide(prev);
+      slideDir.value = direction === 'forward' ? 1 : -1;
+      progress.value = 0;
+      progress.value = withTiming(
+        1,
+        {
+          duration: MOTION_DURATION.sheetOpen,
+          easing: MOTION_EASING.gcash,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(setExitingSlide)(null);
+          }
+        }
+      );
+    } else if (prev.key !== transitionKey) {
+      setExitingSlide(null);
+      progress.value = 1;
+    }
+
+    prevSnapshotRef.current = { key: transitionKey, node: children };
+  }, [transitionKey, mode, direction, children, progress, slideDir]);
+
+  const incomingStyle = useAnimatedStyle(() => {
+    const offset = (1 - progress.value) * width * slideDir.value;
+    return {
+      transform: [{ translateX: offset }],
+    };
+  }, [width]);
+
+  const outgoingStyle = useAnimatedStyle(() => {
+    const offset = -progress.value * width * slideDir.value;
+    return {
+      transform: [{ translateX: offset }],
+    };
+  }, [width]);
+
+  if (mode === 'slide' || exitingSlide) {
+    return (
+      <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}>
+        {exitingSlide && (
+          <Animated.View
+            key={`out-${exitingSlide.key}`}
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, outgoingStyle]}
+          >
+            {exitingSlide.node}
+          </Animated.View>
+        )}
+        <Animated.View
+          key={`in-${transitionKey}`}
+          style={[StyleSheet.absoluteFill, incomingStyle]}
+        >
+          {children}
+        </Animated.View>
+      </View>
+    );
+  }
 
   return (
     <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}>
       <Animated.View
         key={transitionKey}
-        entering={entering}
-        exiting={exiting}
+        entering={mode === 'slideUp' ? slideUpIn : undefined}
+        exiting={exitSlideDown ? slideDownOut : undefined}
         style={[
           StyleSheet.absoluteFill,
           { zIndex: exitSlideDown ? 10 : 1, elevation: exitSlideDown ? 10 : 1 },
