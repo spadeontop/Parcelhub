@@ -41,6 +41,8 @@ export interface KeyboardAwareScrollViewProps extends ScrollViewProps {
   lockScrollWhenKeyboardClosed?: boolean;
   /** Optional ref to access the underlying ScrollView. */
   scrollRef?: React.RefObject<KeyboardScrollViewInstance | null>;
+  /** Set to false inside auto-sized/maxHeight containers (e.g. centered modals) so Yoga doesn't collapse height to 0. */
+  fillAvailableSpace?: boolean;
 }
 
 export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = ({
@@ -49,6 +51,7 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
   extraScrollPadding = 24,
   lockScrollWhenKeyboardClosed = false,
   scrollRef,
+  fillAvailableSpace = true,
   onScroll,
   onLayout,
   onContentSizeChange,
@@ -185,7 +188,11 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
 
   return (
     <KeyboardAwareScrollContext.Provider value={contextValue}>
-      <View ref={containerRef} style={styles.container} onLayout={handleLayout}>
+      <View
+        ref={containerRef}
+        style={fillAvailableSpace ? styles.container : styles.shrinkContainer}
+        onLayout={handleLayout}
+      >
         <ScrollView
           ref={setCombinedScrollRef}
           keyboardShouldPersistTaps={keyboardShouldPersistTaps}
@@ -212,6 +219,9 @@ export const KeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = (
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  shrinkContainer: {
+    flexShrink: 1,
   },
 });
 

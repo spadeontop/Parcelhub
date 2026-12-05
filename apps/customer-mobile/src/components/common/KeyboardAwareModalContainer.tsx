@@ -80,6 +80,7 @@ export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerPr
 
           {/* Scrollable Form Body */}
           <KeyboardAwareScrollView
+            fillAvailableSpace={false}
             lockScrollWhenKeyboardClosed
             extraScrollPadding={8}
             showsVerticalScrollIndicator={false}
