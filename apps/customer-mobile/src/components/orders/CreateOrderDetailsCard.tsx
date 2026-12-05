@@ -1,6 +1,6 @@
-import React from "react";
-import { View, Text, TouchableOpacity, Animated } from "react-native";
-import { FloatingInput } from "../common/FloatingInput";
+import React, { useRef } from "react";
+import { View, Text, TouchableOpacity, Animated, Keyboard } from "react-native";
+import { FloatingInput, type FloatingInputHandle } from "../common/FloatingInput";
 import { FieldError } from "../common/FieldError";
 import { FIELD_LABELS, SECTION_TITLES } from "../../constants/terminology";
 
@@ -41,6 +41,7 @@ export interface CreateOrderDetailsCardProps {
   readonly onChangeAmount: (text: string) => void;
   readonly onToggleAlreadyPaid: (checked: boolean) => void;
   readonly onChangeTrackingId: (text: string) => void;
+  readonly onFocusTrackingId?: () => void;
   readonly onLockedPress: () => void;
 }
 
@@ -67,8 +68,16 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
   onChangeAmount,
   onToggleAlreadyPaid,
   onChangeTrackingId,
+  onFocusTrackingId,
   onLockedPress,
 }) => {
+  const recipientInputRef = useRef<FloatingInputHandle | null>(null);
+  const amountInputRef = useRef<FloatingInputHandle | null>(null);
+  const trackingInputRef = useRef<FloatingInputHandle | null>(null);
+
+  const hasAmountField = !isAlreadyPaid;
+  const hasEditableTracking = !isTrackingIdLocked;
+
   return (
     <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
       <View
@@ -106,9 +115,13 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             error={fieldErrors.product}
             containerStyle={{ marginBottom: 8 }}
             onChangeText={onChangeProduct}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => recipientInputRef.current?.focus()}
           />
 
           <FloatingInput
+            inputRef={recipientInputRef}
             label={FIELD_LABELS.recipientName}
             value={recipient}
             editable={isActive}
@@ -116,6 +129,17 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             error={fieldErrors.recipient}
             containerStyle={{ marginBottom: 8 }}
             onChangeText={onChangeRecipient}
+            returnKeyType={hasAmountField || hasEditableTracking ? "next" : "done"}
+            submitBehavior={hasAmountField || hasEditableTracking ? "submit" : "blurAndSubmit"}
+            onSubmitEditing={() => {
+              if (hasAmountField) {
+                amountInputRef.current?.focus();
+              } else if (hasEditableTracking) {
+                trackingInputRef.current?.focus();
+              } else {
+                Keyboard.dismiss();
+              }
+            }}
           />
 
           {/* Payment Method Toggle */}
@@ -192,6 +216,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                 </Text>
               ) : (
                 <FloatingInput
+                  inputRef={amountInputRef}
                   label={FIELD_LABELS.orderTotal}
                   value={totalAmount}
                   editable={isActive}
@@ -200,12 +225,22 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   keyboardType="numeric"
                   containerStyle={{ marginTop: 8, marginBottom: 0 }}
                   onChangeText={onChangeAmount}
+                  returnKeyType={hasEditableTracking ? "next" : "done"}
+                  submitBehavior={hasEditableTracking ? "submit" : "blurAndSubmit"}
+                  onSubmitEditing={() => {
+                    if (hasEditableTracking) {
+                      trackingInputRef.current?.focus();
+                    } else {
+                      Keyboard.dismiss();
+                    }
+                  }}
                 />
               )}
             </View>
           </View>
 
           <FloatingInput
+            inputRef={trackingInputRef}
             label={FIELD_LABELS.trackingNumber}
             value={trackingId}
             editable={isActive && !isTrackingIdLocked}
@@ -214,6 +249,9 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             autoCapitalize="characters"
             containerStyle={{ marginBottom: 0 }}
             onChangeText={onChangeTrackingId}
+            onFocus={onFocusTrackingId}
+            returnKeyType="done"
+            onSubmitEditing={Keyboard.dismiss}
             rightElement={
               isTrackingIdLocked ? (
                 <View className="bg-[#eff6ff] px-2 py-0.5 rounded-full">

@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableWithoutFeedback,
   Keyboard,
   TouchableOpacity,
   useWindowDimensions,
@@ -14,8 +11,9 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { LoginNarrationHeader } from '../common/LoginNarrationHeader';
-import { FloatingInput } from '../common/FloatingInput';
+import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
 import { AuthButton } from '../common/AuthButton';
+import { KeyboardAwareScrollView } from '../common/KeyboardAwareScrollView';
 import {
   ACTION_LABELS,
   FIELD_LABELS,
@@ -38,6 +36,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ embedded = false }) =>
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const passwordInputRef = useRef<FloatingInputHandle | null>(null);
 
   const handleSubmit = async () => {
     Keyboard.dismiss();
@@ -112,10 +111,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ embedded = false }) =>
           }}
           error={emailError}
           returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordInputRef.current?.focus()}
         />
 
         {/* Password Input */}
         <FloatingInput
+          inputRef={passwordInputRef}
           label={FIELD_LABELS.password}
           secureTextEntry
           value={password}
@@ -172,37 +174,53 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ embedded = false }) =>
   );
 
   if (embedded) {
-    return formContent;
+    return (
+      <KeyboardAwareScrollView
+        lockScrollWhenKeyboardClosed
+        showsVerticalScrollIndicator={false}
+        style={{ flex: 1, backgroundColor: '#ffffff' }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          backgroundColor: '#ffffff',
+          paddingHorizontal: 16,
+          paddingTop: isCompact ? 24 : 32,
+          paddingBottom: isCompact ? 20 : 36,
+        }}
+      >
+        {formContent}
+      </KeyboardAwareScrollView>
+    );
   }
 
   return (
     <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 bg-[#2563eb]"
+      <KeyboardAwareScrollView
+        lockScrollWhenKeyboardClosed
+        showsVerticalScrollIndicator={false}
+        style={{ backgroundColor: '#ffffff' }}
+        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#ffffff' }}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-          <View className="flex-1 bg-[#2563eb]">
-            {/* Top Brand Header */}
-            <AuthBrandHeader
-              title={HUB_INFO.brandName}
-              subtitle={HUB_INFO.portalSubtitle}
-            />
+        {/* Top Brand Header */}
+        <View className="bg-[#2563eb]">
+          <AuthBrandHeader
+            title={HUB_INFO.brandName}
+            subtitle={HUB_INFO.portalSubtitle}
+          />
+          <View className="bg-white rounded-t-[28px] h-7" />
+        </View>
 
-            {/* Main White Sheet with curved top transition */}
-            <View
-              className="flex-1 bg-white rounded-t-[28px] px-4"
-              style={{
-                paddingTop: isCompact ? 24 : 32,
-                paddingBottom: isCompact ? 20 : 36,
-              }}
-            >
-              {/* Form Content Area */}
-              {formContent}
-            </View>
-          </View>
-        </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
+        {/* Main White Sheet with curved top transition */}
+        <View
+          className="flex-1 bg-white px-4"
+          style={{
+            paddingTop: isCompact ? 0 : 4,
+            paddingBottom: isCompact ? 20 : 36,
+          }}
+        >
+          {/* Form Content Area */}
+          {formContent}
+        </View>
+      </KeyboardAwareScrollView>
     </View>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { type ComponentRef, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,12 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { FieldError } from './FieldError';
+import {
+  useKeyboardAwareScroll,
+  type KeyboardTargetView,
+} from './KeyboardAwareScrollView';
+
+export type FloatingInputHandle = ComponentRef<typeof TextInput>;
 
 export interface FloatingInputProps extends TextInputProps {
   label: string;
@@ -26,6 +32,7 @@ export interface FloatingInputProps extends TextInputProps {
   errorColor?: string;
   placeholderColor?: string;
   textColor?: string;
+  inputRef?: React.RefObject<FloatingInputHandle | null>;
 }
 
 export const FloatingInput: React.FC<FloatingInputProps> = ({
@@ -47,17 +54,27 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   errorColor = '#ef4444',
   placeholderColor = '#94a3b8',
   textColor = '#1e293b',
+  inputRef: externalInputRef,
   ...rest
 }) => {
   const { height } = useWindowDimensions();
   const isCompact = height < 700;
+  const keyboardAwareScroll = useKeyboardAwareScroll();
 
   const [isFocused, setIsFocused] = useState(false);
   const [internalValue, setInternalValue] = useState(
     defaultValue !== undefined ? String(defaultValue) : ''
   );
   const [showPassword, setShowPassword] = useState(false);
-  const inputRef = useRef<any>(null);
+  const internalInputRef = useRef<FloatingInputHandle | null>(null);
+  const containerRef = useRef<KeyboardTargetView | null>(null);
+
+  const setCombinedInputRef = (node: FloatingInputHandle | null) => {
+    internalInputRef.current = node;
+    if (externalInputRef) {
+      (externalInputRef as React.MutableRefObject<FloatingInputHandle | null>).current = node;
+    }
+  };
 
   // Controlled vs uncontrolled value resolution
   const isControlled = value !== undefined;
@@ -125,11 +142,11 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   const paddingRight = rightElement ? 48 : isPasswordField ? 44 : 14;
 
   return (
-    <View style={[{ marginBottom: isCompact ? 10 : 12 }, containerStyle]}>
+    <View ref={containerRef} style={[{ marginBottom: isCompact ? 10 : 12 }, containerStyle]}>
       {/* Input Box */}
       <TouchableOpacity
         activeOpacity={1}
-        onPress={() => inputRef.current?.focus()}
+        onPress={() => internalInputRef.current?.focus()}
         style={[
           {
             height: isCompact ? 50 : 54,
@@ -187,11 +204,12 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
           }}
         >
           <TextInput
-            ref={inputRef}
+            ref={setCombinedInputRef}
             value={activeValue}
             onChangeText={handleChangeText}
             onFocus={(e) => {
               setIsFocused(true);
+              keyboardAwareScroll?.scrollToTarget(containerRef.current);
               onFocus?.(e);
             }}
             onBlur={(e) => {

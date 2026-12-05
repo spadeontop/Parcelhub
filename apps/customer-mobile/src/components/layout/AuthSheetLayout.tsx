@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { AuthBrandHeader } from './AuthBrandHeader';
+import { KeyboardAwareScrollView } from '../common/KeyboardAwareScrollView';
 
 interface AuthSheetLayoutProps {
   children: ReactNode;
@@ -18,12 +16,16 @@ interface AuthSheetLayoutProps {
 
 export function AuthSheetLayout({ children, onBack, sheetStyle }: AuthSheetLayoutProps) {
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={styles.root}>
+      <KeyboardAwareScrollView
+        lockScrollWhenKeyboardClosed
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         <AuthBrandHeader onBack={onBack} />
         <View style={[styles.sheet, sheetStyle]}>{children}</View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </View>
   );
 }
 

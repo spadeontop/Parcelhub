@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -9,6 +8,35 @@ import {
 } from 'react-native';
 import { OrderProductBlock, OrderSectionCard } from './OrderDetailPrimitives';
 import { ACTION_LABELS, SECTION_TITLES } from '../../constants/terminology';
+import {
+  KeyboardAwareScrollView,
+  useKeyboardAwareScroll,
+  type KeyboardTargetView,
+} from '../common/KeyboardAwareScrollView';
+
+const UnpaidCancelNotesInput: React.FC<{
+  value: string;
+  onChangeText: (text: string) => void;
+}> = ({ value, onChangeText }) => {
+  const containerRef = useRef<KeyboardTargetView | null>(null);
+  const keyboardAwareScroll = useKeyboardAwareScroll();
+
+  return (
+    <View ref={containerRef}>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => keyboardAwareScroll?.scrollToTarget(containerRef.current, 44)}
+        onContentSizeChange={() => keyboardAwareScroll?.scrollToTarget(containerRef.current, 44)}
+        placeholder="Write any extra details (optional)..."
+        placeholderTextColor="#94a3b8"
+        multiline
+        textAlignVertical="top"
+        className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[12px] p-3 min-h-[76px] text-[12.5px] text-[#0f172a]"
+      />
+    </View>
+  );
+};
 
 export const UNPAID_CANCELLATION_REASONS = [
   'Changed my mind',
@@ -43,10 +71,9 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
   isLoading = false,
 }) => {
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
       className="flex-1 px-[18px]"
       showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingBottom: 32, paddingTop: 4, gap: 14 }}
     >
       {/* Order Summary Card */}
@@ -108,15 +135,7 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
           {SECTION_TITLES.additionalNotes}
         </Text>
 
-        <TextInput
-          value={notes}
-          onChangeText={onChangeNotes}
-          placeholder="Write any extra details (optional)..."
-          placeholderTextColor="#94a3b8"
-          multiline
-          textAlignVertical="top"
-          className="bg-[#f8fafc] border border-[#e2e8f0] rounded-[12px] p-3 min-h-[76px] text-[12.5px] text-[#0f172a]"
-        />
+        <UnpaidCancelNotesInput value={notes} onChangeText={onChangeNotes} />
       </View>
 
       {/* Bottom Actions */}
@@ -153,6 +172,6 @@ export const UnpaidCancelOrderView: React.FC<UnpaidCancelOrderViewProps> = ({
           </Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 };

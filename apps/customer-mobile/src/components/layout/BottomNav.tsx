@@ -5,6 +5,7 @@ import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AnimatedPressable } from '../common/AnimatedPressable';
+import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
 import { NAV_LABELS } from '../../constants/terminology';
 
 interface BottomNavProps {
@@ -15,6 +16,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
   const { navigateTo } = useNavigationUi();
   const { notifications } = useNotifications();
   const { customer } = useAuthSession();
+  const { isKeyboardVisible } = useKeyboardMetrics();
   const unreadCount = notifications.filter((n) => n.unread).length;
 
   const userInitials = useMemo(() => {
@@ -24,6 +26,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
     if (first) return first.slice(0, 2).toUpperCase();
     return 'U';
   }, [customer?.firstName, customer?.lastName]);
+
+  if (isKeyboardVisible) {
+    return null;
+  }
 
   return (
     <View
