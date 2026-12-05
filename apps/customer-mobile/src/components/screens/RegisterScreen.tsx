@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { type ComponentRef, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   Keyboard,
+  KeyboardAvoidingView,
+  ScrollView,
   useWindowDimensions,
 } from 'react-native';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
@@ -11,10 +13,6 @@ import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { FormCardHeader } from '../common/FormCardHeader';
 import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
-import {
-  KeyboardAwareScrollView,
-  type KeyboardScrollViewInstance,
-} from '../common/KeyboardAwareScrollView';
 import { AuthButton } from '../common/AuthButton';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { LegalPolicyModal, type LegalPolicyTab } from '../common/LegalPolicyModal';
@@ -53,7 +51,7 @@ export const RegisterScreen: React.FC = () => {
   const stepDirection: SlideDirection = currentStep >= prevStepRef.current ? 'forward' : 'backward';
   prevStepRef.current = currentStep;
 
-  const scrollRef = useRef<KeyboardScrollViewInstance | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const lastNameInputRef = useRef<FloatingInputHandle | null>(null);
   const middleInitialInputRef = useRef<FloatingInputHandle | null>(null);
   const phoneInputRef = useRef<FloatingInputHandle | null>(null);
@@ -386,13 +384,15 @@ export const RegisterScreen: React.FC = () => {
 
   return (
     <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAwareScrollView
-        scrollRef={scrollRef}
-        lockScrollWhenKeyboardClosed
-        showsVerticalScrollIndicator={false}
-        style={{ backgroundColor: '#ffffff' }}
-        contentContainerStyle={{ flexGrow: 1, backgroundColor: '#ffffff' }}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets={true}
+          style={{ flex: 1, backgroundColor: '#ffffff' }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 120, backgroundColor: '#ffffff' }}
+        >
         {/* Header */}
         <View className="bg-[#2563eb]">
           <AuthBrandHeader
@@ -688,7 +688,8 @@ export const RegisterScreen: React.FC = () => {
               </View>
               </StepTransition>
         </View>
-      </KeyboardAwareScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <LegalPolicyModal
         visible={activePolicyTab !== null}
