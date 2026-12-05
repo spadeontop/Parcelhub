@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { SlideInRight } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
 import { AuthButton } from '../common/AuthButton';
-import { FloatingInput } from '../common/FloatingInput';
+import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
 import { FormCardHeader } from '../common/FormCardHeader';
 import { PasswordRequirements } from '../common/PasswordRequirements';
 import { getPasswordRequirements } from '../../utils/authValidation';
@@ -49,6 +49,7 @@ function PasswordStep({
 }) {
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const confirmationInputRef = useRef<FloatingInputHandle | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<{ field: 'password' | 'confirmation'; message: string } | null>(null);
 
@@ -109,9 +110,13 @@ function PasswordStep({
               isPassword
               value={password}
               onChangeText={(value) => { setPassword(value); setError(null); }}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => confirmationInputRef.current?.focus()}
             />
             <PasswordRequirements password={password} />
             <FloatingInput
+              inputRef={confirmationInputRef}
               label={FIELD_LABELS.confirmNewPassword}
               accessibilityLabel={FIELD_LABELS.confirmNewPassword}
               autoCapitalize="none"

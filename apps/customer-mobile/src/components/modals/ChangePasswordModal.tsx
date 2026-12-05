@@ -1,17 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableWithoutFeedback,
   Keyboard,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useToast } from '../../context/ToastContext';
-import { FloatingInput } from '../common/FloatingInput';
+import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
+import { KeyboardAwareModalContainer } from '../common/KeyboardAwareModalContainer';
 import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
 
 interface ChangePasswordModalProps {
@@ -36,6 +33,10 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   const [timerSeconds, setTimerSeconds] = useState<number>(299); // 04:59
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const [codeSent, setCodeSent] = useState<boolean>(false);
+
+  const newPasswordRef = useRef<FloatingInputHandle | null>(null);
+  const confirmPasswordRef = useRef<FloatingInputHandle | null>(null);
+  const verificationCodeRef = useRef<FloatingInputHandle | null>(null);
 
   // Real-time password criteria
   const hasMinLength = newPassword.length >= 8;
@@ -121,91 +122,64 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   };
 
   return (
-    <Modal
+    <KeyboardAwareModalContainer
       visible={visible}
-      transparent
-      animationType="fade"
       onRequestClose={onClose}
-    >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View
-          className="flex-1 justify-center items-center px-4"
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
-        >
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            className="w-full max-w-[360px]"
+      header={
+        <View className="flex-row items-center justify-between pb-3 border-b border-[#f1f5f9]">
+          <View className="flex-1 pr-2">
+            <Text className="text-[16px] font-bold text-[#1e293b]">
+              Change Password
+            </Text>
+            <Text className="text-[11px] font-medium text-[#64748b]">
+              Update your account security credentials
+            </Text>
+          </View>
+
+          {/* Close Button */}
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={onClose}
+            className="w-7 h-7 rounded-full bg-[#f1f5f9] items-center justify-center -mr-1 -mt-0.5"
+            accessibilityLabel="Close"
           >
-            <View
-              className="bg-white rounded-[20px] p-[18px] border border-[#f1f5f9]"
-              style={{
-                shadowColor: '#000000',
-                shadowOffset: { width: 0, height: 12 },
-                shadowOpacity: 0.15,
-                shadowRadius: 28,
-                elevation: 10,
-              }}
-            >
-              {/* Header */}
-              <View className="flex-row items-center justify-between pb-3 border-b border-[#f1f5f9]">
-                <View className="flex-row items-center flex-1 pr-2">
-                  <View className="w-9 h-9 rounded-[10px] bg-[#eff6ff] items-center justify-center mr-3">
-                    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                      <Path
-                        d="M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z"
-                        stroke="#2563eb"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </Svg>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-[16px] font-bold text-[#1e293b]">
-                      Change Password
-                    </Text>
-                    <Text className="text-[11px] font-medium text-[#64748b]">
-                      Update your account security credentials
-                    </Text>
-                  </View>
-                </View>
+            <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M18 6L6 18M6 6l12 12"
+                stroke="#64748b"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </TouchableOpacity>
+        </View>
+      }
+    >
+      {/* Form Fields using FloatingInput */}
+      <View>
+        {/* Field 1: Current Password */}
+        <FloatingInput
+          label={FIELD_LABELS.currentPassword}
+          value={currentPassword}
+          onChangeText={setCurrentPassword}
+          secureTextEntry
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => newPasswordRef.current?.focus()}
+        />
 
-                {/* Close Button */}
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={onClose}
-                  className="w-7 h-7 rounded-full bg-[#f1f5f9] items-center justify-center -mr-1 -mt-0.5"
-                  accessibilityLabel="Close"
-                >
-                  <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                    <Path
-                      d="M18 6L6 18M6 6l12 12"
-                      stroke="#64748b"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </Svg>
-                </TouchableOpacity>
-              </View>
-
-              {/* Form Fields using FloatingInput */}
-              <View className="pt-[14px]">
-                {/* Field 1: Current Password */}
-                <FloatingInput
-                  label={FIELD_LABELS.currentPassword}
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
-                  secureTextEntry
-                />
-
-                {/* Field 2: New Password */}
-                <FloatingInput
-                  label={FIELD_LABELS.newPassword}
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  secureTextEntry
-                />
+        {/* Field 2: New Password */}
+        <FloatingInput
+          inputRef={newPasswordRef}
+          label={FIELD_LABELS.newPassword}
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secureTextEntry
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+        />
 
                 {/* Password Strength Requirement Indicators (shown while typing new password) */}
                 {newPassword.length > 0 && (
@@ -250,20 +224,27 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
                 {/* Field 3: Confirm Password */}
                 <FloatingInput
+                  inputRef={confirmPasswordRef}
                   label={FIELD_LABELS.confirmPassword}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   secureTextEntry
                   error={isConfirmMismatch ? 'Passwords do not match.' : undefined}
+                  returnKeyType="next"
+                  submitBehavior="submit"
+                  onSubmitEditing={() => verificationCodeRef.current?.focus()}
                 />
 
                 {/* Field 4: Verification Code */}
                 <FloatingInput
+                  inputRef={verificationCodeRef}
                   label={FIELD_LABELS.verificationCode}
                   value={verificationCode}
                   onChangeText={setVerificationCode}
                   keyboardType="number-pad"
                   maxLength={6}
+                  returnKeyType="done"
+                  onSubmitEditing={Keyboard.dismiss}
                   rightElement={
                     isTimerRunning && timerSeconds > 0 ? (
                       <TouchableOpacity
@@ -337,13 +318,9 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                       {ACTION_LABELS.cancel}
                     </Text>
                   </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
         </View>
-      </TouchableWithoutFeedback>
-    </Modal>
+      </View>
+    </KeyboardAwareModalContainer>
   );
 };
 
