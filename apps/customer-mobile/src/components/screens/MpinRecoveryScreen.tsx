@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
+import Animated, { SlideInRight } from 'react-native-reanimated';
+import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
 import { FieldError } from '../common/FieldError';
 import { MpinDots, MPIN_LENGTH } from '../common/MpinDots';
 import { NumericKeypad } from '../common/NumericKeypad';
@@ -114,9 +116,11 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
     setErrorMessage(null);
   };
 
+  const stepSlideIn = SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
+
   return (
     <AuthSheetLayout onBack={isConfirming || isSubmitting ? undefined : onBack}>
-      <View style={styles.content}>
+      <Animated.View entering={stepSlideIn} style={styles.content}>
         <View style={styles.account}>
           <Text style={styles.email}>{email}</Text>
           <Text style={styles.step}>STEP 3 OF 3</Text>
@@ -148,7 +152,7 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
         >
           {isConfirming ? 'Re-enter new MPIN' : 'Cancel Reset'}
         </Text>
-      </View>
+      </Animated.View>
     </AuthSheetLayout>
   );
 }

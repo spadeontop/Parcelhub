@@ -15,7 +15,8 @@ import { SuccessBadge } from '../common/SuccessBadge';
 import { isValidEmail } from '../../utils/authValidation';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { StepTransition } from '../common/StepTransition';
-import type { SlideDirection } from '../common/motion';
+import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
+import { MOTION_DURATION, MOTION_EASING, type SlideDirection } from '../common/motion';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
 
 type Step = 'email' | 'code' | 'reset' | 'success';
@@ -200,68 +201,77 @@ export function RecoveryFlow({
   const resendTime = `${Math.floor(resendSeconds / 60)}:${String(resendSeconds % 60).padStart(2, '0')}`;
 
   if (step === 'success') {
+    const successSlideIn = SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
+    const copyFadeIn = FadeIn.duration(200).delay(60);
+
     return (
       <AuthSheetLayout>
-        <View style={styles.successContent}>
-          <SuccessBadge />
-          <Text accessibilityRole="header" style={styles.successTitle}>{copy.successTitle}</Text>
-          <Text style={[styles.description, styles.centerText, styles.successDescription]}>
-            {copy.successDescription}
-          </Text>
-        </View>
-        <View style={styles.successAction}>
-          <AuthButton label={copy.doneLabel} onPress={onDone ?? onExit} />
-        </View>
+        <Animated.View entering={successSlideIn}>
+          <View style={styles.successContent}>
+            <SuccessBadge />
+            <Animated.View entering={copyFadeIn}>
+              <Text accessibilityRole="header" style={styles.successTitle}>{copy.successTitle}</Text>
+              <Text style={[styles.description, styles.centerText, styles.successDescription]}>
+                {copy.successDescription}
+              </Text>
+            </Animated.View>
+          </View>
+          <Animated.View entering={copyFadeIn} style={styles.successAction}>
+            <AuthButton label={copy.doneLabel} onPress={onDone ?? onExit} />
+          </Animated.View>
+        </Animated.View>
       </AuthSheetLayout>
     );
   }
 
   return (
     <AuthSheetLayout onBack={goBack}>
-      <StepTransition stepKey={step} direction={stepDirection} style={styles.form}>
-        {step === 'email' && (
-          <>
-            <FormCardHeader
-              step={1}
-              totalSteps={3}
-              title={copy.title}
-              subtitle={copy.subtitle}
-            />
-            <View style={styles.emailField}>
-              <FloatingInput
-                label="Email"
-                accessibilityLabel="Email"
-                autoCapitalize="none"
-                autoCorrect={false}
-                error={error?.field === 'email' ? error.message : undefined}
-                containerStyle={styles.field}
-                value={email}
-                autoComplete="email"
-                keyboardType="email-address"
-                onChangeText={(value) => { setEmail(value); setError(null); }}
-                onSubmitEditing={requestCode}
-                returnKeyType="done"
-              />
-            </View>
-            <View style={styles.emailAction}>
-              <AuthButton label={copy.sendLabel} onPress={requestCode} isLoading={isSubmitting} />
-            </View>
-            <Text style={styles.footer}>
-              {copy.rememberPrompt}{' '}
-              <Text accessibilityRole="link" onPress={onExit} style={styles.link}>{copy.exitLabel}</Text>
-            </Text>
-          </>
-        )}
+      <View style={styles.form}>
+        <FormCardHeader
+          step={step === 'email' ? 1 : 2}
+          totalSteps={3}
+          title={step === 'email' ? copy.title : copy.verifyTitle}
+          subtitle={
+            step === 'email' ? (
+              copy.subtitle
+            ) : (
+              <>{copy.codePrompt} <Text style={styles.emailAddress}>{email}</Text></>
+            )
+          }
+        />
 
-        {step === 'code' && (
-          <>
-            <FormCardHeader
-              step={2}
-              totalSteps={3}
-              title={copy.verifyTitle}
-              subtitle={<>{copy.codePrompt} <Text style={styles.emailAddress}>{email}</Text></>}
-            />
-            <View style={styles.codeField}>
+        <StepTransition stepKey={step} direction={stepDirection}>
+          {step === 'email' && (
+            <>
+              <View style={styles.emailField}>
+                <FloatingInput
+                  label="Email"
+                  accessibilityLabel="Email"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  error={error?.field === 'email' ? error.message : undefined}
+                  containerStyle={styles.field}
+                  value={email}
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  onChangeText={(value) => { setEmail(value); setError(null); }}
+                  onSubmitEditing={requestCode}
+                  returnKeyType="done"
+                />
+              </View>
+              <View style={styles.emailAction}>
+                <AuthButton label={copy.sendLabel} onPress={requestCode} isLoading={isSubmitting} />
+              </View>
+              <Text style={styles.footer}>
+                {copy.rememberPrompt}{' '}
+                <Text accessibilityRole="link" onPress={onExit} style={styles.link}>{copy.exitLabel}</Text>
+              </Text>
+            </>
+          )}
+
+          {step === 'code' && (
+            <>
+              <View style={styles.codeField}>
               <VerificationCodeInput
                 autoFocus
                 value={code}
@@ -291,8 +301,8 @@ export function RecoveryFlow({
             <Text accessibilityRole="link" onPress={goBack} style={styles.changeEmail}>{copy.changeEmailLabel}</Text>
           </>
         )}
-
-      </StepTransition>
+        </StepTransition>
+      </View>
     </AuthSheetLayout>
   );
 }

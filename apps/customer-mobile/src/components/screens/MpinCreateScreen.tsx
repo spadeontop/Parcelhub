@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
+import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useToast } from '../../context/ToastContext';
@@ -107,18 +109,25 @@ export function MpinCreateScreen() {
   };
 
   if (isComplete) {
+    const successSlideIn = SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
+    const copyFadeIn = FadeIn.duration(200).delay(60);
+
     return (
       <AuthSheetLayout sheetStyle={styles.sheet}>
-        <View style={styles.successContent}>
-          <SuccessBadge />
-          <Text accessibilityRole="header" style={styles.successTitle}>You&apos;re all set!</Text>
-          <Text style={styles.successDescription}>
-            {'Your account and 4-digit MPIN are ready.\nStart tracking orders and hub pickups now.'}
-          </Text>
-        </View>
-        <View style={styles.successAction}>
-          <AuthButton label="Continue" onPress={goHome} />
-        </View>
+        <Animated.View entering={successSlideIn}>
+          <View style={styles.successContent}>
+            <SuccessBadge />
+            <Animated.View entering={copyFadeIn}>
+              <Text accessibilityRole="header" style={styles.successTitle}>You&apos;re all set!</Text>
+              <Text style={styles.successDescription}>
+                {'Your account and 4-digit MPIN are ready.\nStart tracking orders and hub pickups now.'}
+              </Text>
+            </Animated.View>
+          </View>
+          <Animated.View entering={copyFadeIn} style={styles.successAction}>
+            <AuthButton label="Continue" onPress={goHome} />
+          </Animated.View>
+        </Animated.View>
       </AuthSheetLayout>
     );
   }
