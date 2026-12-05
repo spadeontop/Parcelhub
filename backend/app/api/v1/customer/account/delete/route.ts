@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import bcrypt from "bcryptjs";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -14,6 +14,13 @@ import {
   authenticateCustomerRequest,
   customerAuthErrorResponse,
 } from "@/app/lib/v1/auth";
+import { verifyV1Token } from "@/app/lib/v1/jwt";
+import {
+  AUTO_CANCEL_DRAFT_STATUSES,
+  activeOrdersBlockedResponse,
+  getCustomerBlockingOrderCounts,
+} from "@/app/lib/v1/account-deletion";
+import { sendAccountDeletedEmail } from "@/app/lib/v1/email";
 import { recordOrderAudit } from "@/app/lib/v1/audit";
 import {
   hashBlacklistedEmail,
@@ -23,18 +30,7 @@ import { jsonError, jsonSuccess } from "@/app/lib/response";
 import type {
   CustomerDeleteAccountReq,
   CustomerDeleteAccountRes,
-  OrderStatus,
 } from "@/app/types/v1/api";
-
-const ACTIVE_BLOCKING_STATUSES: OrderStatus[] = [
-  "AWAITING_PARCEL",
-  "READY_TO_CLAIM",
-];
-
-const AUTO_CANCEL_DRAFT_STATUSES: OrderStatus[] = [
-  "PENDING_INITIALIZATION",
-  "PAYMENT_REQUIRED",
-];
 
 export async function POST(request: NextRequest) {
   const auth = await authenticateCustomerRequest(request);
@@ -49,9 +45,35 @@ export async function POST(request: NextRequest) {
     return jsonError("Invalid request body", 400);
   }
 
+  const deleteAccountToken =
+    typeof body?.deleteAccountToken === "string" ? body.deleteAccountToken.trim() : "";
+  if (!deleteAccountToken) {
+    return jsonError(
+      "Email verification is required before deleting your account",
+      400,
+      "MissingDeleteToken"
+    );
+  }
+
   const password = typeof body?.password === "string" ? body.password : "";
   if (!password) {
     return jsonError("Password is required to delete your account", 400);
+  }
+
+  const { payload: deleteTokenPayload, error: deleteTokenError } = await verifyV1Token(
+    deleteAccountToken,
+    "ACCOUNT_DELETION"
+  );
+  if (
+    !deleteTokenPayload ||
+    deleteTokenError ||
+    deleteTokenPayload.userId !== auth.customer.id
+  ) {
+    return jsonError(
+      "Your email verification session has expired. Please request a new code.",
+      401,
+      "InvalidDeleteToken"
+    );
   }
 
   try {
@@ -63,8 +85,10 @@ export async function POST(request: NextRequest) {
       columns: {
         id: true,
         email: true,
+        firstName: true,
         phoneNumber: true,
         passwordHash: true,
+        tokenVersion: true,
         blacklisted: true,
         blacklistReason: true,
       },
@@ -74,13 +98,24 @@ export async function POST(request: NextRequest) {
       return jsonError("Account not found", 404, "Not Found");
     }
 
+    if ((deleteTokenPayload.tv ?? 0) !== customerRow.tokenVersion) {
+      return jsonError(
+        "Your email verification session has expired. Please request a new code.",
+        401,
+        "InvalidDeleteToken"
+      );
+    }
+
     const isPasswordValid = await bcrypt.compare(
       password,
       customerRow.passwordHash
     );
     if (!isPasswordValid) {
-      return jsonError("Incorrect password", 401, "Unauthorized");
+      return jsonError("Incorrect password", 401, "InvalidCredentials");
     }
+
+    const originalEmail = customerRow.email;
+    const originalFirstName = customerRow.firstName;
 
     const now = new Date();
     const nowIso = now.toISOString();
@@ -111,33 +146,10 @@ export async function POST(request: NextRequest) {
       }
 
       // 1. Check for unsettled orders (active parcels or unrefunded paid cancellations)
-      const [activeRows, pendingRefundRows] = await Promise.all([
+      const { activeOrders, pendingRefunds } = await getCustomerBlockingOrderCounts(
+        locked.id,
         tx
-          .select({ count: sql<number>`count(*)::int` })
-          .from(orders)
-          .where(
-            and(
-              eq(orders.customerId, locked.id),
-              inArray(orders.status, ACTIVE_BLOCKING_STATUSES)
-            )
-          ),
-        tx
-          .select({ count: sql<number>`count(*)::int` })
-          .from(orders)
-          .where(
-            and(
-              eq(orders.customerId, locked.id),
-              eq(orders.status, "CANCELLED"),
-              eq(orders.isRefunded, false),
-              sql`${orders.activatedAt} IS NOT NULL`,
-              sql`${orders.amountReceived} > 0`,
-              eq(orders.courierPaid, false)
-            )
-          ),
-      ]);
-
-      const activeOrders = Number(activeRows[0]?.count ?? 0);
-      const pendingRefunds = Number(pendingRefundRows[0]?.count ?? 0);
+      );
 
       if (activeOrders > 0 || pendingRefunds > 0) {
         return { kind: "BLOCKED", activeOrders, pendingRefunds };
@@ -264,18 +276,20 @@ export async function POST(request: NextRequest) {
     }
 
     if (outcome.kind === "BLOCKED") {
-      return NextResponse.json(
-        {
-          error: "ActiveOrdersExist",
-          message:
-            "You cannot delete your account while you have active parcels or pending cash refunds.",
-          blockingCounts: {
-            activeOrders: outcome.activeOrders,
-            pendingRefunds: outcome.pendingRefunds,
-          },
-        },
-        { status: 409 }
-      );
+      return activeOrdersBlockedResponse({
+        activeOrders: outcome.activeOrders,
+        pendingRefunds: outcome.pendingRefunds,
+      });
+    }
+
+    // Best-effort post-deletion confirmation email to the original address captured pre-anonymization
+    try {
+      await sendAccountDeletedEmail({
+        to: originalEmail,
+        firstName: originalFirstName,
+      });
+    } catch (emailErr) {
+      console.warn("[Customer Delete Account Confirmation Email Warning]:", emailErr);
     }
 
     const response: CustomerDeleteAccountRes = {
