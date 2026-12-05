@@ -180,26 +180,28 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
               </TouchableOpacity>
             </View>
 
-            {isAlreadyPaid ? (
-              <Text
-                className={`text-[11.5px] text-right mt-1.5 px-2 ${
-                  isActive ? "text-[#215cd4]" : "text-[#64748b]"
-                }`}
-              >
-                Prepaid, no cash to collect upon delivery.
-              </Text>
-            ) : (
-              <FloatingInput
-                label="Total Amount"
-                value={totalAmount}
-                editable={isActive}
-                focusedBorderColor={BRAND_BLUE}
-                error={fieldErrors.amount || amountError}
-                keyboardType="numeric"
-                containerStyle={{ marginTop: 8, marginBottom: 0 }}
-                onChangeText={onChangeAmount}
-              />
-            )}
+            <View style={{ minHeight: 56, justifyContent: "center" }}>
+              {isAlreadyPaid ? (
+                <Text
+                  className={`text-[11.5px] text-right px-2 ${
+                    isActive ? "text-[#215cd4]" : "text-[#64748b]"
+                  }`}
+                >
+                  Prepaid, no cash to collect upon delivery.
+                </Text>
+              ) : (
+                <FloatingInput
+                  label="Total Amount"
+                  value={totalAmount}
+                  editable={isActive}
+                  focusedBorderColor={BRAND_BLUE}
+                  error={fieldErrors.amount || amountError}
+                  keyboardType="numeric"
+                  containerStyle={{ marginTop: 8, marginBottom: 0 }}
+                  onChangeText={onChangeAmount}
+                />
+              )}
+            </View>
           </View>
 
           <FloatingInput
