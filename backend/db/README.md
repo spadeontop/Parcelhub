@@ -23,6 +23,7 @@ Stores registered customer accounts and authentication/security states.
 | `mpin` | `TEXT` | `NULLABLE` | Bcrypt-hashed 4-digit security PIN for parcel claim and session unlocking. |
 | `blacklisted` | `BOOLEAN` | `NOT NULL`, `DEFAULT false` | Suspension flag; prevents creating or initializing new orders. |
 | `blacklist_reason`| `TEXT` | `NULLABLE` | Staff or admin reason for suspension. |
+| `deleted_at` | `TIMESTAMPTZ`| `NULLABLE` | Soft-delete timestamp set when a customer deletes and anonymizes their account (see `docs/ACCOUNT_DELETION.md`). |
 | `created_at` | `TIMESTAMPTZ`| `NOT NULL`, `DEFAULT now()` | Account creation timestamp. |
 | `updated_at` | `TIMESTAMPTZ`| `NOT NULL`, `DEFAULT now()` | Last account update timestamp. |
 
@@ -123,6 +124,19 @@ Runtime configuration key-value store (e.g. OCR verification toggles).
 
 ---
 
+### 7. `blacklisted_identifiers` Table
+Stores non-reversible `HMAC-SHA256` hashes of emails and phone numbers from blacklisted customers who deleted their accounts, preventing blacklist evasion on re-registration without retaining plaintext PII.
+
+| Column | SQL Type | Constraints / Attributes | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | UUIDv7 (`$defaultFn: () => uuidv7()`). |
+| `identifier_type` | `TEXT` | `NOT NULL` | `"EMAIL"` or `"PHONE"`. |
+| `identifier_hash` | `TEXT` | `NOT NULL`, `UNIQUE` | Keyed `HMAC-SHA256` hex digest (`app/lib/v1/blacklist-hash.ts`). |
+| `reason` | `TEXT` | `NULLABLE` | Moderation reason carried over from the deleted account. |
+| `created_at` | `TIMESTAMPTZ`| `NOT NULL`, `DEFAULT now()` | Record creation timestamp. |
+
+---
+
 ## ⚡ Useful Team Commands
 
 For complete Vercel & Supabase hosting instructions, refer to the [Deployment Guide](../DEPLOYMENT.md).
@@ -141,6 +155,7 @@ npx drizzle-kit generate
 
 # Run V1 API route automated test suites
 npm run test:v1:customer
+npm run test:v1:account-deletion
 npm run test:v1:staff
 npm run test:v1:notification
 ```
