@@ -13,6 +13,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useToast } from '../../context/ToastContext';
 import { FloatingInput } from '../common/FloatingInput';
+import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
 
 interface EditContactModalProps {
   visible: boolean;
@@ -147,7 +148,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
                       Edit Contact Details
                     </Text>
                     <Text className="text-[11px] font-medium text-[#64748b]">
-                      Update your recipient identity &amp; info
+                      Update your name and phone number
                     </Text>
                   </View>
                 </View>
@@ -178,7 +179,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
                   {/* First Name */}
                   <View className="flex-1">
                     <FloatingInput
-                      label="First name"
+                      label={FIELD_LABELS.firstName}
                       value={firstName}
                       onChangeText={setFirstName}
                       autoCapitalize="words"
@@ -188,7 +189,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
                   {/* M.I. */}
                   <View className="w-[80px]">
                     <FloatingInput
-                      label="M.I."
+                      label={FIELD_LABELS.middleInitialShort}
                       value={middleInitial}
                       onChangeText={setMiddleInitial}
                       maxLength={2}
@@ -199,7 +200,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
 
                 {/* Row 2: Last Name */}
                 <FloatingInput
-                  label="Last name"
+                  label={FIELD_LABELS.lastName}
                   value={lastName}
                   onChangeText={setLastName}
                   autoCapitalize="words"
@@ -207,7 +208,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
 
                 {/* Row 3: Phone number */}
                 <FloatingInput
-                  label="Phone number"
+                  label={FIELD_LABELS.phoneNumber}
                   value={phoneNumber}
                   onChangeText={setPhoneNumber}
                   keyboardType="phone-pad"
@@ -215,7 +216,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
 
                 {/* Row 4: Verification Code */}
                 <FloatingInput
-                  label="Verification Code"
+                  label={FIELD_LABELS.verificationCode}
                   value={verificationCode}
                   onChangeText={setVerificationCode}
                   keyboardType="number-pad"
@@ -236,7 +237,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
                         onPress={handleSendCode}
                       >
                         <Text className="text-[12px] font-bold text-[#2563eb]">
-                          Send Code
+                          {ACTION_LABELS.sendCode}
                         </Text>
                       </TouchableOpacity>
                     )
@@ -280,7 +281,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
                     className="flex-1 h-[44px] bg-[#2563eb] rounded-[12px] items-center justify-center active:bg-blue-700"
                   >
                     <Text className="text-[14px] font-bold text-white">
-                      Save Changes
+                      {ACTION_LABELS.saveChanges}
                     </Text>
                   </TouchableOpacity>
 
@@ -290,7 +291,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
                     className="flex-1 h-[44px] bg-white border border-[#cbd5e1] rounded-[12px] items-center justify-center active:bg-slate-50"
                   >
                     <Text className="text-[14px] font-bold text-[#334155]">
-                      Discard Changes
+                      {ACTION_LABELS.cancel}
                     </Text>
                   </TouchableOpacity>
                 </View>

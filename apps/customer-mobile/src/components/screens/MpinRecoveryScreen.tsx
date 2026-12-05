@@ -8,17 +8,18 @@ import { authApi } from '../../services/authApi';
 import type { MPIN } from '../../types/api';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
 import { RecoveryFlow, type RecoveryCopy } from './RecoveryFlow';
+import { ACTION_LABELS } from '../../constants/terminology';
 
 const copy: RecoveryCopy = {
   title: 'Reset MPIN',
   subtitle: 'Enter your registered email to verify your account and set a new MPIN.',
-  sendLabel: 'Send Verification Code',
+  sendLabel: ACTION_LABELS.sendCode,
   rememberPrompt: 'Remember your MPIN?',
   exitLabel: 'Enter MPIN',
-  verifyTitle: 'Verify your identity',
+  verifyTitle: 'Verify your email',
   codePrompt: 'Enter the 6-digit code sent to',
-  changeEmailLabel: 'Not You?',
-  successTitle: 'MPIN updated',
+  changeEmailLabel: 'Use a different email',
+  successTitle: 'MPIN Updated',
   successDescription: 'Your new 4-digit MPIN is active.\nUse it to confirm pickups and sign in faster.',
   doneLabel: 'Continue',
 };
@@ -125,7 +126,7 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
           {isConfirming ? 'Confirm your 4-digit MPIN' : 'Create new 4-digit MPIN'}
         </Text>
         <Text style={styles.subtitle}>
-          {isConfirming ? 'Re-enter your new MPIN to save changes' : 'Avoid sequential numbers like 1234'}
+          {isConfirming ? 'Re-enter your new MPIN to save changes.' : 'Avoid sequential numbers like 1234.'}
         </Text>
         <MpinDots filledCount={entry.length} style={styles.dots} />
         {isSubmitting && <ActivityIndicator color="#2563eb" size="small" style={styles.loader} />}
@@ -146,7 +147,7 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
           style={styles.link}
           onPress={isSubmitting ? undefined : isConfirming ? resetEntry : onExit}
         >
-          {isConfirming ? 'Re-enter new MPIN' : 'Cancel Reset'}
+          {isConfirming ? 'Re-enter New MPIN' : 'Cancel Reset'}
         </Text>
       </View>
     </AuthSheetLayout>

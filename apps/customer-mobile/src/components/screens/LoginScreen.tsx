@@ -16,6 +16,11 @@ import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { LoginNarrationHeader } from '../common/LoginNarrationHeader';
 import { FloatingInput } from '../common/FloatingInput';
 import { AuthButton } from '../common/AuthButton';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  HUB_INFO,
+} from '../../constants/terminology';
 
 export const LoginScreen: React.FC = () => {
   const { navigateTo } = useNavigationUi();
@@ -37,7 +42,7 @@ export const LoginScreen: React.FC = () => {
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setEmailError('Please enter your email.');
+      setEmailError('Please enter your email address.');
       return;
     }
     if (!password) {
@@ -51,7 +56,7 @@ export const LoginScreen: React.FC = () => {
       // Clear password from state upon successful login
       setPassword('');
     } catch (err: any) {
-      const rawMessage = err?.message || 'Login failed. Please check your credentials.';
+      const rawMessage = err?.message || 'Sign in failed. Please check your credentials.';
       const status = err?.statusCode;
       const errorType = err?.error;
       const msg = rawMessage.toLowerCase();
@@ -89,8 +94,8 @@ export const LoginScreen: React.FC = () => {
           <View className="flex-1 bg-[#2563eb]">
             {/* Top Brand Header */}
             <AuthBrandHeader
-              title="ParcelHub"
-              subtitle="Customer Mobile Portal"
+              title={HUB_INFO.brandName}
+              subtitle={HUB_INFO.portalSubtitle}
             />
 
             {/* Main White Sheet with curved top transition */}
@@ -115,7 +120,7 @@ export const LoginScreen: React.FC = () => {
                 <View>
                   {/* Email Input */}
                   <FloatingInput
-                    label="Email"
+                    label={FIELD_LABELS.emailAddress}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     value={email}
@@ -129,7 +134,7 @@ export const LoginScreen: React.FC = () => {
 
                   {/* Password Input */}
                   <FloatingInput
-                    label="Password"
+                    label={FIELD_LABELS.password}
                     secureTextEntry
                     value={password}
                     onChangeText={(val) => {
@@ -158,7 +163,7 @@ export const LoginScreen: React.FC = () => {
                 {/* Actions Area: Sign In Button & Sign Up link placed directly below the input fields */}
                 <View className="gap-3.5 mt-1">
                   <AuthButton
-                    label="Sign In"
+                    label={ACTION_LABELS.signIn}
                     variant="primary"
                     disabled={isLoading}
                     onPress={handleSubmit}
@@ -176,7 +181,7 @@ export const LoginScreen: React.FC = () => {
                       className="py-1"
                     >
                       <Text className="text-[13px] font-bold text-[#2563eb]">
-                        Sign Up
+                        {ACTION_LABELS.signUp}
                       </Text>
                     </TouchableOpacity>
                   </View>

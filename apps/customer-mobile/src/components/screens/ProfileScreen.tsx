@@ -17,6 +17,13 @@ import { EditContactModal } from '../modals/EditContactModal';
 import { ChangePasswordModal } from '../modals/ChangePasswordModal';
 import { DeleteAccountModal } from '../modals/DeleteAccountModal';
 import { SignOutModal } from '../modals/SignOutModal';
+import {
+  ACTION_LABELS,
+  FIELD_LABELS,
+  ORDER_FALLBACKS,
+  SCREEN_TITLES,
+  SECTION_TITLES,
+} from '../../constants/terminology';
 
 // Masking helpers
 function getMaskedEmail(email?: string): string {
@@ -63,7 +70,7 @@ export const ProfileScreen: React.FC = () => {
     customer?.lastName,
   ]
     .filter(Boolean)
-    .join(' ') || 'Customer Profile';
+    .join(' ') || ORDER_FALLBACKS.customerProfile;
 
   return (
     <View className="flex-1 bg-[#2563eb]">
@@ -71,8 +78,8 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Top Header */}
       <AppHeader
-        title="Account Settings"
-        subtitle="PROFILE & SECURITY"
+        title={SCREEN_TITLES.profile}
+        subtitle={SCREEN_TITLES.profileSubtitle}
       />
 
       {/* Main Sheet with Curved Transition */}
@@ -96,7 +103,7 @@ export const ProfileScreen: React.FC = () => {
             {/* Header with Title and Edit Link */}
             <View className="flex-row items-center justify-between pb-3 border-b border-[#f1f5f9]">
               <Text className="text-[12px] font-bold tracking-[0.6px] text-[#64748b] uppercase">
-                CONTACT & DETAILS
+                {SECTION_TITLES.contactAndDetails}
               </Text>
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -113,7 +120,7 @@ export const ProfileScreen: React.FC = () => {
             {/* Full Name Row */}
             <View className="flex-row items-center justify-between py-3 border-b border-[#f8fafc]">
               <Text className="text-[12px] font-normal text-[#64748b]">
-                Full Name
+                {FIELD_LABELS.fullName}
               </Text>
               <Text className="text-[14px] font-bold text-[#1e293b]">
                 {fullName}
@@ -123,7 +130,7 @@ export const ProfileScreen: React.FC = () => {
             {/* Email Address Row */}
             <View className="flex-row items-center justify-between py-3 border-b border-[#f8fafc]">
               <Text className="text-[12px] font-normal text-[#64748b]">
-                Email Address
+                {FIELD_LABELS.emailAddress}
               </Text>
               <Text className="text-[12px] font-bold font-mono text-[#1e293b]">
                 {maskedEmail}
@@ -133,7 +140,7 @@ export const ProfileScreen: React.FC = () => {
             {/* Phone Number Row */}
             <View className="flex-row items-center justify-between py-3">
               <Text className="text-[12px] font-normal text-[#64748b]">
-                Phone Number
+                {FIELD_LABELS.phoneNumber}
               </Text>
               <Text className="text-[14px] font-bold text-[#1e293b] tracking-[0.7px]">
                 {maskedPhone}
@@ -155,7 +162,7 @@ export const ProfileScreen: React.FC = () => {
             {/* Header */}
             <View className="pb-3 border-b border-[#f1f5f9]">
               <Text className="text-[12px] font-bold tracking-[0.6px] text-[#64748b] uppercase">
-                SECURITY & LOGIN
+                {SECTION_TITLES.securityAndSignIn}
               </Text>
             </View>
 
@@ -163,7 +170,7 @@ export const ProfileScreen: React.FC = () => {
             <View className="flex-row items-center justify-between py-3.5">
               <View>
                 <Text className="text-[12px] font-normal text-[#64748b]">
-                  Password
+                  {FIELD_LABELS.password}
                 </Text>
                 <Text className="text-[12px] font-bold text-[#1e293b] tracking-[1.2px] mt-0.5">
                   ••••••••
@@ -197,7 +204,7 @@ export const ProfileScreen: React.FC = () => {
             {/* Header */}
             <View className="pb-3 border-b border-[#f1f5f9]">
               <Text className="text-[12px] font-bold tracking-[0.6px] text-[#64748b] uppercase">
-                PREFERENCES
+                {SECTION_TITLES.preferences}
               </Text>
             </View>
 
@@ -208,7 +215,7 @@ export const ProfileScreen: React.FC = () => {
                   Push Notifications
                 </Text>
                 <Text className="text-[11px] font-normal text-[#94a3b8] mt-0.5">
-                  Receive parcel arrivals and claim status updates
+                  Receive order updates and parcel arrival alerts
                 </Text>
               </View>
               <Switch
@@ -278,7 +285,7 @@ export const ProfileScreen: React.FC = () => {
               />
             </Svg>
             <Text className="text-[14px] font-bold text-[#334155] tracking-[0.35px] ml-2">
-              Sign Out
+              {ACTION_LABELS.signOut}
             </Text>
           </TouchableOpacity>
         </ScrollView>

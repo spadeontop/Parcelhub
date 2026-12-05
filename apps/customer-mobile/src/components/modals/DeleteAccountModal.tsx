@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Modal } from 'react-native';
 import { useToast } from '../../context/ToastContext';
+import { ACTION_LABELS } from '../../constants/terminology';
 
 interface DeleteAccountModalProps {
   visible: boolean;
@@ -55,7 +56,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               className="flex-1 h-12 rounded-xl bg-[#ef4444] active:bg-[#dc2626] items-center justify-center shadow-sm"
             >
               <Text className="text-white text-sm font-semibold tracking-wide">
-                Delete Account
+                {ACTION_LABELS.deleteAccount}
               </Text>
             </TouchableOpacity>
 
@@ -65,7 +66,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               className="flex-1 h-12 rounded-xl bg-white border border-gray-300 active:bg-gray-50 items-center justify-center"
             >
               <Text className="text-gray-700 text-sm font-semibold tracking-wide">
-                Cancel
+                {ACTION_LABELS.cancel}
               </Text>
             </TouchableOpacity>
           </View>

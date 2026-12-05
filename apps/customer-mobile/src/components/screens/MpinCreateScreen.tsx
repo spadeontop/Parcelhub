@@ -131,14 +131,16 @@ export function MpinCreateScreen() {
       <View style={styles.entryContent}>
         <View style={styles.account}>
           <Text style={styles.email} numberOfLines={1}>{customer?.email || '—'}</Text>
-          <Text style={styles.step}>STEP 3 OF 3</Text>
+          <Text style={styles.step}>STEP 4 OF 4</Text>
         </View>
 
         <Text accessibilityRole="header" style={styles.title}>
           {isConfirming ? 'Confirm your 4-digit MPIN' : 'Set up your 4-digit MPIN'}
         </Text>
         <Text style={styles.subtitle}>
-          {isConfirming ? 'Re-enter your PIN to finish setting up' : 'Secures parcel claims and quick logins'}
+          {isConfirming
+            ? 'Re-enter your MPIN to finish setting up.'
+            : 'Secures your parcel claims and quick sign-ins.'}
         </Text>
 
         <MpinDots filledCount={entry.length} style={styles.dots} />
@@ -161,7 +163,7 @@ export function MpinCreateScreen() {
       {isConfirming && (
         <View style={styles.restartAction}>
           <Pressable accessibilityRole="button" onPress={restart} disabled={isSaving} style={styles.restartButton}>
-            <Text style={[styles.restartLabel, isSaving && styles.savingLabel]}>Re-enter new MPIN</Text>
+            <Text style={[styles.restartLabel, isSaving && styles.savingLabel]}>Re-enter New MPIN</Text>
           </Pressable>
         </View>
       )}

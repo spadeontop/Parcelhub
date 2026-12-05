@@ -12,6 +12,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 import { useToast } from '../../context/ToastContext';
 import { FloatingInput } from '../common/FloatingInput';
+import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
 
 interface ChangePasswordModalProps {
   visible: boolean;
@@ -192,7 +193,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
               <View className="pt-[14px]">
                 {/* Field 1: Current Password */}
                 <FloatingInput
-                  label="Current Password"
+                  label={FIELD_LABELS.currentPassword}
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
                   secureTextEntry
@@ -200,7 +201,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
                 {/* Field 2: New Password */}
                 <FloatingInput
-                  label="New Password"
+                  label={FIELD_LABELS.newPassword}
                   value={newPassword}
                   onChangeText={setNewPassword}
                   secureTextEntry
@@ -249,16 +250,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
                 {/* Field 3: Confirm Password */}
                 <FloatingInput
-                  label="Confirm Password"
+                  label={FIELD_LABELS.confirmPassword}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   secureTextEntry
-                  error={isConfirmMismatch ? 'Passwords do not match' : undefined}
+                  error={isConfirmMismatch ? 'Passwords do not match.' : undefined}
                 />
 
                 {/* Field 4: Verification Code */}
                 <FloatingInput
-                  label="Verification Code"
+                  label={FIELD_LABELS.verificationCode}
                   value={verificationCode}
                   onChangeText={setVerificationCode}
                   keyboardType="number-pad"
@@ -279,7 +280,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                         onPress={handleSendCode}
                       >
                         <Text className="text-[12px] font-bold text-[#2563eb]">
-                          Send Code
+                          {ACTION_LABELS.sendCode}
                         </Text>
                       </TouchableOpacity>
                     )
@@ -323,7 +324,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                     className="flex-1 h-[44px] bg-[#2563eb] rounded-[12px] items-center justify-center active:bg-blue-700"
                   >
                     <Text className="text-[14px] font-bold text-white">
-                      Save Changes
+                      {ACTION_LABELS.saveChanges}
                     </Text>
                   </TouchableOpacity>
 
@@ -333,7 +334,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                     className="flex-1 h-[44px] bg-white border border-[#cbd5e1] rounded-[12px] items-center justify-center active:bg-slate-50"
                   >
                     <Text className="text-[14px] font-bold text-[#334155]">
-                      Discard Changes
+                      {ACTION_LABELS.cancel}
                     </Text>
                   </TouchableOpacity>
                 </View>

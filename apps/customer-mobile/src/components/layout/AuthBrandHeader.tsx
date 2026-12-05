@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, useWindowDimensions } from 'react-native'
 import Svg, { Path } from 'react-native-svg';
 import { BackButton } from '../common/BackButton';
 import { ParcelHubLogoSvg } from '../common/Icons';
+import { HUB_INFO } from '../../constants/terminology';
 
 interface AuthBrandHeaderProps {
   title?: string;
@@ -12,8 +13,8 @@ interface AuthBrandHeaderProps {
 }
 
 export const AuthBrandHeader: React.FC<AuthBrandHeaderProps> = ({
-  title = 'ParcelHub',
-  subtitle = 'Customer Mobile Portal',
+  title = HUB_INFO.brandName,
+  subtitle = HUB_INFO.portalSubtitle,
   onBack,
   onHelp,
 }) => {
@@ -40,7 +41,7 @@ export const AuthBrandHeader: React.FC<AuthBrandHeaderProps> = ({
             color="#fff"
             className="rounded-full bg-white/10 border border-white/20"
             style={{ width: 36, height: 36 }}
-            accessibilityLabel="Go back"
+            accessibilityLabel="Back"
           />
         ) : (
           <View className="w-9 h-9" />
