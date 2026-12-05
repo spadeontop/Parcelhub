@@ -559,6 +559,9 @@ export const RegisterScreen: React.FC = () => {
                         setPassword(val);
                         if (passwordError) setPasswordError('');
                       }}
+                      onFocus={() => {
+                        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+                      }}
                       secureTextEntry
                       error={passwordError}
                       returnKeyType="next"
@@ -575,6 +578,9 @@ export const RegisterScreen: React.FC = () => {
                       onChangeText={(val) => {
                         setConfirmPassword(val);
                         if (confirmPasswordError) setConfirmPasswordError('');
+                      }}
+                      onFocus={() => {
+                        setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
                       }}
                       secureTextEntry
                       error={confirmPasswordError}
