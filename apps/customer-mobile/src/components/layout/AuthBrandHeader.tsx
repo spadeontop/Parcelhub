@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { Dimensions, View, Text, TouchableOpacity } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { BackButton } from '../common/BackButton';
 import { ParcelHubLogoSvg } from '../common/Icons';
@@ -18,8 +18,7 @@ export const AuthBrandHeader: React.FC<AuthBrandHeaderProps> = ({
   onBack,
   onHelp,
 }) => {
-  const { height } = useWindowDimensions();
-  const isCompact = height < 700;
+  const isCompact = Dimensions.get('screen').height < 700;
 
   return (
     <View
@@ -32,7 +31,7 @@ export const AuthBrandHeader: React.FC<AuthBrandHeaderProps> = ({
       {/* Top action row */}
       <View
         className="flex-row items-center justify-between"
-        style={{ marginBottom: isCompact ? 6 : 10 }}
+        style={{ height: 36, marginBottom: isCompact ? 6 : 10 }}
       >
         {onBack ? (
           <BackButton
@@ -86,18 +85,22 @@ export const AuthBrandHeader: React.FC<AuthBrandHeaderProps> = ({
         </View>
 
         <Text
+          numberOfLines={1}
           className="font-bold text-white text-center"
           style={{
             fontSize: isCompact ? 20 : 22,
+            lineHeight: isCompact ? 26 : 28,
             letterSpacing: -0.55,
           }}
         >
           {title}
         </Text>
         <Text
+          numberOfLines={1}
           className="font-medium text-[#dbeafe] text-center"
           style={{
             fontSize: isCompact ? 12 : 13,
+            lineHeight: isCompact ? 16 : 18,
             marginTop: 2,
           }}
         >
