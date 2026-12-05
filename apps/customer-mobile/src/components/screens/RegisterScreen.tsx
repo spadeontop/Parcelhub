@@ -15,6 +15,8 @@ import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { FormCardHeader } from '../common/FormCardHeader';
 import { FloatingInput } from '../common/FloatingInput';
 import { AuthButton } from '../common/AuthButton';
+import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
+import { LegalPolicyModal, type LegalPolicyTab } from '../common/LegalPolicyModal';
 import { PasswordRequirements } from '../common/PasswordRequirements';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { FieldError } from '../common/FieldError';
@@ -67,6 +69,8 @@ export const RegisterScreen: React.FC = () => {
   const [phoneError, setPhoneError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
+  const [activePolicyTab, setActivePolicyTab] = useState<LegalPolicyTab | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [resendDeadline, setResendDeadline] = useState(0);
@@ -203,15 +207,13 @@ export const RegisterScreen: React.FC = () => {
     setCurrentStep(2);
   };
 
-  const handleAccountNext = async () => {
+  const validateStep2Fields = () => {
     Keyboard.dismiss();
-    if (isLoading) return;
-
     const step1Result = validateStep1Fields();
     if (!step1Result.ok) {
       setCurrentStep(1);
       showToast(step1Result.firstError);
-      return;
+      return false;
     }
 
     const emailValid = isValidEmail(email);
@@ -235,9 +237,25 @@ export const RegisterScreen: React.FC = () => {
       showToast(
         nextEmailError || nextPhoneError || nextPasswordError || nextConfirmPasswordError
       );
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleAccountNext = async () => {
+    Keyboard.dismiss();
+    if (isLoading) return;
+
+    const step1Result = validateStep1Fields();
+    if (!step1Result.ok) {
+      setCurrentStep(1);
+      showToast(step1Result.firstError);
       return;
     }
 
+    const phoneResult = validatePhoneNumber(phone);
+    const passwordResult = validatePassword(password);
     if (!phoneResult.ok || !passwordResult.ok) return;
 
     setIsLoading(true);
@@ -579,12 +597,33 @@ export const RegisterScreen: React.FC = () => {
                   </>
                 ) : currentStep === 2 ? (
                   <>
-                    <AuthButton
-                      label="Next"
-                      variant="primary"
-                      onPress={handleAccountNext}
+                    <ConfirmationSubmitSection
+                      title={
+                        <>
+                          I agree to the{' '}
+                          <Text
+                            className="text-[#215cd4] underline"
+                            onPress={() => setActivePolicyTab('terms')}
+                          >
+                            Terms & Conditions
+                          </Text>
+                          {' '}and{' '}
+                          <Text
+                            className="text-[#215cd4] underline"
+                            onPress={() => setActivePolicyTab('privacy')}
+                          >
+                            Privacy Policy
+                          </Text>
+                        </>
+                      }
+                      buttonLabel="Next"
+                      errorMessage="Please agree to the Terms & Conditions and Privacy Policy to continue."
+                      isChecked={acceptedPolicies}
+                      onCheckedChange={setAcceptedPolicies}
+                      onValidate={validateStep2Fields}
+                      onSubmit={handleAccountNext}
                       isLoading={isLoading}
-                      showArrow
+                      validateBeforeCheck
                     />
                     <AuthButton
                       label="Back"
@@ -621,6 +660,13 @@ export const RegisterScreen: React.FC = () => {
           </View>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
+
+      <LegalPolicyModal
+        visible={activePolicyTab !== null}
+        activeTab={activePolicyTab ?? 'terms'}
+        onChangeTab={setActivePolicyTab}
+        onClose={() => setActivePolicyTab(null)}
+      />
     </View>
   );
 };
