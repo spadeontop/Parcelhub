@@ -24,6 +24,12 @@ import {
   hashBlacklistedPhone,
 } from "@/app/lib/v1/blacklist-hash";
 import { signAuthToken, signRefreshToken } from "@/app/lib/v1/jwt";
+import {
+  clearCapturedTestEmails,
+  getCapturedTestEmails,
+} from "@/app/lib/v1/email";
+import { POST as sendDeleteOtp } from "@/app/api/v1/customer/account/delete/send-otp/route";
+import { POST as verifyDeleteOtp } from "@/app/api/v1/customer/account/delete/verify-otp/route";
 import { POST as deleteAccount } from "@/app/api/v1/customer/account/delete/route";
 import { POST as registerCustomer } from "@/app/api/v1/customer/register/route";
 import { POST as refreshCustomer } from "@/app/api/v1/customer/refresh/route";
@@ -37,7 +43,14 @@ async function runTests() {
   console.log("🚀 Starting V1 Account Deletion & Hashed Blacklist Verification...\n");
 
   const origEmailEnabled = process.env.EMAIL_ENABLED;
+  const origEmailTestSink = process.env.EMAIL_TEST_SINK;
+  const origDevFixedOtp = process.env.DEV_FIXED_OTP;
+  const origDevDisableRateLimit = process.env.DEV_DISABLE_OTP_RATE_LIMIT;
   process.env.EMAIL_ENABLED = "false";
+  process.env.EMAIL_TEST_SINK = "true";
+  process.env.DEV_FIXED_OTP = "654321";
+  process.env.DEV_DISABLE_OTP_RATE_LIMIT = "true";
+  clearCapturedTestEmails();
 
   const suffix = Date.now();
   const createdCustomerIds: string[] = [];
@@ -100,8 +113,87 @@ async function runTests() {
       tokenVersion: normalCustomer.tokenVersion,
     });
 
-    // 1. Wrong password -> 401
-    console.log("1. Testing wrong password rejection...");
+    // Helper to run Step 1 (send-otp) + Step 2 (verify-otp) and return deleteAccountToken
+    async function issueDeleteAccountToken(authToken: string): Promise<string> {
+      const sendRes = await sendDeleteOtp(
+        new NextRequest("http://localhost:3000/api/v1/customer/account/delete/send-otp", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${authToken}` },
+        })
+      );
+      assert.equal(sendRes.status, 200, "Expected 200 on send-otp");
+
+      const verifyRes = await verifyDeleteOtp(
+        new NextRequest("http://localhost:3000/api/v1/customer/account/delete/verify-otp", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ code: "654321" }),
+        })
+      );
+      assert.equal(verifyRes.status, 200, "Expected 200 on verify-otp");
+      const verifyBody = await verifyRes.json();
+      assert.ok(verifyBody.deleteAccountToken, "Expected deleteAccountToken");
+      return verifyBody.deleteAccountToken as string;
+    }
+
+    // 1. Missing token, invalid OTP, and wrong password -> rejected
+    console.log("1. Testing OTP verification & wrong password rejection...");
+    const missingTokenRes = await deleteAccount(
+      new NextRequest("http://localhost:3000/api/v1/customer/account/delete", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${normalAuthToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ password }),
+      })
+    );
+    assert.equal(missingTokenRes.status, 400, "Expected 400 when deleteAccountToken is missing");
+
+    const sendOtpRes = await sendDeleteOtp(
+      new NextRequest("http://localhost:3000/api/v1/customer/account/delete/send-otp", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${normalAuthToken}` },
+      })
+    );
+    assert.equal(sendOtpRes.status, 200, "Expected 200 on send-otp");
+    assert.ok(
+      getCapturedTestEmails().some(
+        (e) => e.to === normalEmail && e.subject.includes("deletion code")
+      ),
+      "Expected OTP email to be sent to customer email"
+    );
+
+    const badOtpRes = await verifyDeleteOtp(
+      new NextRequest("http://localhost:3000/api/v1/customer/account/delete/verify-otp", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${normalAuthToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ code: "000000" }),
+      })
+    );
+    assert.equal(badOtpRes.status, 400, "Expected 400 for wrong OTP code");
+
+    const verifyOtpRes = await verifyDeleteOtp(
+      new NextRequest("http://localhost:3000/api/v1/customer/account/delete/verify-otp", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${normalAuthToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ code: "654321" }),
+      })
+    );
+    assert.equal(verifyOtpRes.status, 200, "Expected 200 for valid OTP code");
+    const { deleteAccountToken: normalDeleteToken } = (await verifyOtpRes.json()) as {
+      deleteAccountToken: string;
+    };
+
     const wrongPwRes = await deleteAccount(
       new NextRequest("http://localhost:3000/api/v1/customer/account/delete", {
         method: "POST",
@@ -109,14 +201,19 @@ async function runTests() {
           Authorization: `Bearer ${normalAuthToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ password: "WrongPassword999!" }),
+        body: JSON.stringify({
+          deleteAccountToken: normalDeleteToken,
+          password: "WrongPassword999!",
+        }),
       })
     );
     assert.equal(wrongPwRes.status, 401, "Expected 401 for wrong password");
-    console.log("   ✅ Wrong password rejected (401).");
+    const wrongPwBody = await wrongPwRes.json();
+    assert.equal(wrongPwBody.error, "InvalidCredentials");
+    console.log("   ✅ Missing token (400), invalid OTP (400), and wrong password (401) rejected.");
 
-    // 2. Active order blocks deletion -> 409
-    console.log("2. Testing active parcel block (AWAITING_PARCEL)...");
+    // 2. Active order blocks BOTH upfront send-otp AND final delete -> 409
+    console.log("2. Testing active parcel block (AWAITING_PARCEL) on send-otp & delete...");
     const [activeOrder] = await db
       .insert(orders)
       .values({
@@ -133,6 +230,14 @@ async function runTests() {
       })
       .returning();
 
+    const blockedSendOtpRes = await sendDeleteOtp(
+      new NextRequest("http://localhost:3000/api/v1/customer/account/delete/send-otp", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${normalAuthToken}` },
+      })
+    );
+    assert.equal(blockedSendOtpRes.status, 409, "Expected 409 on send-otp when active parcel exists");
+
     const blockedActiveRes = await deleteAccount(
       new NextRequest("http://localhost:3000/api/v1/customer/account/delete", {
         method: "POST",
@@ -140,14 +245,14 @@ async function runTests() {
           Authorization: `Bearer ${normalAuthToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ deleteAccountToken: normalDeleteToken, password }),
       })
     );
     assert.equal(blockedActiveRes.status, 409, "Expected 409 for active parcel");
     const blockedActiveBody = await blockedActiveRes.json();
     assert.equal(blockedActiveBody.error, "ActiveOrdersExist");
     assert.equal(blockedActiveBody.blockingCounts.activeOrders, 1);
-    console.log("   ✅ Active parcel blocked deletion (409).");
+    console.log("   ✅ Active parcel blocked both send-otp and delete (409).");
 
     // 3. Unrefunded paid cancellation blocks deletion -> 409
     console.log("3. Testing unrefunded paid cancellation block...");
@@ -163,7 +268,7 @@ async function runTests() {
           Authorization: `Bearer ${normalAuthToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ deleteAccountToken: normalDeleteToken, password }),
       })
     );
     assert.equal(blockedRefundRes.status, 409, "Expected 409 for pending refund");
@@ -213,6 +318,7 @@ async function runTests() {
       expiresAt: new Date(Date.now() + 600_000),
     });
 
+    clearCapturedTestEmails();
     const delRes = await deleteAccount(
       new NextRequest("http://localhost:3000/api/v1/customer/account/delete", {
         method: "POST",
@@ -220,13 +326,21 @@ async function runTests() {
           Authorization: `Bearer ${normalAuthToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ deleteAccountToken: normalDeleteToken, password }),
       })
     );
     assert.equal(delRes.status, 200, "Expected 200 OK on account deletion");
     const delBody = await delRes.json();
     assert.equal(delBody.cancelledDraftCount, 1, "Expected 1 unpaid draft auto-cancelled");
     assert.ok(delBody.deletedAt, "Expected deletedAt ISO timestamp");
+    assert.ok(
+      getCapturedTestEmails().some(
+        (e) =>
+          e.to === normalEmail &&
+          e.subject === "Your ParcelHub account has been deleted"
+      ),
+      "Expected post-deletion confirmation email to be sent to original email"
+    );
 
     const scrubbedCustomer = await db.query.customers.findFirst({
       where: eq(customers.id, normalCustomer.id),
@@ -349,6 +463,7 @@ async function runTests() {
       tokenVersion: bannedCustomer.tokenVersion,
     });
 
+    const bannedDeleteToken = await issueDeleteAccountToken(bannedAuthToken);
     const delBannedRes = await deleteAccount(
       new NextRequest("http://localhost:3000/api/v1/customer/account/delete", {
         method: "POST",
@@ -356,7 +471,7 @@ async function runTests() {
           Authorization: `Bearer ${bannedAuthToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ deleteAccountToken: bannedDeleteToken, password }),
       })
     );
     assert.equal(delBannedRes.status, 200, "Logged-in blacklisted user should be able to delete account");
@@ -462,6 +577,13 @@ async function runTests() {
   } finally {
     if (origEmailEnabled === undefined) delete process.env.EMAIL_ENABLED;
     else process.env.EMAIL_ENABLED = origEmailEnabled;
+    if (origEmailTestSink === undefined) delete process.env.EMAIL_TEST_SINK;
+    else process.env.EMAIL_TEST_SINK = origEmailTestSink;
+    if (origDevFixedOtp === undefined) delete process.env.DEV_FIXED_OTP;
+    else process.env.DEV_FIXED_OTP = origDevFixedOtp;
+    if (origDevDisableRateLimit === undefined) delete process.env.DEV_DISABLE_OTP_RATE_LIMIT;
+    else process.env.DEV_DISABLE_OTP_RATE_LIMIT = origDevDisableRateLimit;
+    clearCapturedTestEmails();
 
     if (createdHashes.length > 0) {
       await db

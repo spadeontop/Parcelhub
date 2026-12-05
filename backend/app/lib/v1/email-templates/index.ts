@@ -15,3 +15,7 @@ export {
   renderSecurityAlertEmailTemplate,
   type SecurityAlertEmailTemplateParams,
 } from "./security-alert";
+export {
+  renderAccountDeletedEmailTemplate,
+  type AccountDeletedEmailTemplateParams,
+} from "./account-deleted";

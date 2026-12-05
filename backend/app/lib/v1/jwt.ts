@@ -14,7 +14,8 @@ export type TokenTokenType =
   | "AUTH"
   | "REFRESH"
   | "PASSWORD_RESET"
-  | "MPIN_RESET";
+  | "MPIN_RESET"
+  | "ACCOUNT_DELETION";
 
 export interface V1TokenPayload extends JWTPayload {
   userId: string;
@@ -127,6 +128,27 @@ export async function signMpinResetToken(payload: {
     role: "CUSTOMER",
     email: payload.email,
     type: "MPIN_RESET",
+    tv: payload.tokenVersion,
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("10m")
+    .sign(getJwtSecret());
+}
+
+/**
+ * Mint a short-lived account deletion token after email OTP verification (valid for 10 minutes)
+ */
+export async function signAccountDeletionToken(payload: {
+  userId: string;
+  email: string;
+  tokenVersion: number;
+}): Promise<string> {
+  return new SignJWT({
+    userId: payload.userId,
+    role: "CUSTOMER",
+    email: payload.email,
+    type: "ACCOUNT_DELETION",
     tv: payload.tokenVersion,
   })
     .setProtectedHeader({ alg: "HS256" })

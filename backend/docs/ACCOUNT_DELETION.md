@@ -16,34 +16,44 @@
 
 ## API Reference
 
-### 1. Delete Customer Account
-- **Endpoint:** `POST /api/v1/customer/account/delete`
-- **Auth:** `Authorization: Bearer <customerAuthToken>` (allowed for logged-in blacklisted customers too)
-- **Request Body:**
-  ```json
-  {
-    "password": "CurrentPassword123!",
-    "reason": "Optional feedback"
-  }
-  ```
-- **Responses:**
-  - `200 OK`:
-    ```json
-    {
-      "statusMessage": "Your account has been permanently deleted.",
-      "deletedAt": "2026-12-05T09:30:00.000Z",
-      "cancelledDraftCount": 0
-    }
-    ```
-  - `401 Unauthorized` — Missing/invalid JWT or incorrect password.
-  - `409 Conflict` (`ActiveOrdersExist`) — Customer still has active parcels or pending cash refunds:
-    ```json
-    {
-      "error": "ActiveOrdersExist",
-      "message": "You cannot delete your account while you have active parcels or pending cash refunds.",
-      "blockingCounts": { "activeOrders": 1, "pendingRefunds": 0 }
-    }
-    ```
+### 1. Delete Customer Account (3-Step Email OTP + Password Flow)
+
+1. **`POST /api/v1/customer/account/delete/send-otp`**
+   - **Auth:** `Authorization: Bearer <customerAuthToken>`
+   - **Behavior:** Checks for blocking active parcels or pending refunds upfront (`409 ActiveOrdersExist` fast-fail). If eligible, issues a 6-digit `ACCOUNT_DELETION` OTP and emails it to the customer (`200` with `{ statusMessage, expiresInSeconds, retryAfterSeconds }`, or `429` on cooldown/rate-limit).
+2. **`POST /api/v1/customer/account/delete/verify-otp`**
+   - **Auth:** `Authorization: Bearer <customerAuthToken>`
+   - **Request Body:** `{ "code": "123456" }`
+   - **Behavior:** Verifies and consumes the 6-digit OTP and returns a short-lived signed `deleteAccountToken` (10 min TTL, bound to `customerId` + `tokenVersion`).
+3. **`POST /api/v1/customer/account/delete`**
+   - **Auth:** `Authorization: Bearer <customerAuthToken>` (allowed for logged-in blacklisted customers too)
+   - **Request Body:**
+     ```json
+     {
+       "deleteAccountToken": "<short-lived token from verify-otp>",
+       "password": "CurrentPassword123!",
+       "reason": "Optional feedback"
+     }
+     ```
+   - **Responses:**
+     - `200 OK` (also sends a best-effort confirmation email to the original email address captured prior to anonymization):
+       ```json
+       {
+         "statusMessage": "Your account has been permanently deleted.",
+         "deletedAt": "2026-12-05T09:30:00.000Z",
+         "cancelledDraftCount": 0
+       }
+       ```
+     - `401 InvalidDeleteToken` — Expired/invalid `deleteAccountToken`.
+     - `401 InvalidCredentials` — Incorrect password.
+     - `409 Conflict` (`ActiveOrdersExist`) — Customer still has active parcels or pending cash refunds:
+       ```json
+       {
+         "error": "ActiveOrdersExist",
+         "message": "You cannot delete your account while you have active parcels or pending cash refunds.",
+         "blockingCounts": { "activeOrders": 1, "pendingRefunds": 0 }
+       }
+       ```
 
 ### 2. Unban Hashed Identifier (Admin)
 - **Endpoint:** `POST /api/v1/admin/customers/unban-identifier`

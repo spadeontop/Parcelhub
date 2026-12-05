@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import type { EmailVerificationPurpose } from "@/app/types/v1/api";
 import {
+  renderAccountDeletedEmailTemplate,
   renderOtpEmailTemplate,
   renderSecurityAlertEmailTemplate,
 } from "./email-templates";
@@ -198,6 +199,20 @@ export async function sendSecurityAlertEmail(params: {
   const rendered = renderSecurityAlertEmailTemplate({
     firstName: params.firstName,
     credentialChanged: params.credentialChanged,
+  });
+
+  await sendEmail({
+    to: params.to,
+    ...rendered,
+  });
+}
+
+export async function sendAccountDeletedEmail(params: {
+  to: string;
+  firstName?: string | null;
+}): Promise<void> {
+  const rendered = renderAccountDeletedEmailTemplate({
+    firstName: params.firstName,
   });
 
   await sendEmail({
