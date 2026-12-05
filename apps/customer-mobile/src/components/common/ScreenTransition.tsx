@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   StyleSheet,
   useWindowDimensions,
   View,
+  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -43,9 +44,18 @@ export function ScreenTransition({
   style,
   children,
 }: ScreenTransitionProps) {
-  const { width } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const [containerWidth, setContainerWidth] = useState(windowWidth);
+  const width = containerWidth || windowWidth;
   const progress = useSharedValue(1);
   const slideDir = useSharedValue(1);
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const nextWidth = event.nativeEvent.layout.width;
+    if (nextWidth > 0 && nextWidth !== containerWidth) {
+      setContainerWidth(nextWidth);
+    }
+  };
 
   const prevSnapshotRef = useRef<{ key: string; node: React.ReactNode }>({
     key: transitionKey,
@@ -57,7 +67,7 @@ export function ScreenTransition({
     node: React.ReactNode;
   } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const prev = prevSnapshotRef.current;
 
     if (prev.key !== transitionKey && mode === 'slide') {
@@ -100,7 +110,10 @@ export function ScreenTransition({
 
   if (mode === 'slide' || exitingSlide) {
     return (
-      <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}>
+      <View
+        onLayout={handleLayout}
+        style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}
+      >
         {exitingSlide && (
           <Animated.View
             key={`out-${exitingSlide.key}`}
@@ -121,7 +134,10 @@ export function ScreenTransition({
   }
 
   return (
-    <View style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}>
+    <View
+      onLayout={handleLayout}
+      style={[{ flex: 1, overflow: 'hidden', backgroundColor: 'transparent' }, style]}
+    >
       <Animated.View
         key={transitionKey}
         entering={mode === 'slideUp' ? slideUpIn : undefined}
