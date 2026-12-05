@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -315,7 +315,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     }
   };
 
-  const handleBackToLogin = () => {
+  const handleBackToLogin = useCallback(() => {
     Keyboard.dismiss();
     setCurrentStep(1);
     setFirstName('');
@@ -338,7 +338,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     setResendSeconds(0);
     void v1Storage.clearRegistrationDraft();
     navigateTo('login');
-  };
+  }, [navigateTo]);
 
   const handleVerifyCode = async () => {
     Keyboard.dismiss();
@@ -387,14 +387,14 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         ? 'Almost there — secure your account'
         : 'Verify your email';
 
-  const handleHeaderBack = () => {
+  const handleHeaderBack = useCallback(() => {
     if (currentStep === 1) {
       handleBackToLogin();
     } else {
       Keyboard.dismiss();
       setCurrentStep(currentStep === 3 ? 2 : 1);
     }
-  };
+  }, [currentStep, handleBackToLogin]);
 
   useEffect(() => {
     if (!onHeaderChange) return;
@@ -402,8 +402,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       subtitle: headerSubtitle,
       onBack: handleHeaderBack,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep, onHeaderChange]);
+  }, [headerSubtitle, handleHeaderBack, onHeaderChange]);
 
   const sheetBody = (
     <>
