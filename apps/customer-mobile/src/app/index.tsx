@@ -147,7 +147,7 @@ export default function IndexPage() {
   if (isTabOrSheet) {
     return (
       <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>
-        <View style={StyleSheet.absoluteFill}>
+        <View style={[StyleSheet.absoluteFill, { zIndex: 1, elevation: 0 }]}>
           {Array.from(mountedTabsRef.current).map((tab) => {
             const isActiveTab = isTabScreen && activeScreen === tab;
             const isBackdropTab = isSheetActive && lastTabScreenRef.current === tab;
