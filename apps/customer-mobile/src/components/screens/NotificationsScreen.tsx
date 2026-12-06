@@ -80,9 +80,10 @@ export const NotificationsScreen: React.FC = () => {
 
                 {hasUnread && (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     activeOpacity={0.7}
                     onPress={markAllNotificationsAsRead}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 active:bg-slate-200"
+                    className="py-1"
                   >
                     <Text className="text-[11px] font-semibold text-[#2563eb]">
                       Mark all as read
