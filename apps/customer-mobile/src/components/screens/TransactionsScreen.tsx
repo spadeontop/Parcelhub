@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { CARD_SHADOW } from '../common/cardStyles';
+import { CARD_SHADOW, EMPTY_TAB_CARD_MIN_HEIGHT } from '../common/cardStyles';
 import { FilterPillBar, FilterPillOption } from '../common/FilterPillBar';
 import { PackageIcon } from '../common/Icons';
 import { AppHeader } from '../layout/AppHeader';
@@ -202,7 +202,7 @@ export const TransactionsScreen: React.FC = () => {
             showsVerticalScrollIndicator={false}
             className="flex-1"
             contentContainerStyle={{
-              paddingHorizontal: 20,
+              paddingHorizontal: groupedOrders.length === 0 ? 16 : 20,
               paddingBottom: 112,
             }}
             onEndReached={() => {
@@ -220,7 +220,7 @@ export const TransactionsScreen: React.FC = () => {
             }
             ListEmptyComponent={
               <View
-                className="bg-white rounded-[20px] border border-[#edf2f7] py-12 px-6 items-center justify-center"
+                className={`bg-white rounded-[24px] border border-[#f1f5f9] py-12 px-6 items-center justify-center ${EMPTY_TAB_CARD_MIN_HEIGHT}`}
                 style={CARD_SHADOW}
               >
                 <View className="w-[68px] h-[68px] rounded-full bg-[#eff6ff] items-center justify-center mb-4">

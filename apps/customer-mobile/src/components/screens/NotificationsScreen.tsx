@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { AppHeader } from '../layout/AppHeader';
+import { CARD_SHADOW, EMPTY_TAB_CARD_MIN_HEIGHT } from '../common/cardStyles';
 import { SCREEN_TITLES } from '../../constants/terminology';
 
 export const NotificationsScreen: React.FC = () => {
@@ -38,14 +39,10 @@ export const NotificationsScreen: React.FC = () => {
 
           {/* Notifications Card Wrapper */}
           <View
-            className="rounded-[24px] bg-white border border-[#f1f5f9] mb-4 overflow-hidden"
-            style={{
-              shadowColor: '#0f172a',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.05,
-              shadowRadius: 12,
-              elevation: 2,
-            }}
+            className={`rounded-[24px] bg-white border border-[#f1f5f9] mb-4 overflow-hidden ${
+              notifications.length === 0 ? EMPTY_TAB_CARD_MIN_HEIGHT : ''
+            }`}
+            style={CARD_SHADOW}
           >
             {/* Card Header */}
             <View className="flex-row items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#f1f5f9]">
@@ -86,7 +83,7 @@ export const NotificationsScreen: React.FC = () => {
 
             {/* Empty State vs List */}
             {notifications.length === 0 ? (
-              <View className="py-12 px-6 items-center justify-center">
+              <View className="flex-1 py-12 px-6 items-center justify-center">
                 {/* Bell Icon in Double Circles */}
                 <View className="w-[76px] h-[76px] rounded-full bg-[#eff6ff] items-center justify-center mb-4">
                   <View className="w-[54px] h-[54px] rounded-full bg-[#dbeafe]/60 items-center justify-center">
