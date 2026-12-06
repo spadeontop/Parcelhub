@@ -168,10 +168,13 @@ export default function IndexPage() {
           })}
         </View>
 
-        {isTabScreen && <BottomNav activeTab={activeTab} />}
+        <BottomNav activeTab={activeTab} />
 
         {isSheetActive && (
-          <>
+          <View
+            style={[StyleSheet.absoluteFill, { zIndex: sheetZIndex, elevation: sheetZIndex }]}
+            pointerEvents="box-none"
+          >
             {nextDepth === 2 && lastDepth1ScreenRef.current && (
               <View style={StyleSheet.absoluteFill} pointerEvents="none">
                 {renderScreenByName(lastDepth1ScreenRef.current)}
@@ -186,7 +189,7 @@ export default function IndexPage() {
             >
               {renderScreenByName(activeScreen)}
             </ScreenTransition>
-          </>
+          </View>
         )}
       </View>
     );
