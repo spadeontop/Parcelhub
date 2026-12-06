@@ -32,8 +32,8 @@ import {
   SECTION_TITLES,
 } from '../../constants/terminology';
 import {
+  measureTargetRef,
   TUTORIAL_MOCK_ORDERS,
-  type SpotlightTargetRect,
   type SpotlightTourEntry,
 } from '../onboarding';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
@@ -209,25 +209,6 @@ export const HomeScreen: React.FC = () => {
     navigateTo('create_order');
   }, [customer?.blacklistReason, isBlacklisted, navigateTo, showToast]);
 
-  const measureTargetRef = useCallback(
-    (ref: React.RefObject<ComponentRef<typeof View> | null>): Promise<SpotlightTargetRect | null> =>
-      new Promise((resolve) => {
-        const node = ref.current;
-        if (!node) {
-          resolve(null);
-          return;
-        }
-        node.measureInWindow((x, y, width, height) => {
-          if (width > 0 && height > 0) {
-            resolve({ x, y, width, height });
-          } else {
-            resolve(null);
-          }
-        });
-      }),
-    []
-  );
-
   const homeTourEntries = useMemo<readonly SpotlightTourEntry[]>(
     () => [
       {
@@ -270,7 +251,7 @@ export const HomeScreen: React.FC = () => {
         measure: () => measureTargetRef(fabRef),
       },
     ],
-    [handleCreateOrder, measureTargetRef]
+    [handleCreateOrder]
   );
 
   // Test trigger: fires the independent 3-step Home tour when Home tab is tapped twice

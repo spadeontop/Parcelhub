@@ -40,9 +40,10 @@ import {
   SESSION_EXPIRED_ERROR,
 } from '../../constants/terminology';
 import {
+  measureTargetRef,
   ReceiptScreenshotGuidePreview,
+  resetReceiptGuideProvider,
   useCreateOrderTutorialDemo,
-  type SpotlightTargetRect,
   type SpotlightTourEntry,
 } from '../onboarding';
 
@@ -391,27 +392,6 @@ export const CreateOrderScreen: React.FC = () => {
     !isScanning &&
     Boolean(orderDraft.imageUrl);
 
-  const measureTargetRef = useCallback(
-    (
-      ref: React.RefObject<ComponentRef<typeof View> | null>
-    ): Promise<SpotlightTargetRect | null> =>
-      new Promise((resolve) => {
-        const node = ref.current;
-        if (!node) {
-          resolve(null);
-          return;
-        }
-        node.measureInWindow((x, y, width, height) => {
-          if (width > 0 && height > 0) {
-            resolve({ x, y, width, height });
-          } else {
-            resolve(null);
-          }
-        });
-      }),
-    []
-  );
-
   const createOrderTourEntries = useMemo<readonly SpotlightTourEntry[]>(
     () => [
       {
@@ -460,7 +440,7 @@ export const CreateOrderScreen: React.FC = () => {
         measure: () => measureTargetRef(detailsCardRef),
       },
     ],
-    [measureTargetRef]
+    []
   );
 
   // Trigger the independent New Order tutorial when entering CreateOrderScreen (test mode)
@@ -470,6 +450,7 @@ export const CreateOrderScreen: React.FC = () => {
   useEffect(() => {
     if (activeScreen !== 'create_order') return;
     const timer = setTimeout(() => {
+      resetReceiptGuideProvider();
       scrollViewRef.current?.scrollTo({ y: 0, animated: false });
       startTour({
         partId: 'create_order',

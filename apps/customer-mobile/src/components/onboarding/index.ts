@@ -1,6 +1,8 @@
 export { AnimatedSpotlightOverlay } from './AnimatedSpotlightOverlay';
+export { measureTargetRef } from './measureTargetRef';
 export {
   ReceiptScreenshotGuidePreview,
+  resetReceiptGuideProvider,
   type ReceiptGuideProvider,
 } from './ReceiptScreenshotGuidePreview';
 export { SpotlightCalloutCard } from './SpotlightCalloutCard';

@@ -20,8 +20,12 @@ const SAMPLE_BAD_IMAGE = require('../../../assets/onboarding/receipt-sample-bad.
 
 export type ReceiptGuideProvider = 'shopee' | 'tiktok' | 'lazada';
 
-// Keeps provider choice synced across Bad and Good steps without stale overlay closures.
+// Keeps provider choice synced across Bad and Good steps within the same tour run.
 let sharedGuideProvider: ReceiptGuideProvider = 'shopee';
+
+export function resetReceiptGuideProvider(): void {
+  sharedGuideProvider = 'shopee';
+}
 
 interface ProviderGuide {
   key: ReceiptGuideProvider;
