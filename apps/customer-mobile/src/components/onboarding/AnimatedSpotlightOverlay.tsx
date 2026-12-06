@@ -224,46 +224,50 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       cutoutCy.value = localCy;
       cardProgress.value = 0;
 
-      // 1. Fade in darkened backdrop smoothly
-      backdropOpacity.value = withTiming(1, {
-        duration: 280,
-        easing: MOTION_EASING.easeOut,
-      });
+      const frame = requestAnimationFrame(() => {
+        // 1. Fade in darkened backdrop smoothly
+        backdropOpacity.value = withTiming(1, {
+          duration: 280,
+          easing: MOTION_EASING.easeOut,
+        });
 
-      // 2. Contract wide feathered spotlight smoothly onto the + circle,
-      //    then add a subtle living light breath around the feathered focus.
-      cutoutRadius.value = withSequence(
-        withDelay(
-          45,
-          withTiming(targetRadius, {
-            duration: 660,
-            easing: FOCUS_EASING,
-          })
-        ),
-        withRepeat(
-          withSequence(
-            withTiming(targetRadius + 3.5, {
-              duration: 1350,
-              easing: MOTION_EASING.easeInOut,
-            }),
+        // 2. Contract wide feathered spotlight smoothly onto the + circle,
+        //    then add a subtle living light breath around the feathered focus.
+        cutoutRadius.value = withSequence(
+          withDelay(
+            45,
             withTiming(targetRadius, {
-              duration: 1350,
-              easing: MOTION_EASING.easeInOut,
+              duration: 660,
+              easing: FOCUS_EASING,
             })
           ),
-          -1,
-          false
-        )
-      );
+          withRepeat(
+            withSequence(
+              withTiming(targetRadius + 3.5, {
+                duration: 1350,
+                easing: MOTION_EASING.easeInOut,
+              }),
+              withTiming(targetRadius, {
+                duration: 1350,
+                easing: MOTION_EASING.easeInOut,
+              })
+            ),
+            -1,
+            false
+          )
+        );
 
-      // 3. Reveal speech bubble cleanly as the spotlight settles
-      cardProgress.value = withDelay(
-        480,
-        withTiming(1, {
-          duration: 280,
-          easing: MOTION_EASING.gcash,
-        })
-      );
+        // 3. Reveal speech bubble cleanly as the spotlight settles
+        cardProgress.value = withDelay(
+          480,
+          withTiming(1, {
+            duration: 280,
+            easing: MOTION_EASING.gcash,
+          })
+        );
+      });
+
+      return () => cancelAnimationFrame(frame);
     } else {
       wasVisibleRef.current = false;
       if (!isClosingRef.current) {

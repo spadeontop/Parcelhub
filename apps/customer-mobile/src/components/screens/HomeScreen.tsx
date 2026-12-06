@@ -98,14 +98,14 @@ const MovingTruckIcon: React.FC<{
 export const HomeScreen: React.FC = () => {
   const { navigateTo, activeScreen } = useNavigationUi();
   const { showToast } = useToast();
-  const { customer, refetchProfile, authToken, sessionStatus } = useAuthSession();
-  const { showSpotlight, hideSpotlight } = useSpotlight();
+  const { customer, refetchProfile } = useAuthSession();
+  const { showSpotlight, homeTriggerCount } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
 
-  // Iterative test trigger: always fires the animated spotlight once per login/MPIN session
+  // Ref for measuring the lower-right + FAB when the onboarding spotlight triggers
   const fabRef = useRef<View>(null);
-  const triggeredForTokenRef = useRef<string | null>(null);
+  const lastHandledTriggerRef = useRef<number>(homeTriggerCount);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -213,48 +213,38 @@ export const HomeScreen: React.FC = () => {
     [handleCreateOrder]
   );
 
-  // Hardcoded test trigger: re-arm on sign-out/MPIN-lock, fire once Home settles after login/MPIN
+  // Test trigger: fires only when Home tab is clicked 2 times in succession
   useEffect(() => {
-    if (sessionStatus !== 'authenticated' || !authToken) {
-      triggeredForTokenRef.current = null;
-      hideSpotlight();
+    if (homeTriggerCount === lastHandledTriggerRef.current) {
       return;
     }
+    lastHandledTriggerRef.current = homeTriggerCount;
 
-    if (
-      activeScreen !== 'home' ||
-      isInitialLoading ||
-      triggeredForTokenRef.current === authToken
-    ) {
+    if (activeScreen !== 'home' || isInitialLoading) {
       return;
     }
 
     let cancelled = false;
-    const timer = setTimeout(() => {
-      requestAnimationFrame(() => {
-        if (cancelled) return;
-        fabRef.current?.measureInWindow((x, y, width, height) => {
-          if (cancelled || width <= 0 || height <= 0) return;
-          triggeredForTokenRef.current = authToken;
-          showSpotlight({
-            targetRect: { x, y, width, height },
-            step: createOrderSpotlightStep,
-          });
+    const frame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      fabRef.current?.measureInWindow((x, y, width, height) => {
+        if (cancelled || width <= 0 || height <= 0) return;
+        showSpotlight({
+          targetRect: { x, y, width, height },
+          step: createOrderSpotlightStep,
         });
       });
-    }, 280);
+    });
 
     return () => {
       cancelled = true;
-      clearTimeout(timer);
+      cancelAnimationFrame(frame);
     };
   }, [
     activeScreen,
-    authToken,
     createOrderSpotlightStep,
-    hideSpotlight,
+    homeTriggerCount,
     isInitialLoading,
-    sessionStatus,
     showSpotlight,
   ]);
 

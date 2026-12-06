@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { View, Text } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
+import { useSpotlight } from '../../context/SpotlightContext';
 import { AnimatedPressable } from '../common/AnimatedPressable';
 import { NAV_LABELS } from '../../constants/terminology';
 
@@ -15,7 +16,20 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
   const { navigateTo } = useNavigationUi();
   const { notifications } = useNotifications();
   const { customer } = useAuthSession();
+  const { triggerHomeSpotlight } = useSpotlight();
+  const lastHomeTapRef = useRef<number>(0);
   const unreadCount = notifications.filter((n) => n.unread).length;
+
+  const handleHomePress = () => {
+    const now = Date.now();
+    navigateTo('home');
+    if (now - lastHomeTapRef.current <= 600) {
+      lastHomeTapRef.current = 0;
+      triggerHomeSpotlight();
+    } else {
+      lastHomeTapRef.current = now;
+    }
+  };
 
   const userInitials = useMemo(() => {
     const first = customer?.firstName?.trim() || '';
@@ -45,7 +59,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
         <View className="flex-1 items-center">
           <AnimatedPressable
             scaleTo={0.92}
-            onPress={() => navigateTo('home')}
+            onPress={handleHomePress}
             style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
             accessibilityLabel={NAV_LABELS.home}
           >

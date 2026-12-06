@@ -24,6 +24,9 @@ export interface ActiveSpotlightPayload {
 interface SpotlightContextValue {
   showSpotlight: (payload: ActiveSpotlightPayload) => void;
   hideSpotlight: () => void;
+  /** Temporary test trigger: incremented when Home tab is tapped twice in succession. */
+  homeTriggerCount: number;
+  triggerHomeSpotlight: () => void;
   isSpotlightActive: boolean;
 }
 
@@ -33,6 +36,7 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [active, setActive] = useState<ActiveSpotlightPayload | null>(null);
+  const [homeTriggerCount, setHomeTriggerCount] = useState(0);
 
   const showSpotlight = useCallback((payload: ActiveSpotlightPayload) => {
     setActive(payload);
@@ -40,6 +44,10 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
 
   const hideSpotlight = useCallback(() => {
     setActive(null);
+  }, []);
+
+  const triggerHomeSpotlight = useCallback(() => {
+    setHomeTriggerCount((c) => c + 1);
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -53,9 +61,11 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
     () => ({
       showSpotlight,
       hideSpotlight,
+      homeTriggerCount,
+      triggerHomeSpotlight,
       isSpotlightActive: active !== null,
     }),
-    [active, hideSpotlight, showSpotlight]
+    [active, hideSpotlight, homeTriggerCount, showSpotlight, triggerHomeSpotlight]
   );
 
   return (
