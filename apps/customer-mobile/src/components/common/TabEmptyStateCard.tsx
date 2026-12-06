@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Platform, Text, TouchableOpacity, View, type ViewStyle } from 'react-native';
 import { CARD_SHADOW } from './cardStyles';
+
+const emptyCardShadow: ViewStyle =
+  Platform.OS === 'android' && Platform.Version >= 28
+    ? { boxShadow: '0px 4px 16px rgba(26, 46, 84, 0.05)' }
+    : { ...CARD_SHADOW, shadowColor: '#1a2e54', shadowRadius: 16 };
 
 interface TabEmptyStateCardProps {
   icon: ReactNode;
@@ -22,7 +27,7 @@ export function TabEmptyStateCard({
   return (
     <View
       className="h-[352px] w-full items-center justify-center gap-6 rounded-[24px] bg-white px-7 py-4"
-      style={{ ...CARD_SHADOW, shadowColor: '#1a2e54', shadowRadius: 16 }}
+      style={emptyCardShadow}
     >
       <View className="h-[76px] w-[76px] items-center justify-center rounded-full bg-[#eff6ff]">
         <View className="h-[54px] w-[54px] items-center justify-center rounded-full bg-[#dbeafe]/60">
