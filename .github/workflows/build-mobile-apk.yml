@@ -13,11 +13,6 @@ name: Build Mobile APK
 on:
   workflow_dispatch:
     inputs:
-      branch:
-        description: 'Branch or ref override (leave blank to use "Use workflow from" above)'
-        required: false
-        type: string
-        default: ''
       app:
         description: 'Mobile app to build'
         required: true
@@ -69,6 +64,11 @@ on:
         default: ''
       release_notes:
         description: 'Optional custom notes shown at the top of GitHub Releases'
+        required: false
+        type: string
+        default: ''
+      branch:
+        description: 'Optional old-branch override (leave blank to build "Use workflow from" above [default: dev])'
         required: false
         type: string
         default: ''
