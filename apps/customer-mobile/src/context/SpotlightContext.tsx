@@ -22,6 +22,7 @@ export interface ActiveSpotlightPayload {
   totalSteps?: number;
   /** When true (default), screens may swap in deterministic tutorial mock data. */
   useMockData?: boolean;
+  onPrev?: () => void;
   onNext?: () => void;
   onDismiss?: () => void;
 }
@@ -86,8 +87,16 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
   }, []);
 
   const showTourStepAt = useCallback(
-    async (session: ActiveTourSession, startIndex: number) => {
-      for (let idx = startIndex; idx < session.entries.length; idx += 1) {
+    async (
+      session: ActiveTourSession,
+      startIndex: number,
+      direction: 1 | -1 = 1
+    ) => {
+      for (
+        let idx = startIndex;
+        idx >= 0 && idx < session.entries.length;
+        idx += direction
+      ) {
         if (sessionIdRef.current !== session.id) return;
         const entry = session.entries[idx];
         const rect = await entry.measure();
@@ -100,10 +109,16 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
             stepIndex: idx,
             totalSteps: session.entries.length,
             useMockData: session.useMockData,
+            onPrev:
+              idx > 0
+                ? () => {
+                    void showTourStepAt(session, idx - 1, -1);
+                  }
+                : undefined,
             onNext:
               idx < session.entries.length - 1
                 ? () => {
-                    void showTourStepAt(session, idx + 1);
+                    void showTourStepAt(session, idx + 1, 1);
                   }
                 : undefined,
           });
@@ -111,8 +126,8 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
         }
       }
 
-      // No measurable steps left — exit cleanly
-      if (sessionIdRef.current === session.id) {
+      // No measurable steps left when moving forward — exit cleanly
+      if (direction === 1 && sessionIdRef.current === session.id) {
         endTour();
       }
     },
@@ -211,6 +226,7 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
         step={active?.step ?? null}
         stepIndex={active?.stepIndex}
         totalSteps={active?.totalSteps}
+        onPrev={active?.onPrev}
         onNext={active?.onNext}
         onDismiss={handleDismiss}
       />

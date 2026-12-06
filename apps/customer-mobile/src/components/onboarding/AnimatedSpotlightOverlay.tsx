@@ -85,6 +85,7 @@ interface AnimatedSpotlightOverlayProps {
   stepIndex?: number;
   totalSteps?: number;
   onDismiss: () => void;
+  onPrev?: () => void;
   onNext?: () => void;
 }
 
@@ -95,6 +96,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   stepIndex = 0,
   totalSteps = 1,
   onDismiss,
+  onPrev,
   onNext,
 }) => {
   const windowDims = useWindowDimensions();
@@ -654,6 +656,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
           stepIndex={stepIndex}
           totalSteps={totalSteps}
           onPrimaryAction={handlePrimaryAction}
+          onPrev={stepIndex > 0 ? onPrev : undefined}
           onSkip={() => runDismissAnimation()}
         />
       )}

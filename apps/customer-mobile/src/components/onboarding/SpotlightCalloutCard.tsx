@@ -29,6 +29,7 @@ interface SpotlightCalloutCardProps {
   stepIndex?: number;
   totalSteps?: number;
   onPrimaryAction: () => void;
+  onPrev?: () => void;
   onSkip?: () => void;
 }
 
@@ -55,6 +56,7 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   stepIndex = 0,
   totalSteps = 1,
   onPrimaryAction,
+  onPrev,
   onSkip,
 }) => {
   const cardWidth = Math.min(MAX_CARD_WIDTH, containerWidth - HORIZONTAL_MARGIN * 2);
@@ -189,14 +191,27 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
                 </Text>
               )}
 
-              <TouchableOpacity
-                activeOpacity={0.65}
-                onPress={onPrimaryAction}
-                hitSlop={{ top: 8, bottom: 8, left: 10, right: 10 }}
-                style={styles.subtleActionButton}
-              >
-                <Text style={styles.subtleActionText}>{ctaLabel}</Text>
-              </TouchableOpacity>
+              <View style={styles.rightActions}>
+                {isMultiStep && stepIndex > 0 && onPrev && (
+                  <TouchableOpacity
+                    activeOpacity={0.65}
+                    onPress={onPrev}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    style={styles.backActionButton}
+                  >
+                    <Text style={styles.backActionText}>Back</Text>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  activeOpacity={0.65}
+                  onPress={onPrimaryAction}
+                  hitSlop={{ top: 8, bottom: 8, left: 10, right: 10 }}
+                  style={styles.subtleActionButton}
+                >
+                  <Text style={styles.subtleActionText}>{ctaLabel}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         </View>
@@ -309,6 +324,25 @@ const styles = StyleSheet.create({
     fontFamily: 'GoogleSans-Medium',
     fontSize: 12.5,
     color: '#94a3b8',
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    flexShrink: 0,
+  },
+  backActionButton: {
+    flexShrink: 0,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backActionText: {
+    fontFamily: 'GoogleSans-SemiBold',
+    fontSize: 13,
+    color: '#64748b',
+    includeFontPadding: false,
   },
   subtleActionButton: {
     flexShrink: 0,
