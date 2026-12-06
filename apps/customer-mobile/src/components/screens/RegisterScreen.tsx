@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   BackHandler,
   View,
@@ -432,7 +432,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     return () => subscription.remove();
   }, [handleBack]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!onHeaderChange) return;
     onHeaderChange({
       subtitle: headerSubtitle,

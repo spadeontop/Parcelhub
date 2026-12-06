@@ -11,9 +11,14 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { NumericKeypad } from '../common/NumericKeypad';
+import { MpinDots } from '../common/MpinDots';
 import { ACTION_LABELS, HUB_INFO } from '../../constants/terminology';
 
-export const MpinLoginScreen: React.FC = () => {
+export interface MpinLoginScreenProps {
+  embedded?: boolean;
+}
+
+export const MpinLoginScreen: React.FC<MpinLoginScreenProps> = ({ embedded = false }) => {
   const { navigateTo } = useNavigationUi();
   const { showToast } = useToast();
   const { customer, verifyCustomerMpin, switchAccount } = useAuthSession();
@@ -117,17 +122,9 @@ export const MpinLoginScreen: React.FC = () => {
 
   const displayEmail = customer?.email || 'user@example.com';
 
-  return (
-    <View className="flex-1 bg-[#2563eb]">
-      {/* Top Brand Header */}
-      <AuthBrandHeader
-        title={HUB_INFO.brandName}
-        subtitle={HUB_INFO.portalSubtitle}
-      />
-
-      {/* Main Curved White/Slate Sheet (Vector background: #F8FAFC) */}
-      <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] px-4 pt-5 pb-6 justify-between">
-        <ScrollView
+  const sheetContent = (
+    <View className="flex-1 bg-[#f8fafc] px-4 pt-5 pb-6 justify-between">
+      <ScrollView
           showsVerticalScrollIndicator={false}
           bounces={false}
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between' }}
@@ -170,21 +167,9 @@ export const MpinLoginScreen: React.FC = () => {
               </Text>
             </View>
 
-            {/* MPIN Dots Indicator (14px dots, 16px gap) */}
+            {/* MPIN Dots Indicator */}
             <View className="flex-row items-center justify-center py-5">
-              <View className="flex-row items-center gap-4">
-                {[0, 1, 2, 3].map((idx) => {
-                  const isFilled = idx < pin.length;
-                  return (
-                    <View
-                      key={idx}
-                      className={`w-[14px] h-[14px] rounded-full ${
-                        isFilled ? 'bg-[#2563eb]' : 'bg-[#cbd5e1]'
-                      }`}
-                    />
-                  );
-                })}
-              </View>
+              <MpinDots filledCount={pin.length} />
             </View>
 
             {/* Error Message Row (or Loading Indicator) */}
@@ -221,7 +206,25 @@ export const MpinLoginScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
-        </ScrollView>
+      </ScrollView>
+    </View>
+  );
+
+  if (embedded) {
+    return sheetContent;
+  }
+
+  return (
+    <View className="flex-1 bg-[#2563eb]">
+      {/* Top Brand Header */}
+      <AuthBrandHeader
+        title={HUB_INFO.brandName}
+        subtitle={HUB_INFO.portalSubtitle}
+      />
+
+      {/* Main Curved White/Slate Sheet (Vector background: #F8FAFC) */}
+      <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden">
+        {sheetContent}
       </View>
     </View>
   );
