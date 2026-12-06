@@ -3,14 +3,12 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { CARD_SHADOW } from '../common/cardStyles';
 import { FilterPillBar, FilterPillOption } from '../common/FilterPillBar';
-import { PackageIcon } from '../common/Icons';
+import { TabEmptyStateCard } from '../common/TabEmptyStateCard';
 import { AppHeader } from '../layout/AppHeader';
 import {
   OrderDateGroup,
@@ -169,6 +167,7 @@ export const TransactionsScreen: React.FC = () => {
     !isInitialLoading && totalOrders > 0
       ? `${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'}`
       : SCREEN_TITLES.ordersEmptySubtitle;
+  const isEmpty = !isInitialLoading && groupedOrders.length === 0;
   const showFilterBar = !isInitialLoading && filterOptions.length > 1;
 
   return (
@@ -183,7 +182,11 @@ export const TransactionsScreen: React.FC = () => {
       />
 
       {/* Main Sheet with Curved Transition */}
-      <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] pt-4 overflow-hidden relative">
+      <View
+        className={`flex-1 rounded-t-[32px] pt-4 overflow-hidden relative ${
+          isEmpty ? 'bg-[#f6f8fc]' : 'bg-[#f8fafc]'
+        }`}
+      >
         {showFilterBar && (
           <FilterPillBar
             value={transactionFilter}
@@ -202,7 +205,7 @@ export const TransactionsScreen: React.FC = () => {
             showsVerticalScrollIndicator={false}
             className="flex-1"
             contentContainerStyle={{
-              paddingHorizontal: 20,
+              paddingHorizontal: isEmpty ? 16 : 20,
               paddingBottom: 112,
             }}
             onEndReached={() => {
@@ -219,34 +222,20 @@ export const TransactionsScreen: React.FC = () => {
               />
             }
             ListEmptyComponent={
-              <View
-                className="bg-white rounded-[20px] border border-[#edf2f7] py-12 px-6 items-center justify-center"
-                style={CARD_SHADOW}
-              >
-                <View className="w-[68px] h-[68px] rounded-full bg-[#eff6ff] items-center justify-center mb-4">
-                  <View className="w-[48px] h-[48px] rounded-full bg-[#dbeafe]/60 items-center justify-center">
-                    <PackageIcon size={22} color="#2563eb" />
-                  </View>
-                </View>
-
-                <Text className="text-[16px] font-bold text-[#0f172a] text-center">
-                  No orders yet
-                </Text>
-                <Text className="text-[12.5px] font-normal text-[#64748b] text-center mt-1.5 max-w-[240px] leading-[18px]">
-                  Your orders and parcel pickup history will appear here.
-                </Text>
-
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={handleCreateOrder}
-                  className="mt-5 px-5 py-2.5 rounded-xl bg-[#2563eb]"
-                  style={{ opacity: isBlacklisted ? 0.5 : 1 }}
-                >
-                  <Text className="text-[12.5px] font-semibold text-white">
-                    {ACTION_LABELS.newOrder}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <TabEmptyStateCard
+                icon={
+                  <Image
+                    source={require('../../../assets/parcelhub/orders_empty_icon.svg')}
+                    style={{ width: 28, height: 28 }}
+                    contentFit="contain"
+                  />
+                }
+                title="No orders yet"
+                description="Your orders and parcel pickup history will appear here."
+                actionLabel={ACTION_LABELS.newOrder}
+                onAction={handleCreateOrder}
+                actionOpacity={isBlacklisted ? 0.5 : 1}
+              />
             }
             ListFooterComponent={
               isFetchingNextPage ? (
