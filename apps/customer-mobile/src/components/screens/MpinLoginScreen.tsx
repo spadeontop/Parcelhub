@@ -11,6 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { NumericKeypad } from '../common/NumericKeypad';
+import { MpinDots } from '../common/MpinDots';
 import { ACTION_LABELS, HUB_INFO } from '../../constants/terminology';
 
 export interface MpinLoginScreenProps {
@@ -166,21 +167,9 @@ export const MpinLoginScreen: React.FC<MpinLoginScreenProps> = ({ embedded = fal
               </Text>
             </View>
 
-            {/* MPIN Dots Indicator (14px dots, 16px gap) */}
+            {/* MPIN Dots Indicator */}
             <View className="flex-row items-center justify-center py-5">
-              <View className="flex-row items-center gap-4">
-                {[0, 1, 2, 3].map((idx) => {
-                  const isFilled = idx < pin.length;
-                  return (
-                    <View
-                      key={idx}
-                      className={`w-[14px] h-[14px] rounded-full ${
-                        isFilled ? 'bg-[#2563eb]' : 'bg-[#cbd5e1]'
-                      }`}
-                    />
-                  );
-                })}
-              </View>
+              <MpinDots filledCount={pin.length} />
             </View>
 
             {/* Error Message Row (or Loading Indicator) */}
