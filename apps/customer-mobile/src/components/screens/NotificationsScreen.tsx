@@ -9,7 +9,6 @@ import Svg, { Path } from 'react-native-svg';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
-import { BottomNav } from '../layout/BottomNav';
 import { AppHeader } from '../layout/AppHeader';
 import { SCREEN_TITLES } from '../../constants/terminology';
 
@@ -166,8 +165,6 @@ export const NotificationsScreen: React.FC = () => {
           </View>
         </ScrollView>
 
-        {/* Floating Bottom Nav inside the Main Sheet */}
-        <BottomNav activeTab="notifications" />
       </View>
     </View>
   );

@@ -12,7 +12,6 @@ import { CARD_SHADOW } from '../common/cardStyles';
 import { FilterPillBar, FilterPillOption } from '../common/FilterPillBar';
 import { PackageIcon } from '../common/Icons';
 import { AppHeader } from '../layout/AppHeader';
-import { BottomNav } from '../layout/BottomNav';
 import {
   OrderDateGroup,
   OrderDateGroupCard,
@@ -265,8 +264,6 @@ export const TransactionsScreen: React.FC = () => {
           />
         )}
 
-        {/* Floating Bottom Nav inside the Main Sheet */}
-        <BottomNav activeTab="transactions" />
       </View>
     </View>
   );
