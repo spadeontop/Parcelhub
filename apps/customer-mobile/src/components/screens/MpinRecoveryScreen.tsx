@@ -8,7 +8,6 @@ import { AccountCard } from '../common/AccountCard';
 import { MpinDots, MPIN_LENGTH } from '../common/MpinDots';
 import { NumericKeypad } from '../common/NumericKeypad';
 import { useAuthSession } from '../../context/AuthSessionContext';
-import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { authApi } from '../../services/authApi';
 import type { MPIN } from '../../types/api';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
@@ -36,9 +35,6 @@ export function MpinRecoveryScreen({
   onExit: () => void;
   onDone?: () => void;
 }) {
-  const { resetNavigationTo } = useNavigationUi();
-  const cancelReset = useCallback(() => resetNavigationTo('login'), [resetNavigationTo]);
-
   return (
     <RecoveryFlow
       copy={copy}
@@ -51,7 +47,7 @@ export function MpinRecoveryScreen({
           email={email}
           resetToken={resetToken}
           onComplete={onComplete}
-          onCancel={cancelReset}
+          onCancel={onExit}
         />
       )}
     />
