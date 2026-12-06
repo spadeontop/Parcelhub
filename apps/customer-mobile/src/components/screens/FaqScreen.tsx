@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useEffect, useState, useMemo } from 'react';
+import { BackHandler, View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Path } from 'react-native-svg';
@@ -166,17 +166,21 @@ export interface FaqScreenProps {
 }
 
 export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
-  const { navigateTo, goBack } = useNavigationUi();
+  const { activeScreen, goBack } = useNavigationUi();
   const [selectedCategory, setSelectedCategory] = useState<FaqCategory>('All');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
-  const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else {
-      goBack();
-    }
-  };
+  const handleBack = onBack ?? goBack;
+
+  useEffect(() => {
+    if (activeScreen !== 'faq') return;
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [activeScreen, handleBack]);
 
   const toggleFaq = (id: string) => {
     setExpandedIds((prev) => ({

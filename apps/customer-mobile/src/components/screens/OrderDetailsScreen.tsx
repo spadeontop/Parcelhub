@@ -52,6 +52,7 @@ type UnpaidViewMode = 'details' | 'cancel' | 'cancelled';
 
 export const OrderDetailsScreen: React.FC = () => {
   const {
+    activeScreen,
     selectedOrderId,
     selectedOrderTicketCode,
     openPodModal,
@@ -446,6 +447,8 @@ export const OrderDetailsScreen: React.FC = () => {
 
   // Handle hardware back on Android: dismiss the pass and return to Order Details or previous screen
   useEffect(() => {
+    if (activeScreen !== 'order_details') return;
+
     const onBackPress = () => {
       if (isAwaitingRefundPassView) {
         handleCloseRefundPass();
@@ -474,6 +477,7 @@ export const OrderDetailsScreen: React.FC = () => {
     const backSubscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backSubscription.remove();
   }, [
+    activeScreen,
     isAwaitingRefundPassView,
     isAwaitingCancelView,
     isFocusedPassView,
