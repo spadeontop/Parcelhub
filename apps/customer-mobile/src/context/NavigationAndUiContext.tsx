@@ -8,8 +8,9 @@ import React, {
   useEffect,
   ReactNode,
 } from 'react';
-import { Animated, BackHandler, Text, View } from 'react-native';
+import { Animated, BackHandler } from 'react-native';
 import { TransactionFilter } from '../types/api';
+import { ExitToast } from '../components/common/ExitToast';
 
 export type ScreenId =
   | 'register'
@@ -260,7 +261,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
         return true;
       }
 
-      if (current === 'home') {
+      if (current === 'home' || current === 'login') {
         const now = Date.now();
         if (now - lastHomeBackPressRef.current <= 2000) {
           lastHomeBackPressRef.current = 0;
@@ -348,33 +349,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   return (
     <NavigationAndUiContext.Provider value={value}>
       {children}
-      {showExitPrompt && (
-        <Animated.View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            bottom: 84,
-            left: 0,
-            right: 0,
-            alignItems: 'center',
-            zIndex: 100,
-            opacity: exitPromptOpacity,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: 'rgba(15, 23, 42, 0.85)',
-              paddingHorizontal: 14,
-              paddingVertical: 7,
-              borderRadius: 999,
-            }}
-          >
-            <Text style={{ color: '#f8fafc', fontSize: 12, fontWeight: '500' }}>
-              Press back again to exit
-            </Text>
-          </View>
-        </Animated.View>
-      )}
+      <ExitToast visible={showExitPrompt} opacity={exitPromptOpacity} />
     </NavigationAndUiContext.Provider>
   );
 };
