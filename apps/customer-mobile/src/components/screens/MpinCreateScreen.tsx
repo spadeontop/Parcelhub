@@ -7,6 +7,7 @@ import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useToast } from '../../context/ToastContext';
 import { V1ApiError } from '../../services/apiClient';
 import { AuthButton } from '../common/AuthButton';
+import { AccountCard } from '../common/AccountCard';
 import { FieldError } from '../common/FieldError';
 import { MpinDots, MPIN_LENGTH } from '../common/MpinDots';
 import { NumericKeypad } from '../common/NumericKeypad';
@@ -139,10 +140,10 @@ export function MpinCreateScreen() {
       sheetStyle={[styles.sheet, styles.entrySheet]}
     >
       <View style={styles.entryContent}>
-        <View style={styles.account}>
-          <Text style={styles.email} numberOfLines={1}>{customer?.email || '—'}</Text>
-          <Text style={styles.step}>STEP 4 OF 4</Text>
-        </View>
+        <AccountCard
+          email={customer?.email || '—'}
+          rightSlot={<Text style={styles.step}>STEP 4 OF 4</Text>}
+        />
 
         <StepTransition
           stepKey={isConfirming ? 'confirm' : 'create'}
@@ -190,20 +191,6 @@ const styles = StyleSheet.create({
   sheet: { paddingHorizontal: 24 },
   entrySheet: { backgroundColor: '#f8fafc', paddingBottom: 16 },
   entryContent: { paddingTop: 20 },
-  account: {
-    minHeight: 46,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    backgroundColor: '#fff',
-    borderColor: '#e2e8f0',
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-  },
-  email: { flexShrink: 1, color: '#1e293b', fontFamily: 'GoogleSans-SemiBold', fontSize: 15 },
   step: { color: '#2563eb', fontFamily: 'GoogleSans-Bold', fontSize: 11 },
   title: {
     marginTop: 20, textAlign: 'center', color: '#0f172a',
