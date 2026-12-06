@@ -4,6 +4,7 @@ import Animated, { SlideInRight } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
 import { StepTransition } from '../common/StepTransition';
 import { FieldError } from '../common/FieldError';
+import { AccountCard } from '../common/AccountCard';
 import { MpinDots, MPIN_LENGTH } from '../common/MpinDots';
 import { NumericKeypad } from '../common/NumericKeypad';
 import { useAuthSession } from '../../context/AuthSessionContext';
@@ -123,10 +124,10 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
   return (
     <AuthSheetLayout onBack={isConfirming || isSubmitting ? undefined : onBack}>
       <Animated.View entering={stepSlideIn} style={styles.content}>
-        <View style={styles.account}>
-          <Text style={styles.email}>{email}</Text>
-          <Text style={styles.step}>STEP 3 OF 3</Text>
-        </View>
+        <AccountCard
+          email={email}
+          rightSlot={<Text style={styles.step}>STEP 3 OF 3</Text>}
+        />
         <StepTransition
           stepKey={isConfirming ? 'confirm' : 'create'}
           direction={isConfirming ? 'forward' : 'backward'}
@@ -166,11 +167,6 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
 
 const styles = StyleSheet.create({
   content: { paddingTop: 20 },
-  account: {
-    alignItems: 'center', flexDirection: 'row', gap: 12, justifyContent: 'space-between',
-    borderColor: '#e2e8f0', borderWidth: 1, borderRadius: 12, padding: 14,
-  },
-  email: { flexShrink: 1, color: '#0f172a', fontFamily: 'GoogleSans-Bold', fontSize: 14 },
   step: { color: '#2563eb', fontFamily: 'GoogleSans-Bold', fontSize: 11 },
   title: { marginTop: 20, textAlign: 'center', color: '#0f172a', fontFamily: 'GoogleSans-Bold', fontSize: 20 },
   subtitle: { textAlign: 'center', color: '#64748b', fontFamily: 'GoogleSans-Regular', fontSize: 13 },

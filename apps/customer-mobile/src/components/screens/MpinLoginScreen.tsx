@@ -12,6 +12,7 @@ import { useAuthSession } from '../../context/AuthSessionContext';
 import { AuthBrandHeader } from '../layout/AuthBrandHeader';
 import { NumericKeypad } from '../common/NumericKeypad';
 import { MpinDots } from '../common/MpinDots';
+import { AccountCard } from '../common/AccountCard';
 import { ACTION_LABELS, HUB_INFO } from '../../constants/terminology';
 
 export interface MpinLoginScreenProps {
@@ -132,30 +133,19 @@ export const MpinLoginScreen: React.FC<MpinLoginScreenProps> = ({ embedded = fal
           {/* Top Form Container: Identity Box & MPIN Indicators */}
           <View className="w-full max-w-[358px] self-center">
             {/* User Account Card / Switcher */}
-            <View
-              className="bg-white border border-[#e2e8f0] rounded-[12px] p-[13px] flex-row items-center justify-between mb-4"
-              style={{
-                shadowColor: '#000000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.05,
-                shadowRadius: 1,
-                elevation: 1,
-              }}
-            >
-              <Text
-                className="text-[14px] font-medium text-[#1e293b] pl-2.5 flex-1"
-                numberOfLines={1}
-              >
-                {displayEmail}
-              </Text>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={handleSwitchAccount}
-                className="px-2 py-1 rounded-[8px]"
-              >
-                <Text className="text-[14px] font-semibold text-[#2563eb]">{ACTION_LABELS.switchAccount}</Text>
-              </TouchableOpacity>
-            </View>
+            <AccountCard
+              email={displayEmail}
+              style={{ marginBottom: 16 }}
+              rightSlot={
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={handleSwitchAccount}
+                  className="px-2 py-1 rounded-[8px]"
+                >
+                  <Text className="text-[14px] font-semibold text-[#2563eb]">{ACTION_LABELS.switchAccount}</Text>
+                </TouchableOpacity>
+              }
+            />
 
             {/* Title & Context */}
             <View className="items-center pt-4">
