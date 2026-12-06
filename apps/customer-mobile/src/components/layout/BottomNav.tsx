@@ -88,14 +88,14 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
               <Path
                 d="M3 8.5L10 3L17 8.5V16C17 16.5523 16.5523 17 16 17H4C3.44772 17 3 16.5523 3 16V8.5Z"
                 stroke="#8e95a2"
-                strokeWidth={1.67}
+                strokeWidth={1.38}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <Path
                 d="M8 17V11H12V17"
                 stroke="#8e95a2"
-                strokeWidth={1.67}
+                strokeWidth={1.38}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -124,7 +124,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
           <Svg width={24} height={24} viewBox="0 0 20 20" fill="none">
             <Path
               d="M7.5 4.16667H5.83333C4.91286 4.16667 4.16667 4.91286 4.16667 5.83333V15.8333C4.16667 16.7538 4.91286 17.5 5.83333 17.5H14.1667C15.0871 17.5 15.8333 16.7538 15.8333 15.8333V5.83333C15.8333 4.91286 15.0871 4.16667 14.1667 4.16667H12.5M7.5 4.16667C7.5 5.08714 8.24619 5.83333 9.16667 5.83333H10.8333C11.7538 5.83333 12.5 5.08714 12.5 4.16667M7.5 4.16667C7.5 3.24619 8.24619 2.5 9.16667 2.5H10.8333C11.7538 2.5 12.5 3.24619 12.5 4.16667"
-              strokeWidth={1.67}
+              strokeWidth={1.38}
               strokeLinecap="round"
               strokeLinejoin="round"
               stroke={activeTab === 'transactions' ? '#1d61f2' : '#8e95a2'}
@@ -152,10 +152,10 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
           ref={addOrderFabRef}
           collapsable={false}
           className="h-[54px] w-[54px] items-center justify-center rounded-full bg-[#1d61f2]"
-          style={supportsBoxShadow ? { boxShadow: '0px 8px 10px rgba(29, 97, 242, 0.36)' } : { elevation: 8 }}
+          style={supportsBoxShadow ? { boxShadow: '0px 4px 8px rgba(29, 97, 242, 0.16)' } : { elevation: 3 }}
         >
-          <View className="absolute h-[2.5px] w-5 rounded-full bg-white" />
-          <View className="absolute h-5 w-[2.5px] rounded-full bg-white" />
+          <View className="absolute h-[2px] w-5 rounded-full bg-white" />
+          <View className="absolute h-5 w-[2px] rounded-full bg-white" />
         </View>
         <Text className="text-[11px] font-semibold leading-[14px] text-[#1d61f2]">
           {ACTION_LABELS.addOrder}
@@ -174,7 +174,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             <Svg width={24} height={24} viewBox="0 0 20 20" fill="none">
               <Path
                 d="M12.5 14.1667H16.6667L15.4958 12.9958C15.1783 12.6782 14.9999 12.2475 15 11.7983V9.16667C15.0003 7.04725 13.6647 5.15777 11.6667 4.45083V4.16667C11.6667 3.24681 10.9199 2.5 10 2.5C9.08014 2.5 8.33333 3.24681 8.33333 4.16667V4.45083C6.39167 5.1375 5 6.99 5 9.16667V11.7992C5 12.2475 4.82167 12.6783 4.50417 12.9958L3.33333 14.1667H7.5M12.5 14.1667V15C12.5 16.3798 11.3798 17.5 10 17.5C8.62021 17.5 7.5 16.3798 7.5 15V14.1667M12.5 14.1667H7.5"
-                strokeWidth={1.67}
+                strokeWidth={1.38}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 stroke={activeTab === 'notifications' ? '#1d61f2' : '#8e95a2'}
@@ -211,7 +211,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             style={{
               backgroundColor:
                 activeTab === 'profile' ? '#1d61f2' : 'transparent',
-              borderWidth: 1.6,
+              borderWidth: 1.35,
               borderColor:
                 activeTab === 'profile' ? '#1d61f2' : '#8e95a2',
             }}
