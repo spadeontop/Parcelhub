@@ -4,6 +4,7 @@ import { useNavigationUi } from '../context/NavigationAndUiContext';
 import { ScreenTransition, type ScreenTransitionMode } from '../components/common/ScreenTransition';
 import type { SlideDirection } from '../components/common/motion';
 import { HomeScreen } from '../components/screens/HomeScreen';
+import { BottomNav } from '../components/layout/BottomNav';
 import { CreateOrderScreen } from '../components/screens/CreateOrderScreen';
 import { PaymentVerificationScreen } from '../components/screens/PaymentVerificationScreen';
 import { QrScreen } from '../components/screens/QrScreen';
@@ -41,6 +42,7 @@ export default function IndexPage() {
   const prevScreenRef = useRef<string>(activeScreen);
   const lastTabScreenRef = useRef<string>('home');
   const lastDepth1ScreenRef = useRef<string | null>(null);
+  const mountedTabsRef = useRef<Set<string>>(new Set(['home']));
 
   const prevScreen = prevScreenRef.current;
   const prevDepth = SHEET_DEPTH[prevScreen] ?? 0;
@@ -49,6 +51,7 @@ export default function IndexPage() {
   if (TAB_SCREENS.has(activeScreen)) {
     lastTabScreenRef.current = activeScreen;
     lastDepth1ScreenRef.current = null;
+    mountedTabsRef.current.add(activeScreen);
   } else if (nextDepth === 1) {
     lastDepth1ScreenRef.current = activeScreen;
   }
@@ -128,12 +131,68 @@ export default function IndexPage() {
     }
   };
 
+  const isTabScreen = TAB_SCREENS.has(activeScreen);
+  const isTabOrSheet = isTabScreen || isSheetActive;
+  const activeTab = (
+    isTabScreen ? activeScreen : lastTabScreenRef.current
+  ) as 'home' | 'transactions' | 'notifications' | 'profile';
+
   const isAuthFlowScreen = activeScreen === 'login' || activeScreen === 'register';
   const isInternalAuthSlide =
     (prevScreen === 'login' && activeScreen === 'register') ||
     (prevScreen === 'register' && activeScreen === 'login');
   const outerTransitionKey = isAuthFlowScreen ? 'auth_flow' : activeScreen;
   const outerMode: ScreenTransitionMode = isInternalAuthSlide ? 'none' : mode;
+
+  if (isTabOrSheet) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>
+        <View style={[StyleSheet.absoluteFill, { zIndex: 1, elevation: 0 }]}>
+          {Array.from(mountedTabsRef.current).map((tab) => {
+            const isActiveTab = isTabScreen && activeScreen === tab;
+            const isBackdropTab = isSheetActive && lastTabScreenRef.current === tab;
+            const isVisible = isActiveTab || isBackdropTab;
+
+            return (
+              <View
+                key={tab}
+                pointerEvents={isActiveTab ? 'auto' : 'none'}
+                style={[
+                  StyleSheet.absoluteFill,
+                  isVisible ? { zIndex: 1 } : { display: 'none', zIndex: 0 },
+                ]}
+              >
+                {renderScreenByName(tab)}
+              </View>
+            );
+          })}
+          {isTabScreen && <BottomNav activeTab={activeTab} />}
+        </View>
+
+        {isSheetActive && (
+          <View
+            style={[StyleSheet.absoluteFill, { zIndex: sheetZIndex, elevation: sheetZIndex }]}
+            pointerEvents="box-none"
+          >
+            {nextDepth === 2 && lastDepth1ScreenRef.current && (
+              <View style={StyleSheet.absoluteFill} pointerEvents="none">
+                {renderScreenByName(lastDepth1ScreenRef.current)}
+              </View>
+            )}
+            <ScreenTransition
+              transitionKey={outerTransitionKey}
+              mode={outerMode}
+              direction={direction}
+              exitSlideDown={isSheetActive}
+              zIndex={sheetZIndex}
+            >
+              {renderScreenByName(activeScreen)}
+            </ScreenTransition>
+          </View>
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: '#f8fafc' }}>

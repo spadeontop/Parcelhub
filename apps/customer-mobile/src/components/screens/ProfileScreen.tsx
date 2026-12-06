@@ -11,7 +11,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useNotifications } from '../../context/NotificationsContext';
-import { BottomNav } from '../layout/BottomNav';
 import { AppHeader } from '../layout/AppHeader';
 import { EditContactModal } from '../modals/EditContactModal';
 import { ChangePasswordModal } from '../modals/ChangePasswordModal';
@@ -290,8 +289,6 @@ export const ProfileScreen: React.FC = () => {
           </TouchableOpacity>
         </ScrollView>
 
-        {/* Floating Bottom Nav inside the Main Sheet */}
-        <BottomNav activeTab="profile" />
       </View>
 
       {/* Visual Modals */}

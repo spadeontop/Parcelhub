@@ -11,7 +11,6 @@ import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useCustomerOrders } from '../../hooks/useCustomerOrders';
-import { BottomNav } from '../layout/BottomNav';
 import { AppHeader } from '../layout/AppHeader';
 import { ActiveParcelCard } from '../home/ActiveParcelCard';
 import { SkeletonGroup } from '../common/Skeleton';
@@ -498,8 +497,6 @@ export const HomeScreen: React.FC = () => {
           )}
         </SkeletonGroup>
 
-        {/* Floating Bottom Nav */}
-        <BottomNav activeTab="home" />
       </View>
     </View>
   );
