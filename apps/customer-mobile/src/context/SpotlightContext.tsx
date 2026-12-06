@@ -55,6 +55,8 @@ interface SpotlightContextValue {
   isTutorialMode: boolean;
   /** Currently active tutorial part ID, if any. */
   activePartId: TutorialPartId | null;
+  /** Currently displayed spotlight step ID, if any. */
+  activeStepId: string | null;
 }
 
 const SpotlightContext = createContext<SpotlightContextValue | null>(null);
@@ -204,6 +206,7 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
       isSpotlightActive: active !== null || tourSession !== null,
       isTutorialMode,
       activePartId: tourSession?.partId ?? null,
+      activeStepId: active?.step.id ?? null,
     }),
     [
       active,

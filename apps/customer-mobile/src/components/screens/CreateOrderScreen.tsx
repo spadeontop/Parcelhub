@@ -41,6 +41,7 @@ import {
 } from '../../constants/terminology';
 import {
   ReceiptScreenshotGuidePreview,
+  useCreateOrderTutorialDemo,
   type SpotlightTargetRect,
   type SpotlightTourEntry,
 } from '../onboarding';
@@ -65,7 +66,8 @@ export const CreateOrderScreen: React.FC = () => {
   const { showToast } = useToast();
   const { customer } = useAuthSession();
   const { orderDraft, updateOrderDraft } = useOrderDraft();
-  const { startTour } = useSpotlight();
+  const { startTour, activePartId, activeStepId } = useSpotlight();
+  const tutorialDemo = useCreateOrderTutorialDemo(activePartId, activeStepId);
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
 
   const scrollViewRef = useRef<KeyboardScrollViewInstance | null>(null);
@@ -455,6 +457,29 @@ export const CreateOrderScreen: React.FC = () => {
     return () => clearTimeout(timer);
   }, [activeScreen, createOrderTourEntries, startTour]);
 
+  // Single display-state boundary for the New Order tutorial demo (zero mutation of real orderDraft)
+  const displayPreviewSourceUri = tutorialDemo.isActive
+    ? tutorialDemo.previewSourceUri
+    : previewSourceUri;
+  const displayIsScanning = tutorialDemo.isActive
+    ? tutorialDemo.isScanning
+    : isScanning;
+  const displayIsOrderReady = tutorialDemo.isActive
+    ? tutorialDemo.isOrderReady
+    : isOrderReady;
+  const displayIsDetailsActive = tutorialDemo.isActive
+    ? tutorialDemo.isDetailsActive
+    : isDetailsActive;
+  const displayConnectorColor = displayIsOrderReady ? BRAND_BLUE : '#e2e8f0';
+  const displayProduct = tutorialDemo.isActive ? tutorialDemo.product : product;
+  const displayRecipient = tutorialDemo.isActive ? tutorialDemo.recipient : recipient;
+  const displayTotalAmount = tutorialDemo.isActive ? tutorialDemo.totalAmount : totalAmount;
+  const displayTrackingId = tutorialDemo.isActive ? tutorialDemo.trackingId : trackingId;
+  const displayIsTrackingIdLocked = tutorialDemo.isActive
+    ? tutorialDemo.isTrackingIdLocked
+    : isTrackingIdLocked;
+  const displayIsAlreadyPaid = tutorialDemo.isActive ? false : isAlreadyPaid;
+
   return (
     <View className="flex-1 bg-[#215cd4]">
       <StatusBar style="light" />
@@ -487,23 +512,23 @@ export const CreateOrderScreen: React.FC = () => {
               {/* Step 1: Receipt Screenshot */}
             <CreateOrderStepRow
               stepNumber={1}
-              isDone={isOrderReady}
-              isActive={!isOrderReady}
+              isDone={displayIsOrderReady}
+              isActive={!displayIsOrderReady}
               isError={receiptHighlight}
-              bottomLineColor={connectorColor}
+              bottomLineColor={displayConnectorColor}
               contentPaddingBottom={10}
             >
               <View ref={receiptCardRef} collapsable={false}>
                 <CreateOrderReceiptCard
-                  previewSourceUri={previewSourceUri}
-                  isOrderReady={isOrderReady}
+                  previewSourceUri={displayPreviewSourceUri}
+                  isOrderReady={displayIsOrderReady}
                   isPicking={isPicking}
-                  isScanning={isScanning}
+                  isScanning={displayIsScanning}
                   isSubmitting={isSubmitting}
-                  canRetry={canRetryScan}
-                  missingTrackingApp={missingTrackingApp}
+                  canRetry={tutorialDemo.isActive ? false : canRetryScan}
+                  missingTrackingApp={tutorialDemo.isActive ? null : missingTrackingApp}
                   isHighlighted={receiptHighlight}
-                  feedbackMessage={receiptFeedback}
+                  feedbackMessage={tutorialDemo.isActive ? null : receiptFeedback}
                   shakeAnim={receiptShakeAnim}
                   onUploadPress={handleUploadPress}
                   onRetryScan={handleRetryScan}
@@ -514,23 +539,23 @@ export const CreateOrderScreen: React.FC = () => {
             {/* Step 2: Order Details */}
             <CreateOrderStepRow
               stepNumber={2}
-              isActive={isDetailsActive}
+              isActive={displayIsDetailsActive}
               isError={detailsHighlight}
-              topLineColor={connectorColor}
+              topLineColor={displayConnectorColor}
             >
               <View ref={detailsCardRef} collapsable={false}>
                 <CreateOrderDetailsCard
-                isActive={isDetailsActive}
-                isScanning={isScanning}
+                isActive={displayIsDetailsActive}
+                isScanning={displayIsScanning}
                 isHighlighted={detailsHighlight}
-                feedbackMessage={detailsFeedback}
+                feedbackMessage={tutorialDemo.isActive ? null : detailsFeedback}
                 shakeAnim={detailsShakeAnim}
-                product={product}
-                recipient={recipient}
-                totalAmount={totalAmount}
-                isAlreadyPaid={isAlreadyPaid}
-                trackingId={trackingId}
-                isTrackingIdLocked={isTrackingIdLocked}
+                product={displayProduct}
+                recipient={displayRecipient}
+                totalAmount={displayTotalAmount}
+                isAlreadyPaid={displayIsAlreadyPaid}
+                trackingId={displayTrackingId}
+                isTrackingIdLocked={displayIsTrackingIdLocked}
                 fieldErrors={{
                   ...fieldErrors,
                   recipient: fieldErrors.recipient || liveRecipientError || undefined,
