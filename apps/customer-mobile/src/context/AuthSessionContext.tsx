@@ -233,8 +233,13 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
         email: payload.email.trim().toLowerCase(),
       }));
 
-      showToast(res.statusMessage || 'Credentials verified. Please enter your MPIN.');
-      setActiveScreen('mpin_login');
+      showToast(
+        res.statusMessage ||
+          (res.hasMpin
+            ? 'Credentials verified. Please enter your MPIN.'
+            : 'Credentials verified. Please create your MPIN.')
+      );
+      setActiveScreen(res.hasMpin ? 'mpin_login' : 'mpin_create');
       return res;
     },
     [showToast, setActiveScreen]
