@@ -467,7 +467,7 @@ export const OrderDetailsScreen: React.FC = () => {
         return true;
       }
       if (isUnpaidCancelledView) {
-        navigateTo('home');
+        goBack();
         return true;
       }
       goBack();
@@ -694,7 +694,7 @@ export const OrderDetailsScreen: React.FC = () => {
           subtitle={SCREEN_TITLES.noRefundRequired}
           showBackButton
           centerTitle
-          onBack={() => navigateTo('home')}
+          onBack={goBack}
         />
       ) : isCancelledRefundPendingView ? (
         <AppHeader
