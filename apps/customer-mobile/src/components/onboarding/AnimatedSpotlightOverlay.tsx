@@ -612,11 +612,15 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         </Animated.View>
       </Animated.View>
 
-      {/* Tap anywhere on the darkened scrim to dismiss */}
+      {/* Tap anywhere on the darkened scrim to advance to next step (or dismiss on final step) */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Dismiss tutorial overlay"
-        onPress={() => runDismissAnimation()}
+        accessibilityLabel={
+          onNext && stepIndex < totalSteps - 1
+            ? 'Next tutorial step'
+            : 'Dismiss tutorial overlay'
+        }
+        onPress={handlePrimaryAction}
         style={StyleSheet.absoluteFill}
       />
 
