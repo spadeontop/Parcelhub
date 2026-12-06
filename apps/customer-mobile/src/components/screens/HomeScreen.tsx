@@ -235,7 +235,7 @@ export const HomeScreen: React.FC = () => {
           id: 'home-active-parcel',
           title: 'Your Priority Parcel',
           description:
-            'Your most urgent parcel always appears here with a quick action—like claiming a ready parcel or settling payment.',
+            'Your most urgent parcel appears here with a quick action to claim or pay.',
           shape: 'ellipse',
           placement: 'below',
           padding: 10,
@@ -248,7 +248,7 @@ export const HomeScreen: React.FC = () => {
           id: 'home-status-buckets',
           title: 'Quick Status Overview',
           description:
-            'See how many parcels are Ready, Awaiting, or Unpaid at a glance. Tap any count to jump straight to those orders.',
+            'See Ready, Awaiting, and Unpaid counts. Tap any number to filter orders.',
           shape: 'ellipse',
           placement: 'below',
           padding: 8,
@@ -260,7 +260,7 @@ export const HomeScreen: React.FC = () => {
           id: 'home-create-order-fab',
           title: 'Create a New Order',
           description:
-            'Tap the + button anytime to upload your delivery receipt and start tracking an incoming parcel.',
+            'Tap + anytime to upload a receipt and track a new parcel.',
           ctaLabel: 'Got It',
           shape: 'circle',
           placement: 'above',

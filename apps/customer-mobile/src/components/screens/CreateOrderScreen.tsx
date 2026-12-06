@@ -417,8 +417,8 @@ export const CreateOrderScreen: React.FC = () => {
       {
         step: {
           id: 'create-order-receipt',
-          title: 'Upload a Clear Receipt Screenshot',
-          description: `Your screenshot must clearly show the courier ${FIELD_LABELS.trackingNumber} so we can scan and verify your order.`,
+          title: 'Upload Receipt Screenshot',
+          description: `Screenshot must clearly show the courier ${FIELD_LABELS.trackingNumber}.`,
           shape: 'ellipse',
           placement: 'below',
           padding: 8,
@@ -431,7 +431,7 @@ export const CreateOrderScreen: React.FC = () => {
         step: {
           id: 'create-order-details',
           title: 'Review Order Details',
-          description: `Once scanned, check your ${FIELD_LABELS.itemName}, ${FIELD_LABELS.recipientName}, and ${FIELD_LABELS.orderTotal}—or mark ${FIELD_LABELS.alreadyPaid}—then confirm and create your order.`,
+          description: `Check ${FIELD_LABELS.itemName}, ${FIELD_LABELS.recipientName}, and ${FIELD_LABELS.orderTotal}, or mark ${FIELD_LABELS.alreadyPaid}, then submit.`,
           ctaLabel: 'Got It',
           shape: 'ellipse',
           placement: 'above',
