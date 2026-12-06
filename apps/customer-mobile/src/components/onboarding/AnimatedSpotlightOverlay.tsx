@@ -40,14 +40,14 @@ const FOCUS_EASING = Easing.bezier(0.16, 1, 0.3, 1);
  * - 94%..100% radius: 100% solid SCRIM_HEX seam margin overlapped by 4 solid curtains
  *   inside one `needsOffscreenAlphaCompositing` layer so opacity applies uniformly once.
  */
-const BASE_TILE_SIZE = 180;
-const BASE_HALF = BASE_TILE_SIZE / 2; // 90
-const CORE_CLEAR_RATIO = 0.34;
-const BASE_CORE_RADIUS = BASE_HALF * CORE_CLEAR_RATIO; // 30.6
-const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.965; // 86.85 (sits cleanly inside 94%..100% solid margin)
+const BASE_TILE_SIZE = 200;
+const BASE_HALF = BASE_TILE_SIZE / 2; // 100
+const CORE_CLEAR_RATIO = 0.31;
+const BASE_CORE_RADIUS = BASE_HALF * CORE_CLEAR_RATIO; // 31.0
+const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.93; // 93.0 (generous margin inside 88%..100% solid ring)
 
 const StaticFeatheredTile = React.memo(() => (
-  <Svg width={BASE_TILE_SIZE} height={BASE_TILE_SIZE} viewBox="0 0 180 180">
+  <Svg width={BASE_TILE_SIZE} height={BASE_TILE_SIZE} viewBox="0 0 200 200">
     <Defs>
       <RadialGradient
         id="parcelhubSpotlightFeather"
@@ -58,13 +58,13 @@ const StaticFeatheredTile = React.memo(() => (
         fy="50%"
       >
         <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="0" />
-        <Stop offset="34%" stopColor={SCRIM_HEX} stopOpacity="0" />
-        <Stop offset="45%" stopColor={SCRIM_HEX} stopOpacity="0.06" />
-        <Stop offset="57%" stopColor={SCRIM_HEX} stopOpacity="0.22" />
-        <Stop offset="69%" stopColor={SCRIM_HEX} stopOpacity="0.48" />
-        <Stop offset="80%" stopColor={SCRIM_HEX} stopOpacity="0.76" />
-        <Stop offset="89%" stopColor={SCRIM_HEX} stopOpacity="0.94" />
-        <Stop offset="94%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="31%" stopColor={SCRIM_HEX} stopOpacity="0" />
+        <Stop offset="42%" stopColor={SCRIM_HEX} stopOpacity="0.06" />
+        <Stop offset="53%" stopColor={SCRIM_HEX} stopOpacity="0.22" />
+        <Stop offset="65%" stopColor={SCRIM_HEX} stopOpacity="0.48" />
+        <Stop offset="76%" stopColor={SCRIM_HEX} stopOpacity="0.76" />
+        <Stop offset="84%" stopColor={SCRIM_HEX} stopOpacity="0.94" />
+        <Stop offset="88%" stopColor={SCRIM_HEX} stopOpacity="1" />
         <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="1" />
       </RadialGradient>
     </Defs>

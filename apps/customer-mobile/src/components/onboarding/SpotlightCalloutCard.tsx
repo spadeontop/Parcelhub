@@ -33,10 +33,15 @@ interface SpotlightCalloutCardProps {
 }
 
 const HORIZONTAL_MARGIN = 20;
-const MAX_CARD_WIDTH = 304;
+const MAX_CARD_WIDTH = 308;
 const CARET_WIDTH = 18;
 const CARET_HEIGHT = 10;
 const GAP_ABOVE_SPOTLIGHT = 30;
+
+// Offscreen-compositing bleed padding so rounded corners, shadow, and caret are NEVER clipped.
+const BLEED_X = 14;
+const BLEED_TOP = 12;
+const BLEED_BOTTOM = 18;
 
 export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   step,
@@ -62,8 +67,8 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
 
   // Point the downward SVG caret directly at the center of the spotlighted button.
   const caretLeft = Math.max(
-    24,
-    Math.min(targetCx - clampedLeft - CARET_WIDTH / 2, cardWidth - 24 - CARET_WIDTH)
+    26,
+    Math.min(targetCx - clampedLeft - CARET_WIDTH / 2, cardWidth - 26 - CARET_WIDTH)
   );
 
   // Position cleanly above the spotlighted button + feathered inner halo.
@@ -72,7 +77,7 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
     containerHeight - (targetCy - targetRadius - GAP_ABOVE_SPOTLIGHT)
   );
 
-  // Pure opacity + vertical glide (no scale shimmer on text/borders during Android fade)
+  // Pure opacity + subtle vertical glide (zero text/border shimmer)
   const animatedCardStyle = useAnimatedStyle(() => {
     const p = progress.value;
     return {
@@ -90,76 +95,98 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
     <Animated.View
       pointerEvents="box-none"
       needsOffscreenAlphaCompositing
-      renderToHardwareTextureAndroid
       style={[
         styles.wrapper,
         {
-          left: clampedLeft,
-          width: cardWidth,
-          bottom: bottomOffset,
+          left: clampedLeft - BLEED_X,
+          width: cardWidth + BLEED_X * 2,
+          bottom: bottomOffset - BLEED_BOTTOM,
+          paddingHorizontal: BLEED_X,
+          paddingTop: BLEED_TOP,
+          paddingBottom: BLEED_BOTTOM,
         },
         animatedCardStyle,
       ]}
     >
-      <View style={styles.card}>
-        {/* Header Row: Clean ParcelHub Typography */}
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>{step.title}</Text>
-          {isMultiStep && (
-            <Text style={styles.stepCounter}>
-              {stepIndex + 1}/{totalSteps}
-            </Text>
-          )}
+      <View style={styles.cardAnchor}>
+        {/* Outer shadow surface separated from inner overflow-hidden radius to prevent Android corner clipping */}
+        <View style={styles.shadowShell}>
+          <View style={styles.cardClip}>
+            {/* Body Section */}
+            <View style={styles.bodySection}>
+              <View style={styles.iconTile}>
+                <Svg width={17} height={17} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M12 5v14M5 12h14"
+                    stroke="#2563eb"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                  />
+                </Svg>
+              </View>
+
+              <View style={styles.copyColumn}>
+                <View style={styles.titleRow}>
+                  <Text style={styles.title}>{step.title}</Text>
+                  {isMultiStep && (
+                    <Text style={styles.stepCounter}>
+                      {stepIndex + 1}/{totalSteps}
+                    </Text>
+                  )}
+                </View>
+
+                <Text style={styles.description}>{step.description}</Text>
+              </View>
+            </View>
+
+            {/* Soft Tinted Action Footer Tray (flows seamlessly into the caret below) */}
+            <View style={styles.footerTray}>
+              {isMultiStep && onSkip ? (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={onSkip}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={styles.skipButton}
+                >
+                  <Text style={styles.skipText}>Skip</Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={styles.helperText} numberOfLines={1}>
+                  {helperText}
+                </Text>
+              )}
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={onPrimaryAction}
+                style={styles.primaryButton}
+              >
+                <Text style={styles.primaryButtonText}>{ctaLabel}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
 
-        <Text style={styles.description}>{step.description}</Text>
-
-        {/* Footer Action Row */}
-        <View style={styles.footerRow}>
-          {isMultiStep && onSkip ? (
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={onSkip}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={styles.skipButton}
-            >
-              <Text style={styles.skipText}>Skip</Text>
-            </TouchableOpacity>
-          ) : (
-            <Text style={styles.helperText} numberOfLines={1}>
-              {helperText}
-            </Text>
-          )}
-
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={onPrimaryAction}
-            style={styles.primaryButton}
-          >
-            <Text style={styles.primaryButtonText}>{ctaLabel}</Text>
-          </TouchableOpacity>
+        {/* Flush SVG Caret matched to footerTray (#f8fafc) */}
+        <View
+          pointerEvents="none"
+          style={[
+            styles.caretWrap,
+            {
+              left: caretLeft,
+            },
+          ]}
+        >
+          <Svg width={CARET_WIDTH} height={CARET_HEIGHT} viewBox="0 0 18 10">
+            <Path d="M0 0 L9 9 L18 0 Z" fill="#f8fafc" />
+            <Path
+              d="M0.7 0 L9 8.3 L17.3 0"
+              fill="none"
+              stroke="#e2e8f0"
+              strokeWidth={1}
+            />
+          </Svg>
         </View>
-      </View>
-
-      {/* Flush SVG Caret (zero overlap with card body -> zero bleed-through during fade) */}
-      <View
-        pointerEvents="none"
-        style={[
-          styles.caretWrap,
-          {
-            left: caretLeft,
-          },
-        ]}
-      >
-        <Svg width={CARET_WIDTH} height={CARET_HEIGHT} viewBox="0 0 18 10">
-          <Path d="M0 0 L9 9 L18 0 Z" fill="#ffffff" />
-          <Path
-            d="M0.7 0 L9 8.3 L17.3 0"
-            fill="none"
-            stroke="#e2e8f0"
-            strokeWidth={1}
-          />
-        </Svg>
       </View>
     </Animated.View>
   );
@@ -170,21 +197,50 @@ const styles = StyleSheet.create({
     position: 'absolute',
     zIndex: 30,
   },
-  card: {
-    backgroundColor: '#ffffff',
+  cardAnchor: {
+    position: 'relative',
+  },
+  shadowShell: {
     borderRadius: 20,
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 16,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
+    backgroundColor: '#ffffff',
     shadowColor: '#0f172a',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
+    shadowOpacity: 0.18,
     shadowRadius: 20,
-    elevation: 6,
+    elevation: 7,
   },
-  headerRow: {
+  cardClip: {
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    overflow: 'hidden',
+  },
+  bodySection: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 14,
+    backgroundColor: '#ffffff',
+  },
+  iconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#dbeafe',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    flexShrink: 0,
+  },
+  copyColumn: {
+    flex: 1,
+  },
+  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -193,9 +249,9 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     fontFamily: 'GoogleSans-Bold',
-    fontSize: 16,
+    fontSize: 15.5,
     color: '#0f172a',
-    lineHeight: 22,
+    lineHeight: 21,
     letterSpacing: -0.2,
   },
   stepCounter: {
@@ -204,50 +260,51 @@ const styles = StyleSheet.create({
     color: '#94a3b8',
   },
   description: {
-    marginTop: 6,
+    marginTop: 4,
     fontFamily: 'GoogleSans-Regular',
-    fontSize: 13,
+    fontSize: 12.5,
     color: '#64748b',
-    lineHeight: 19,
+    lineHeight: 18.5,
   },
-  footerRow: {
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+  footerTray: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    backgroundColor: '#f8fafc',
+    borderTopWidth: 1,
+    borderTopColor: '#eef2f6',
   },
   helperText: {
     flex: 1,
     fontFamily: 'GoogleSans-Medium',
     fontSize: 12,
-    color: '#94a3b8',
+    color: '#64748b',
   },
   skipButton: {
-    paddingVertical: 6,
+    paddingVertical: 5,
     paddingHorizontal: 4,
   },
   skipText: {
     fontFamily: 'GoogleSans-SemiBold',
-    fontSize: 13,
+    fontSize: 12.5,
     color: '#64748b',
   },
   primaryButton: {
     flexShrink: 0,
-    minWidth: 82,
-    height: 36,
-    paddingHorizontal: 18,
-    borderRadius: 12,
+    minWidth: 76,
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 10,
     backgroundColor: '#2563eb',
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryButtonText: {
     fontFamily: 'GoogleSans-Bold',
-    fontSize: 13,
+    fontSize: 12.5,
     color: '#ffffff',
     includeFontPadding: false,
   },
