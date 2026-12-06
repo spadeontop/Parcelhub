@@ -228,7 +228,7 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
                 padding: 0,
                 margin: 0,
                 includeFontPadding: false,
-                outline: 'none' as any,
+                ...(Platform.OS === 'web' ? { outlineWidth: 0 } : {}),
                 zIndex: 3,
               },
               style,
