@@ -264,17 +264,15 @@ const styles = StyleSheet.create({
   },
   subtleActionButton: {
     flexShrink: 0,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    backgroundColor: '#eef2f6',
+    paddingHorizontal: 4,
+    paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   subtleActionText: {
-    fontFamily: 'GoogleSans-SemiBold',
-    fontSize: 12.5,
-    color: '#334155',
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 13,
+    color: '#2563eb',
     includeFontPadding: false,
   },
   caretWrap: {
