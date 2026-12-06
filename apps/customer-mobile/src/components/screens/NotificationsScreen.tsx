@@ -28,6 +28,7 @@ export const NotificationsScreen: React.FC = () => {
       <AppHeader
         title={SCREEN_TITLES.alerts}
         subtitle={SCREEN_TITLES.alertsSubtitle}
+        subtitleUppercase={false}
       />
 
       {/* Main Sheet with Curved Transition */}
@@ -39,7 +40,7 @@ export const NotificationsScreen: React.FC = () => {
         <ScrollView
           showsVerticalScrollIndicator={false}
           className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 96 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 112 }}
         >
           {isEmpty ? (
             <TabEmptyStateCard
