@@ -8,10 +8,10 @@ const MOCK_RECEIPT_IMAGE_URI =
   Image.resolveAssetSource(SAMPLE_RECEIPT_THUMB)?.uri ?? '';
 
 const DEMO_VALUES = {
-  product: 'Wireless Earbuds Pro (Sample)',
-  recipient: 'Juan Dela Cruz',
-  totalAmount: '450',
-  trackingId: 'SPXPH048291042',
+  product: 'Anker Zolo Power Bank 10K',
+  recipient: 'Juan de la Cruz',
+  totalAmount: '795.50',
+  trackingId: 'JT0098437562019',
 } as const;
 
 export interface CreateOrderTutorialDemoState {
@@ -119,66 +119,20 @@ export const useCreateOrderTutorialDemo = (
     }
 
     if (activeStepId === 'create-order-details') {
-      // Receipt already attached & scanned; type out fields sequentially letter by letter
+      // Receipt attached & scanned; fill all required fields immediately
       setState({
         isActive: true,
         previewSourceUri: MOCK_RECEIPT_IMAGE_URI,
         isScanning: false,
         isOrderReady: true,
         isDetailsActive: true,
-        product: '',
-        recipient: '',
-        totalAmount: '',
-        trackingId: '',
+        product: DEMO_VALUES.product,
+        recipient: DEMO_VALUES.recipient,
+        totalAmount: DEMO_VALUES.totalAmount,
+        trackingId: DEMO_VALUES.trackingId,
         isTrackingIdLocked: true,
       });
-
-      const sequence: Array<{
-        field: 'product' | 'recipient' | 'totalAmount' | 'trackingId';
-        value: string;
-      }> = [
-        { field: 'product', value: DEMO_VALUES.product },
-        { field: 'recipient', value: DEMO_VALUES.recipient },
-        { field: 'totalAmount', value: DEMO_VALUES.totalAmount },
-        { field: 'trackingId', value: DEMO_VALUES.trackingId },
-      ];
-
-      let seqIdx = 0;
-      let charIdx = 0;
-      let typingInterval: ReturnType<typeof setInterval> | null = null;
-
-      // Small delay so the spotlight finishes gliding onto Step 2 before typing starts
-      const startDelay = setTimeout(() => {
-        typingInterval = setInterval(() => {
-          const current = sequence[seqIdx];
-          if (!current) {
-            if (typingInterval) clearInterval(typingInterval);
-            return;
-          }
-
-          charIdx += 1;
-          const nextSlice = current.value.slice(0, charIdx);
-          const fieldKey = current.field;
-
-          setState((prev) => ({
-            ...prev,
-            [fieldKey]: nextSlice,
-          }));
-
-          if (charIdx >= current.value.length) {
-            seqIdx += 1;
-            charIdx = 0;
-            if (seqIdx >= sequence.length && typingInterval) {
-              clearInterval(typingInterval);
-            }
-          }
-        }, 32);
-      }, 420);
-
-      return () => {
-        clearTimeout(startDelay);
-        if (typingInterval) clearInterval(typingInterval);
-      };
+      return;
     }
 
     // Active tour before first step resolves
