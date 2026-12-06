@@ -92,7 +92,7 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
     Math.min(targetCx - clampedLeft - CARET_WIDTH / 2, cardWidth - 26 - CARET_WIDTH)
   );
 
-  const gap = step.shape === 'ellipse' ? GAP_ELLIPSE : GAP_CIRCLE;
+  const gap = step.shape === 'rect' || step.shape === 'ellipse' ? GAP_ELLIPSE : GAP_CIRCLE;
 
   const verticalPositionStyle =
     resolvedPlacement === 'below'

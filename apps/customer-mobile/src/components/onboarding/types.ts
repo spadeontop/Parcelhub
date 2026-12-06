@@ -7,7 +7,7 @@ export type TutorialPartId =
   | 'qr_pass'
   | 'alerts';
 
-export type SpotlightShape = 'circle' | 'ellipse';
+export type SpotlightShape = 'circle' | 'ellipse' | 'rect';
 
 export type SpotlightPlacement = 'auto' | 'above' | 'below';
 

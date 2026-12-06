@@ -236,9 +236,9 @@ export const HomeScreen: React.FC = () => {
           title: 'Your Priority Parcel',
           description:
             'Your most urgent parcel appears here with a quick action to claim or pay.',
-          shape: 'ellipse',
+          shape: 'rect',
           placement: 'below',
-          padding: 10,
+          padding: 4,
           startRadiusFactor: 0.48,
         },
         measure: () => measureTargetRef(activeCardRef),
@@ -249,9 +249,9 @@ export const HomeScreen: React.FC = () => {
           title: 'Quick Status Overview',
           description:
             'See Ready, Awaiting, and Unpaid counts. Tap any number to filter orders.',
-          shape: 'ellipse',
+          shape: 'rect',
           placement: 'below',
-          padding: 8,
+          padding: 4,
         },
         measure: () => measureTargetRef(statusBarRef),
       },
