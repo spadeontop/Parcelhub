@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  ComponentRef,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   BackHandler,
   LayoutChangeEvent,
@@ -139,7 +145,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   onNext,
 }) => {
   const windowDims = useWindowDimensions();
-  const overlayRef = useRef<View>(null);
+  const overlayRef = useRef<ComponentRef<typeof View>>(null);
   const [overlayBox, setOverlayBox] = useState({
     x: 0,
     y: 0,
@@ -179,6 +185,10 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     ? displayRect.y - overlayBox.y + displayRect.height / 2
     : canvasHeight - 116;
 
+  // Snapshot latest layout metrics in a ref so onLayout updates never cancel entrance animations.
+  const metricsRef = useRef({ startRadius, targetRadius, localCx, localCy });
+  metricsRef.current = { startRadius, targetRadius, localCx, localCy };
+
   // Shared animation values (100% UI-thread driven)
   const backdropOpacity = useSharedValue(0);
   const cutoutRadius = useSharedValue(startRadius);
@@ -214,60 +224,63 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       isClosingRef.current = false;
       setIsRendered(true);
 
+      const {
+        startRadius: initStartRadius,
+        targetRadius: initTargetRadius,
+        localCx: initCx,
+        localCy: initCy,
+      } = metricsRef.current;
+
       cancelAnimation(backdropOpacity);
       cancelAnimation(cutoutRadius);
       cancelAnimation(cardProgress);
 
       backdropOpacity.value = 0;
-      cutoutRadius.value = startRadius;
-      cutoutCx.value = localCx;
-      cutoutCy.value = localCy;
+      cutoutRadius.value = initStartRadius;
+      cutoutCx.value = initCx;
+      cutoutCy.value = initCy;
       cardProgress.value = 0;
 
-      const frame = requestAnimationFrame(() => {
-        // 1. Fade in darkened backdrop smoothly
-        backdropOpacity.value = withTiming(1, {
-          duration: 280,
-          easing: MOTION_EASING.easeOut,
-        });
-
-        // 2. Contract wide feathered spotlight smoothly onto the + circle,
-        //    then add a subtle living light breath around the feathered focus.
-        cutoutRadius.value = withSequence(
-          withDelay(
-            45,
-            withTiming(targetRadius, {
-              duration: 660,
-              easing: FOCUS_EASING,
-            })
-          ),
-          withRepeat(
-            withSequence(
-              withTiming(targetRadius + 3.5, {
-                duration: 1350,
-                easing: MOTION_EASING.easeInOut,
-              }),
-              withTiming(targetRadius, {
-                duration: 1350,
-                easing: MOTION_EASING.easeInOut,
-              })
-            ),
-            -1,
-            false
-          )
-        );
-
-        // 3. Reveal speech bubble cleanly as the spotlight settles
-        cardProgress.value = withDelay(
-          480,
-          withTiming(1, {
-            duration: 280,
-            easing: MOTION_EASING.gcash,
-          })
-        );
+      // 1. Fade in darkened backdrop smoothly
+      backdropOpacity.value = withTiming(1, {
+        duration: 280,
+        easing: MOTION_EASING.easeOut,
       });
 
-      return () => cancelAnimationFrame(frame);
+      // 2. Contract wide feathered spotlight smoothly onto the + circle,
+      //    then add a subtle living light breath around the feathered focus.
+      cutoutRadius.value = withSequence(
+        withDelay(
+          45,
+          withTiming(initTargetRadius, {
+            duration: 660,
+            easing: FOCUS_EASING,
+          })
+        ),
+        withRepeat(
+          withSequence(
+            withTiming(initTargetRadius + 3.5, {
+              duration: 1350,
+              easing: MOTION_EASING.easeInOut,
+            }),
+            withTiming(initTargetRadius, {
+              duration: 1350,
+              easing: MOTION_EASING.easeInOut,
+            })
+          ),
+          -1,
+          false
+        )
+      );
+
+      // 3. Reveal speech bubble cleanly as the spotlight settles
+      cardProgress.value = withDelay(
+        480,
+        withTiming(1, {
+          duration: 280,
+          easing: MOTION_EASING.gcash,
+        })
+      );
     } else {
       wasVisibleRef.current = false;
       if (!isClosingRef.current) {
@@ -278,10 +291,6 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     visible,
     targetRect,
     step,
-    startRadius,
-    targetRadius,
-    localCx,
-    localCy,
     backdropOpacity,
     cutoutRadius,
     cutoutCx,
@@ -439,7 +448,11 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
 
 const styles = StyleSheet.create({
   root: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     zIndex: 9999,
     elevation: 9999,
   },

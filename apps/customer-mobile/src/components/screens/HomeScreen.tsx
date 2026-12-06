@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -104,7 +104,7 @@ export const HomeScreen: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   // Ref for measuring the lower-right + FAB when the onboarding spotlight triggers
-  const fabRef = useRef<View>(null);
+  const fabRef = useRef<ComponentRef<typeof View>>(null);
   const lastHandledTriggerRef = useRef<number>(homeTriggerCount);
 
   const onRefresh = async () => {
