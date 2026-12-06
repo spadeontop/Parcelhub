@@ -4,13 +4,12 @@ import { FIELD_LABELS } from '../../constants/terminology';
 
 export type ReceiptGuideProvider = 'shopee' | 'tiktok' | 'lazada';
 
-// Keeps provider choice synced across Step 1 (Bad) and Step 2 (Good) without stale overlay closures.
+// Keeps provider choice synced across Bad and Good steps without stale overlay closures.
 let sharedGuideProvider: ReceiptGuideProvider = 'shopee';
 
 interface ProviderGuide {
   key: ReceiptGuideProvider;
   label: string;
-  pathHint: string;
   goodCaption: string;
   badCaption: string;
 }
@@ -19,23 +18,20 @@ const PROVIDER_GUIDES: readonly ProviderGuide[] = [
   {
     key: 'shopee',
     label: 'Shopee',
-    pathHint: 'Me → To Receive → Order → Shipping Information',
-    goodCaption: `Courier ${FIELD_LABELS.trackingNumber} clearly visible`,
-    badCaption: 'Order list or checkout summary only',
+    goodCaption: `Shipping Information with courier ${FIELD_LABELS.trackingNumber} visible.`,
+    badCaption: 'Order list or checkout summary without Tracking Number.',
   },
   {
     key: 'tiktok',
     label: 'TikTok',
-    pathHint: 'Profile → Your Orders → Order → Shipping details',
-    goodCaption: `Courier ${FIELD_LABELS.trackingNumber} clearly visible`,
-    badCaption: 'Order summary without shipping details',
+    goodCaption: `Shipping details with courier ${FIELD_LABELS.trackingNumber} visible.`,
+    badCaption: 'Order summary without shipping details or Tracking Number.',
   },
   {
     key: 'lazada',
     label: 'Lazada',
-    pathHint: 'Account → To Receive → Order → Track Package',
-    goodCaption: `Courier ${FIELD_LABELS.trackingNumber} clearly visible`,
-    badCaption: 'Order overview without Track Package view',
+    goodCaption: `Track Package view with courier ${FIELD_LABELS.trackingNumber} visible.`,
+    badCaption: 'Order overview without Track Package or Tracking Number.',
   },
 ];
 
@@ -45,8 +41,8 @@ interface ReceiptScreenshotGuidePreviewProps {
 
 /**
  * Full-width zoomed receipt screenshot preview with synced Shopee / TikTok / Lazada toggle.
- * Shown as two consecutive steps (Bad first, then Good) so users always see both even when
- * tapping Next rapidly. Uses a blank black placeholder box ready for real cropped screenshots.
+ * Both Bad and Good image layers stay mounted and swap purely via zIndex/opacity so
+ * switching steps never triggers layout reflow or image remount flicker.
  */
 export const ReceiptScreenshotGuidePreview: React.FC<
   ReceiptScreenshotGuidePreviewProps
@@ -87,26 +83,32 @@ export const ReceiptScreenshotGuidePreview: React.FC<
         })}
       </View>
 
-      {/* Full-Width Zoomed Screenshot Sample */}
-      <View style={styles.sampleSection}>
-        <View style={styles.headerRow}>
-          <Text style={isGood ? styles.goodLabel : styles.badLabel}>
-            {isGood ? 'Good Example' : 'Bad Example'}
-          </Text>
-          <Text style={styles.captionText} numberOfLines={1}>
-            {isGood ? activeGuide.goodCaption : activeGuide.badCaption}
-          </Text>
-        </View>
-
+      {/* Stacked Bad + Good Image Layers (switched via zIndex/opacity, zero remount) */}
+      <View style={styles.imageStack}>
         <View
-          style={[styles.mockBox, isGood ? styles.goodBox : styles.badBox]}
+          style={[
+            styles.mockBox,
+            styles.badBox,
+            { zIndex: isGood ? 1 : 2, opacity: isGood ? 0 : 1 },
+          ]}
         />
+        <View
+          style={[
+            styles.mockBox,
+            styles.goodBox,
+            { zIndex: isGood ? 2 : 1, opacity: isGood ? 1 : 0 },
+          ]}
+        />
+      </View>
 
-        {isGood && (
-          <Text style={styles.pathHint} numberOfLines={2}>
-            {activeGuide.pathHint}
-          </Text>
-        )}
+      {/* Label + Concise Description directly below the image (constant height) */}
+      <View style={styles.captionBlock}>
+        <Text style={isGood ? styles.goodLabel : styles.badLabel}>
+          {isGood ? 'Good Example' : 'Bad Example'}
+        </Text>
+        <Text style={styles.captionText} numberOfLines={2}>
+          {isGood ? activeGuide.goodCaption : activeGuide.badCaption}
+        </Text>
       </View>
     </View>
   );
@@ -114,7 +116,7 @@ export const ReceiptScreenshotGuidePreview: React.FC<
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 12,
+    marginTop: 10,
   },
   toggleTrack: {
     flexDirection: 'row',
@@ -147,38 +149,18 @@ const styles = StyleSheet.create({
     fontFamily: 'GoogleSans-Bold',
     color: '#0f172a',
   },
-  sampleSection: {
-    marginTop: 10,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 6,
-  },
-  goodLabel: {
-    fontFamily: 'GoogleSans-Bold',
-    fontSize: 11.5,
-    color: '#059669',
-    flexShrink: 0,
-  },
-  badLabel: {
-    fontFamily: 'GoogleSans-Bold',
-    fontSize: 11.5,
-    color: '#dc2626',
-    flexShrink: 0,
-  },
-  captionText: {
-    flex: 1,
-    textAlign: 'right',
-    fontFamily: 'GoogleSans-Regular',
-    fontSize: 11,
-    color: '#64748b',
-  },
-  mockBox: {
+  imageStack: {
+    position: 'relative',
     width: '100%',
     height: 176,
+    marginTop: 10,
+  },
+  mockBox: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     borderRadius: 12,
     backgroundColor: '#000000',
     borderWidth: 1.5,
@@ -189,11 +171,25 @@ const styles = StyleSheet.create({
   badBox: {
     borderColor: '#ef4444',
   },
-  pathHint: {
+  captionBlock: {
     marginTop: 8,
-    fontFamily: 'GoogleSans-Medium',
-    fontSize: 11,
-    color: '#475569',
-    lineHeight: 15,
+    minHeight: 36,
+  },
+  goodLabel: {
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 12,
+    color: '#059669',
+  },
+  badLabel: {
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 12,
+    color: '#dc2626',
+  },
+  captionText: {
+    marginTop: 2,
+    fontFamily: 'GoogleSans-Regular',
+    fontSize: 12,
+    color: '#64748b',
+    lineHeight: 16,
   },
 });

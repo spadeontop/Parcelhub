@@ -424,6 +424,7 @@ export const CreateOrderScreen: React.FC = () => {
           padding: 8,
           startRadiusFactor: 0.48,
           wide: true,
+          sameTargetGroup: 'create-order-receipt',
           renderContent: () => (
             <ReceiptScreenshotGuidePreview key="receipt-guide" variant="bad" />
           ),
@@ -434,11 +435,12 @@ export const CreateOrderScreen: React.FC = () => {
         step: {
           id: 'create-order-receipt-good',
           title: 'Use This Screenshot',
-          description: `Open shipping details so the courier ${FIELD_LABELS.trackingNumber} is clearly visible.`,
+          description: `Make sure the courier ${FIELD_LABELS.trackingNumber} is clearly visible.`,
           shape: 'ellipse',
           placement: 'below',
           padding: 8,
           wide: true,
+          sameTargetGroup: 'create-order-receipt',
           renderContent: () => (
             <ReceiptScreenshotGuidePreview key="receipt-guide" variant="good" />
           ),

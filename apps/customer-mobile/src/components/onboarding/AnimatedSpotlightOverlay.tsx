@@ -112,6 +112,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   const isClosingRef = useRef(false);
   const wasVisibleRef = useRef(false);
   const lastStepIdRef = useRef<string | null>(null);
+  const lastGroupRef = useRef<string | null>(null);
   const lastTargetRef = useRef<{
     cx: number;
     cy: number;
@@ -238,16 +239,22 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       }
 
       const prevTarget = lastTargetRef.current;
-      const isSameTarget =
+      const isSameGroup =
         !isInitialOpen &&
-        prevTarget !== null &&
-        Math.abs(nextCx - prevTarget.cx) < 6 &&
-        Math.abs(nextCy - prevTarget.cy) < 6 &&
-        Math.abs(nextScaleX - prevTarget.scaleX) < 0.1 &&
-        Math.abs(nextScaleY - prevTarget.scaleY) < 0.1;
+        Boolean(step.sameTargetGroup) &&
+        lastGroupRef.current === step.sameTargetGroup;
+      const isSameTarget =
+        isSameGroup ||
+        (!isInitialOpen &&
+          prevTarget !== null &&
+          Math.abs(nextCx - prevTarget.cx) < 6 &&
+          Math.abs(nextCy - prevTarget.cy) < 6 &&
+          Math.abs(nextScaleX - prevTarget.scaleX) < 0.1 &&
+          Math.abs(nextScaleY - prevTarget.scaleY) < 0.1);
 
       wasVisibleRef.current = true;
       lastStepIdRef.current = step.id;
+      lastGroupRef.current = step.sameTargetGroup ?? null;
       lastTargetRef.current = {
         cx: nextCx,
         cy: nextCy,
@@ -406,6 +413,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     } else {
       wasVisibleRef.current = false;
       lastStepIdRef.current = null;
+      lastGroupRef.current = null;
       lastTargetRef.current = null;
       if (!isClosingRef.current) {
         setIsRendered(false);

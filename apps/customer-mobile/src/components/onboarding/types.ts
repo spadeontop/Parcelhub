@@ -36,6 +36,8 @@ export interface SpotlightStep {
   renderContent?: () => ReactNode;
   /** Expands the callout card closer to full screen width for visual/screenshot steps. */
   wide?: boolean;
+  /** Consecutive steps sharing a group ID keep the bubble and spotlight steady in place. */
+  sameTargetGroup?: string;
   /** Called if the user taps directly on the spotlighted target itself. */
   onTargetPress?: () => void;
 }
