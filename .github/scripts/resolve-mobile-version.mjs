@@ -4,8 +4,9 @@
  * and patches app.json (expo.version + expo.android.versionCode) prior to `expo prebuild`.
  *
  * Tag format:
- *   customer-v1.0.1, customer-v1.1.0, ...
- *   staff-v1.0.1,    staff-v1.1.0,    ...
+ *   Stable:     customer-v1.0.1, staff-v1.0.1, ...
+ *   Prerelease: customer-v1.1.2-pre.1, customer-v1.1.2-keyboard.1, ...
+ *   Test:       no git tag published (uses unique SemVer test version + filename slug)
  */
 
 import { execFileSync } from 'node:child_process';
@@ -13,8 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const KNOWN_APPS = ['customer', 'staff'];
+const VALID_RELEASE_MODES = ['test', 'prerelease', 'production'];
 const SEMVER_FULL_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
-const PRERELEASE_HINT_RE = /(?:^|[-.])(alpha|beta|rc|dev|preview|canary|nightly|pre)(?:[-.]?\d*)?$/i;
+const PRERELEASE_HINT_RE = /(?:^|[-.])(alpha|beta|rc|dev|preview|canary|nightly|pre|test)(?:[-.]?\d*)?$/i;
 
 function parseSemver(value) {
   const match = String(value ?? '').trim().match(SEMVER_FULL_RE);
@@ -35,6 +37,21 @@ function compareCore(a, b) {
 
 function formatCore(v) {
   return `${v.major}.${v.minor}.${v.patch}`;
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function sanitizeSlug(raw, maxLen = 32) {
+  return String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^0-9a-z-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, maxLen)
+    .replace(/-$/g, '');
 }
 
 function bumpSemver(base, bumpType) {
@@ -79,18 +96,21 @@ function validateGitTag(tag) {
   }
 }
 
-function normalizeCustomTag(rawTag, appId) {
-  const trimmed = rawTag.trim();
-  validateGitTag(trimmed);
-
+function assertNotOtherAppPrefix(rawTag, appId) {
   for (const otherApp of KNOWN_APPS) {
-    if (otherApp !== appId && trimmed.startsWith(`${otherApp}-`)) {
+    if (otherApp !== appId && rawTag.startsWith(`${otherApp}-`)) {
       throw new Error(
-        `Custom tag "${trimmed}" starts with another app's prefix ("${otherApp}-"). ` +
-          `Use "${appId}-..." or omit the app prefix (for example "v1.2.0").`
+        `Tag/label "${rawTag}" starts with another app's prefix ("${otherApp}-"). ` +
+          `Use "${appId}-..." or omit the app prefix (for example "v1.2.0" or "keyboard").`
       );
     }
   }
+}
+
+function normalizeCustomTag(rawTag, appId) {
+  const trimmed = rawTag.trim();
+  validateGitTag(trimmed);
+  assertNotOtherAppPrefix(trimmed, appId);
 
   let normalized = trimmed;
   if (!trimmed.startsWith(`${appId}-`)) {
@@ -119,7 +139,7 @@ function listGitTags() {
 }
 
 function findHighestStableTag(tags, appId, excludeTag = '') {
-  const stableRe = new RegExp(`^${appId}-v(\\d+)\\.(\\d+)\\.(\\d+)$`);
+  const stableRe = new RegExp(`^${escapeRegex(appId)}-v(\\d+)\\.(\\d+)\\.(\\d+)$`);
   let best = null;
 
   for (const tag of tags) {
@@ -140,6 +160,37 @@ function findHighestStableTag(tags, appId, excludeTag = '') {
   return best;
 }
 
+function findNextPrereleaseNumber(tags, appId, coreStr, slug) {
+  const preRe = new RegExp(`^${escapeRegex(`${appId}-v${coreStr}-${slug}`)}\\.(\\d+)$`);
+  let highest = 0;
+
+  for (const tag of tags) {
+    const match = tag.match(preRe);
+    if (!match) continue;
+    const num = Number(match[1]);
+    if (Number.isInteger(num) && num > highest) {
+      highest = num;
+    }
+  }
+
+  return highest + 1;
+}
+
+function tryExtractExplicitSemver(rawInput, appId) {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+  assertNotOtherAppPrefix(trimmed, appId);
+  const withoutApp = trimmed.startsWith(`${appId}-`) ? trimmed.slice(`${appId}-`.length) : trimmed;
+  const candidate = withoutApp.startsWith('v') || withoutApp.startsWith('V') ? withoutApp.slice(1) : withoutApp;
+  const parsed = parseSemver(candidate);
+  if (!parsed) return null;
+  return {
+    parsed,
+    appVersion: candidate,
+    releaseTag: normalizeCustomTag(trimmed, appId),
+  };
+}
+
 function writeGithubOutput(outputs) {
   const outputPath = process.env.GITHUB_OUTPUT;
   if (!outputPath) return;
@@ -150,13 +201,20 @@ function writeGithubOutput(outputs) {
 function main() {
   const appId = (process.env.APP_ID || '').trim();
   const appDir = (process.env.APP_DIR || '').trim();
+  const releaseMode = (process.env.RELEASE_MODE || 'production').trim();
   const versionBump = (process.env.VERSION_BUMP || 'patch').trim();
-  const customTag = (process.env.CUSTOM_TAG || '').trim();
-  const buildVariant = (process.env.BUILD_VARIANT || 'release').trim();
+  const labelOrCustomTag = (process.env.LABEL || process.env.CUSTOM_TAG || '').trim();
+  const branchName = (process.env.BRANCH_NAME || 'dev').trim();
+  const runNumber = (process.env.RUN_NUMBER || '1').trim().replace(/[^0-9]/g, '') || '1';
   const writeFiles = (process.env.WRITE_FILES ?? 'true') !== 'false';
 
   if (!KNOWN_APPS.includes(appId)) {
     throw new Error(`Unsupported APP_ID "${appId}". Expected one of: ${KNOWN_APPS.join(', ')}.`);
+  }
+  if (!VALID_RELEASE_MODES.includes(releaseMode)) {
+    throw new Error(
+      `Unsupported RELEASE_MODE "${releaseMode}". Expected one of: ${VALID_RELEASE_MODES.join(', ')}.`
+    );
   }
   if (!appDir) {
     throw new Error('APP_DIR is required.');
@@ -195,32 +253,73 @@ function main() {
   let releaseTitle;
   let versionSource;
 
-  if (customTag) {
-    releaseTag = normalizeCustomTag(customTag, appId);
-    const suffix = releaseTag.slice(`${appId}-`.length);
-    const candidateVersion = suffix.startsWith('v') ? suffix.slice(1) : suffix;
-    const parsedCustom = parseSemver(candidateVersion);
-
-    if (parsedCustom) {
-      appVersion = candidateVersion;
-      versionCode = computeVersionCode(parsedCustom, existingVersionCode);
-      releaseTitle = `${appName} v${appVersion}`;
-      isPrerelease = buildVariant === 'debug' || Boolean(parsedCustom.prerelease);
+  if (releaseMode === 'test') {
+    const explicit = labelOrCustomTag ? tryExtractExplicitSemver(labelOrCustomTag, appId) : null;
+    if (explicit) {
+      appVersion = explicit.appVersion;
+      releaseTag = explicit.releaseTag;
+      versionCode = computeVersionCode(explicit.parsed, existingVersionCode);
+      versionSource = 'test_explicit';
     } else {
-      appVersion = formatCore(baseSemver);
+      const coreStr = formatCore(baseSemver);
+      const slug = sanitizeSlug(labelOrCustomTag || branchName, 24) || 'local';
+      appVersion = `${coreStr}-test.${slug}.r${runNumber}`;
+      releaseTag = `${appId}-v${appVersion}`;
       versionCode = computeVersionCode(baseSemver, existingVersionCode);
-      releaseTitle = `${appName} (${releaseTag})`;
-      isPrerelease = buildVariant === 'debug' || PRERELEASE_HINT_RE.test(suffix);
+      versionSource = labelOrCustomTag ? 'test_label' : 'test_branch';
     }
-    versionSource = 'custom_tag';
+    releaseTitle = `${appName} v${appVersion} (Test)`;
+    isPrerelease = true;
+  } else if (releaseMode === 'prerelease') {
+    const explicit = labelOrCustomTag ? tryExtractExplicitSemver(labelOrCustomTag, appId) : null;
+    if (explicit) {
+      appVersion = explicit.appVersion;
+      releaseTag = explicit.releaseTag;
+      versionCode = computeVersionCode(explicit.parsed, existingVersionCode);
+      releaseTitle = `${appName} v${appVersion}`;
+      isPrerelease = true;
+      versionSource = 'prerelease_explicit';
+    } else {
+      const targetSemver = bumpSemver(baseSemver, versionBump);
+      const coreStr = formatCore(targetSemver);
+      const slug = sanitizeSlug(labelOrCustomTag, 24) || 'pre';
+      const nextNum = findNextPrereleaseNumber(tags, appId, coreStr, slug);
+      appVersion = `${coreStr}-${slug}.${nextNum}`;
+      releaseTag = `${appId}-v${appVersion}`;
+      versionCode = computeVersionCode(targetSemver, existingVersionCode);
+      releaseTitle = `${appName} v${appVersion}`;
+      isPrerelease = true;
+      versionSource = labelOrCustomTag ? 'auto_prerelease_label' : 'auto_prerelease';
+    }
   } else {
-    const nextSemver = bumpSemver(baseSemver, versionBump);
-    appVersion = formatCore(nextSemver);
-    releaseTag = `${appId}-v${appVersion}`;
-    versionCode = computeVersionCode(nextSemver, existingVersionCode);
-    releaseTitle = `${appName} v${appVersion}`;
-    isPrerelease = buildVariant === 'debug';
-    versionSource = versionBump === 'none' ? 'unchanged' : `auto_${versionBump}`;
+    // production
+    if (labelOrCustomTag) {
+      releaseTag = normalizeCustomTag(labelOrCustomTag, appId);
+      const suffix = releaseTag.slice(`${appId}-`.length);
+      const candidateVersion = suffix.startsWith('v') || suffix.startsWith('V') ? suffix.slice(1) : suffix;
+      const parsedCustom = parseSemver(candidateVersion);
+
+      if (parsedCustom) {
+        appVersion = candidateVersion;
+        versionCode = computeVersionCode(parsedCustom, existingVersionCode);
+        releaseTitle = `${appName} v${appVersion}`;
+        isPrerelease = Boolean(parsedCustom.prerelease);
+      } else {
+        appVersion = formatCore(baseSemver);
+        versionCode = computeVersionCode(baseSemver, existingVersionCode);
+        releaseTitle = `${appName} (${releaseTag})`;
+        isPrerelease = PRERELEASE_HINT_RE.test(suffix);
+      }
+      versionSource = 'custom_tag';
+    } else {
+      const nextSemver = bumpSemver(baseSemver, versionBump);
+      appVersion = formatCore(nextSemver);
+      releaseTag = `${appId}-v${appVersion}`;
+      versionCode = computeVersionCode(nextSemver, existingVersionCode);
+      releaseTitle = `${appName} v${appVersion}`;
+      isPrerelease = false;
+      versionSource = versionBump === 'none' ? 'unchanged' : `auto_${versionBump}`;
+    }
   }
 
   const previousTagEntry = findHighestStableTag(tags, appId, releaseTag);
@@ -249,7 +348,7 @@ function main() {
 
   writeGithubOutput(result);
 
-  console.log(`[version] app=${appId} source=${versionSource}`);
+  console.log(`[version] app=${appId} mode=${releaseMode} source=${versionSource}`);
   console.log(`[version] tag=${releaseTag} version=${appVersion} versionCode=${versionCode}`);
   console.log(`[version] previous_tag=${previousTag || '(none)'} prerelease=${isPrerelease}`);
   if (process.env.PRINT_JSON === 'true') {

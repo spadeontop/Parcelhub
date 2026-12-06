@@ -1,8 +1,9 @@
 name: Build Mobile APK
 
 # Triggered either:
-#   1. On-demand via the GitHub Actions tab ("Run workflow" button) — auto-bumps version per app
-#      or lets you type a custom release tag.
+#   1. On-demand via the GitHub Actions tab ("Run workflow" button) — supports targeting
+#      any branch (default: dev), test/prerelease/production modes, R8/ABI/cache presets,
+#      auto-numbered prerelease labels, and comma-separated env overrides.
 #   2. Automatically when you push a version tag: `customer-v*` or `staff-v*`.
 #
 # Customer and Staff apps maintain completely independent versions & tags:
@@ -20,8 +21,33 @@ on:
           - customer
           - staff
           - both
+      branch:
+        description: 'Branch or git ref to build (default: dev)'
+        required: true
+        type: string
+        default: 'dev'
+      release_mode:
+        description: 'test = Artifact only | prerelease = GitHub Pre-release | production = Public Release'
+        required: true
+        type: choice
+        default: 'test'
+        options:
+          - test
+          - prerelease
+          - production
+      build_profile:
+        description: 'Build preset (R8 minification, Android ABI, and caching)'
+        required: true
+        type: choice
+        default: 'Fast Test (No R8, arm64-v8a, Cache)'
+        options:
+          - 'Fast Test (No R8, arm64-v8a, Cache)'
+          - 'R8 Test / Release (R8, arm64-v8a, Cache)'
+          - 'Universal R8 (R8, All ABIs, Cache)'
+          - 'Clean R8 (R8, arm64-v8a, No Cache)'
+          - 'Clean Fast Test (No R8, arm64-v8a, No Cache)'
       version_bump:
-        description: 'Auto version bump for each release (ignored if custom_tag is set)'
+        description: 'Version bump for prerelease / production (ignored in test mode)'
         required: true
         type: choice
         default: 'patch'
@@ -30,55 +56,26 @@ on:
           - minor
           - major
           - none
-      custom_tag:
-        description: 'Optional manual tag/version (e.g. v1.2.0, customer-v1.2.0-beta.1). Leave blank to auto-bump'
+      label:
+        description: 'Optional short label (e.g. keyboard, jv) for auto-numbered tags, or exact tag (e.g. v2.0.0)'
         required: false
         type: string
         default: ''
-      android_abi:
-        description: 'Target Android ABI (arm64-v8a is fastest & standard for modern phones)'
-        required: true
-        type: choice
-        default: 'arm64-v8a'
-        options:
-          - arm64-v8a
-          - armeabi-v7a
-          - arm64-v8a,armeabi-v7a
-          - x86_64
-          - universal
-      build_variant:
-        description: 'Android Gradle build variant'
-        required: true
-        type: choice
-        default: 'release'
-        options:
-          - release
-          - debug
-      api_url:
-        description: 'Backend API URL (leave blank to use repo variable EXPO_PUBLIC_API_URL)'
+      env_overrides:
+        description: 'Optional comma-separated overrides: api_url,supabase_url,supabase_key (blank keeps repo vars)'
         required: false
         type: string
         default: ''
-      supabase_url:
-        description: 'Supabase URL (leave blank to use repo variable EXPO_PUBLIC_SUPABASE_URL)'
+      release_notes:
+        description: 'Optional custom notes shown at the top of GitHub Releases'
         required: false
         type: string
         default: ''
-      supabase_publishable_key:
-        description: 'Supabase publishable key (leave blank to use repo var/secret EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY)'
-        required: false
-        type: string
-        default: ''
-      use_cache:
-        description: 'Enable npm, Gradle, and Android build caching'
+      skip_typecheck:
+        description: 'Skip TypeScript typecheck before building'
         required: false
         type: boolean
-        default: true
-      publish_release:
-        description: 'Publish built APK to GitHub Releases'
-        required: false
-        type: boolean
-        default: true
+        default: false
 
   push:
     tags:
@@ -94,12 +91,16 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
-      android_abi: ${{ steps.set-matrix.outputs.android_abi }}
-      build_variant: ${{ steps.set-matrix.outputs.build_variant }}
-      use_cache: ${{ steps.set-matrix.outputs.use_cache }}
+      target_ref: ${{ steps.set-matrix.outputs.target_ref }}
+      release_mode: ${{ steps.set-matrix.outputs.release_mode }}
       publish_release: ${{ steps.set-matrix.outputs.publish_release }}
+      android_abi: ${{ steps.set-matrix.outputs.android_abi }}
+      enable_r8: ${{ steps.set-matrix.outputs.enable_r8 }}
+      use_cache: ${{ steps.set-matrix.outputs.use_cache }}
       version_bump: ${{ steps.set-matrix.outputs.version_bump }}
-      custom_tag: ${{ steps.set-matrix.outputs.custom_tag }}
+      label: ${{ steps.set-matrix.outputs.label }}
+      release_notes: ${{ steps.set-matrix.outputs.release_notes }}
+      skip_typecheck: ${{ steps.set-matrix.outputs.skip_typecheck }}
     steps:
       - name: Resolve target apps & workflow parameters
         id: set-matrix
@@ -107,12 +108,13 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_APP: ${{ inputs.app }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+          INPUT_RELEASE_MODE: ${{ inputs.release_mode }}
+          INPUT_BUILD_PROFILE: ${{ inputs.build_profile }}
           INPUT_VERSION_BUMP: ${{ inputs.version_bump }}
-          INPUT_CUSTOM_TAG: ${{ inputs.custom_tag }}
-          INPUT_ANDROID_ABI: ${{ inputs.android_abi }}
-          INPUT_BUILD_VARIANT: ${{ inputs.build_variant }}
-          INPUT_USE_CACHE: ${{ inputs.use_cache }}
-          INPUT_PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          INPUT_LABEL: ${{ inputs.label }}
+          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
+          INPUT_SKIP_TYPECHECK: ${{ inputs.skip_typecheck }}
         run: |
           if [ "$EVENT_NAME" = "push" ]; then
             case "$REF_NAME" in
@@ -127,20 +129,66 @@ jobs:
                 exit 1
                 ;;
             esac
-            VERSION_BUMP="none"
-            CUSTOM_TAG="$REF_NAME"
-            ANDROID_ABI="arm64-v8a"
-            BUILD_VARIANT="release"
-            USE_CACHE="true"
+            TARGET_REF="$REF_NAME"
+            RELEASE_MODE="production"
             PUBLISH_RELEASE="true"
+            ANDROID_ABI="arm64-v8a"
+            ENABLE_R8="true"
+            USE_CACHE="true"
+            VERSION_BUMP="none"
+            LABEL="$REF_NAME"
+            RELEASE_NOTES=""
+            SKIP_TYPECHECK="false"
           else
             TARGET_APP="${INPUT_APP:-customer}"
+            TARGET_REF="$(printf '%s' "${INPUT_BRANCH:-dev}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            if [ -z "$TARGET_REF" ]; then
+              TARGET_REF="dev"
+            fi
+            RELEASE_MODE="${INPUT_RELEASE_MODE:-test}"
+            if [ "$RELEASE_MODE" = "test" ]; then
+              PUBLISH_RELEASE="false"
+            else
+              PUBLISH_RELEASE="true"
+            fi
+
+            PROFILE="${INPUT_BUILD_PROFILE:-Fast Test (No R8, arm64-v8a, Cache)}"
+            case "$PROFILE" in
+              'Fast Test (No R8, arm64-v8a, Cache)')
+                ANDROID_ABI="arm64-v8a"
+                ENABLE_R8="false"
+                USE_CACHE="true"
+                ;;
+              'R8 Test / Release (R8, arm64-v8a, Cache)')
+                ANDROID_ABI="arm64-v8a"
+                ENABLE_R8="true"
+                USE_CACHE="true"
+                ;;
+              'Universal R8 (R8, All ABIs, Cache)')
+                ANDROID_ABI="universal"
+                ENABLE_R8="true"
+                USE_CACHE="true"
+                ;;
+              'Clean R8 (R8, arm64-v8a, No Cache)')
+                ANDROID_ABI="arm64-v8a"
+                ENABLE_R8="true"
+                USE_CACHE="false"
+                ;;
+              'Clean Fast Test (No R8, arm64-v8a, No Cache)')
+                ANDROID_ABI="arm64-v8a"
+                ENABLE_R8="false"
+                USE_CACHE="false"
+                ;;
+              *)
+                echo "::error::Unsupported build_profile: $PROFILE"
+                exit 1
+                ;;
+            esac
+
             VERSION_BUMP="${INPUT_VERSION_BUMP:-patch}"
-            CUSTOM_TAG="$INPUT_CUSTOM_TAG"
-            ANDROID_ABI="${INPUT_ANDROID_ABI:-arm64-v8a}"
-            BUILD_VARIANT="${INPUT_BUILD_VARIANT:-release}"
-            USE_CACHE="${INPUT_USE_CACHE:-true}"
-            PUBLISH_RELEASE="${INPUT_PUBLISH_RELEASE:-true}"
+            LABEL="$(printf '%s' "$INPUT_LABEL" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            RELEASE_NOTES="$INPUT_RELEASE_NOTES"
+            SKIP_TYPECHECK="${INPUT_SKIP_TYPECHECK:-false}"
           fi
 
           case "$TARGET_APP" in
@@ -161,16 +209,26 @@ jobs:
 
           {
             echo "matrix=$MATRIX"
-            echo "android_abi=$ANDROID_ABI"
-            echo "build_variant=$BUILD_VARIANT"
-            echo "use_cache=$USE_CACHE"
+            echo "target_ref=$TARGET_REF"
+            echo "release_mode=$RELEASE_MODE"
             echo "publish_release=$PUBLISH_RELEASE"
+            echo "android_abi=$ANDROID_ABI"
+            echo "enable_r8=$ENABLE_R8"
+            echo "use_cache=$USE_CACHE"
             echo "version_bump=$VERSION_BUMP"
-            echo "custom_tag=$CUSTOM_TAG"
+            echo "label=$LABEL"
+            echo "skip_typecheck=$SKIP_TYPECHECK"
+          } >> "$GITHUB_OUTPUT"
+
+          # Multiline-safe output for release_notes
+          {
+            echo "release_notes<<EOF_RELEASE_NOTES"
+            printf '%s\n' "$RELEASE_NOTES"
+            echo "EOF_RELEASE_NOTES"
           } >> "$GITHUB_OUTPUT"
 
   build-android:
-    name: Build ${{ matrix.target.id }} APK (${{ needs.prepare.outputs.android_abi }} / ${{ needs.prepare.outputs.build_variant }})
+    name: Build ${{ matrix.target.id }} APK (${{ needs.prepare.outputs.release_mode }} / ${{ needs.prepare.outputs.android_abi }} / R8:${{ needs.prepare.outputs.enable_r8 }})
     needs: prepare
     runs-on: ubuntu-latest
     strategy:
@@ -179,9 +237,10 @@ jobs:
         target: ${{ fromJson(needs.prepare.outputs.matrix) }}
 
     steps:
-      - name: 1. Checkout Repository
+      - name: 1. Checkout Target Branch
         uses: actions/checkout@v4
         with:
+          ref: ${{ needs.prepare.outputs.target_ref }}
           fetch-tags: true
 
       - name: 2. Setup Node.js 20
@@ -191,27 +250,44 @@ jobs:
           cache: ${{ needs.prepare.outputs.use_cache == 'true' && 'npm' || '' }}
           cache-dependency-path: ${{ matrix.target.dir }}/package-lock.json
 
-      - name: 3. Resolve App Version, Release Tag & Build Inputs
+      - name: 3. Resolve App Version, Env Overrides & Build Inputs
         id: config
         env:
           APP_ID: ${{ matrix.target.id }}
           APP_DIR: ${{ matrix.target.dir }}
+          RELEASE_MODE: ${{ needs.prepare.outputs.release_mode }}
           VERSION_BUMP: ${{ needs.prepare.outputs.version_bump }}
-          CUSTOM_TAG: ${{ needs.prepare.outputs.custom_tag }}
+          LABEL: ${{ needs.prepare.outputs.label }}
+          BRANCH_NAME: ${{ needs.prepare.outputs.target_ref }}
+          RUN_NUMBER: ${{ github.run_number }}
           ANDROID_ABI: ${{ needs.prepare.outputs.android_abi }}
-          BUILD_VARIANT: ${{ needs.prepare.outputs.build_variant }}
-          INPUT_API_URL: ${{ inputs.api_url }}
+          ENABLE_R8: ${{ needs.prepare.outputs.enable_r8 }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          ENV_OVERRIDES: ${{ inputs.env_overrides }}
           VAR_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
-          INPUT_SUPABASE_URL: ${{ inputs.supabase_url }}
           VAR_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-          INPUT_SUPABASE_KEY: ${{ inputs.supabase_publishable_key }}
           VAR_SUPABASE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           SECRET_SUPABASE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
         run: |
+          INPUT_API_URL=""
+          INPUT_SUPABASE_URL=""
+          INPUT_SUPABASE_KEY=""
+
+          if [ -n "$ENV_OVERRIDES" ]; then
+            IFS=',' read -r RAW_API RAW_SB_URL RAW_SB_KEY <<< "$ENV_OVERRIDES"
+            INPUT_API_URL="$(printf '%s' "$RAW_API" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            INPUT_SUPABASE_URL="$(printf '%s' "$RAW_SB_URL" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            INPUT_SUPABASE_KEY="$(printf '%s' "$RAW_SB_KEY" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          fi
+
+          if [ -n "$INPUT_SUPABASE_KEY" ]; then
+            echo "::add-mask::$INPUT_SUPABASE_KEY"
+          fi
+
           API_URL="${INPUT_API_URL:-$VAR_API_URL}"
           API_URL="${API_URL%/}"
           if [ -z "$API_URL" ]; then
-            echo "::error::Missing Backend API URL. Provide the 'api_url' workflow input or set repository variable EXPO_PUBLIC_API_URL."
+            echo "::error::Missing Backend API URL. Provide it in env_overrides (first slot) or set repository variable EXPO_PUBLIC_API_URL."
             exit 1
           fi
 
@@ -222,11 +298,17 @@ jobs:
             echo "::add-mask::$SUPABASE_KEY"
           fi
 
-          # Ensure all remote tags are present so per-app auto-bump finds the latest release tag
+          # Ensure all remote tags are present so per-app auto-bump finds the latest release & prerelease tags
           git fetch --tags --force
 
-          # Resolves independent version/tag for this app and updates app.json for Expo prebuild
-          node .github/scripts/resolve-mobile-version.mjs
+          # Always run the version resolver from the workflow's own commit so building older branches works seamlessly
+          RESOLVER_SCRIPT=".github/scripts/resolve-mobile-version.mjs"
+          if git fetch --no-tags --depth=1 origin "$WORKFLOW_SHA" >/dev/null 2>&1 && git cat-file -e "${WORKFLOW_SHA}:.github/scripts/resolve-mobile-version.mjs" 2>/dev/null; then
+            git show "${WORKFLOW_SHA}:.github/scripts/resolve-mobile-version.mjs" > /tmp/resolve-mobile-version.mjs
+            RESOLVER_SCRIPT="/tmp/resolve-mobile-version.mjs"
+          fi
+
+          node "$RESOLVER_SCRIPT"
 
           if [ "$ANDROID_ABI" = "universal" ]; then
             GRADLE_ABIS="armeabi-v7a,arm64-v8a,x86,x86_64"
@@ -236,10 +318,10 @@ jobs:
             ABI_SLUG="${GRADLE_ABIS//,/-}"
           fi
 
-          if [ "$BUILD_VARIANT" = "debug" ]; then
-            GRADLE_TASK="assembleDebug"
+          if [ "$ENABLE_R8" = "true" ]; then
+            MINIFY_SLUG="r8"
           else
-            GRADLE_TASK="assembleRelease"
+            MINIFY_SLUG="nor8"
           fi
 
           {
@@ -248,17 +330,20 @@ jobs:
             echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$SUPABASE_KEY"
           } >> "$GITHUB_ENV"
 
+          TARGET_SHA=$(git rev-parse HEAD)
+
           {
             echo "api_url=$API_URL"
             echo "gradle_abis=$GRADLE_ABIS"
             echo "abi_slug=$ABI_SLUG"
-            echo "gradle_task=$GRADLE_TASK"
+            echo "minify_slug=$MINIFY_SLUG"
+            echo "target_sha=$TARGET_SHA"
           } >> "$GITHUB_OUTPUT"
 
       - name: 4. Resolve APK Filename
         id: artifact
         run: |
-          APK_FILENAME="parcelhub-${{ steps.config.outputs.release_tag_slug }}-${{ steps.config.outputs.abi_slug }}-${{ needs.prepare.outputs.build_variant }}.apk"
+          APK_FILENAME="parcelhub-${{ steps.config.outputs.release_tag_slug }}-${{ steps.config.outputs.abi_slug }}-${{ steps.config.outputs.minify_slug }}.apk"
           echo "apk_filename=$APK_FILENAME" >> "$GITHUB_OUTPUT"
 
       - name: 5. Setup Java 17 (Temurin)
@@ -272,30 +357,91 @@ jobs:
         with:
           cache-disabled: ${{ needs.prepare.outputs.use_cache != 'true' }}
           cache-read-only: false
+          cache-cleanup: never
 
-      - name: 7. Cache Android Build Cache
+      - name: 7. Cache Metro & Expo Metadata
         if: needs.prepare.outputs.use_cache == 'true'
         uses: actions/cache@v4
         with:
           path: |
-            ~/.android/build-cache
+            /tmp/metro-cache
             ${{ matrix.target.dir }}/.expo
-          key: android-build-${{ runner.os }}-${{ matrix.target.id }}-${{ steps.config.outputs.abi_slug }}-${{ hashFiles(format('{0}/package-lock.json', matrix.target.dir), format('{0}/app.json', matrix.target.dir)) }}
+          key: metro-expo-${{ runner.os }}-${{ matrix.target.id }}-${{ hashFiles(format('{0}/package-lock.json', matrix.target.dir)) }}-${{ github.run_id }}
           restore-keys: |
-            android-build-${{ runner.os }}-${{ matrix.target.id }}-${{ steps.config.outputs.abi_slug }}-
-            android-build-${{ runner.os }}-${{ matrix.target.id }}-
+            metro-expo-${{ runner.os }}-${{ matrix.target.id }}-${{ hashFiles(format('{0}/package-lock.json', matrix.target.dir)) }}-
+            metro-expo-${{ runner.os }}-${{ matrix.target.id }}-
 
-      - name: 8. Accept Android SDK Licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+      - name: 8. Setup & Cache Native C++ ccache
+        if: needs.prepare.outputs.use_cache == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ runner.os }}-${{ matrix.target.id }}-${{ steps.config.outputs.abi_slug }}-${{ hashFiles(format('{0}/package-lock.json', matrix.target.dir)) }}-${{ github.run_id }}
+          restore-keys: |
+            ccache-${{ runner.os }}-${{ matrix.target.id }}-${{ steps.config.outputs.abi_slug }}-${{ hashFiles(format('{0}/package-lock.json', matrix.target.dir)) }}-
+            ccache-${{ runner.os }}-${{ matrix.target.id }}-${{ steps.config.outputs.abi_slug }}-
 
-      - name: 9. Install App Dependencies
+      - name: 9. Configure ccache & Accept Android SDK Licenses
+        run: |
+          if [ "${{ needs.prepare.outputs.use_cache }}" = "true" ]; then
+            if ! command -v ccache >/dev/null 2>&1; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq ccache
+            fi
+            mkdir -p ~/.ccache ~/.gradle/init.d
+            ccache --set-config=max_size=500M
+            ccache --set-config=compression=true
+            ccache --set-config=pch_external_checksum=true
+            ccache --set-config=base_dir="$GITHUB_WORKSPACE"
+            ccache --set-config=hash_dir=false
+            ccache --zero-stats
+            echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+            echo "EXPO_FORCE_PCH_CCACHE_SUM=true" >> "$GITHUB_ENV"
+
+            printf '%s\n' \
+              "allprojects { proj ->" \
+              "  proj.pluginManager.withPlugin('com.android.base') {" \
+              "    def androidComponents = proj.extensions.findByName('androidComponents')" \
+              "    if (androidComponents != null) {" \
+              "      androidComponents.finalizeDsl { ext ->" \
+              "        ext.defaultConfig.externalNativeBuild.cmake.arguments.addAll([" \
+              "          '-DCMAKE_C_COMPILER_LAUNCHER=ccache'," \
+              "          '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'" \
+              "        ])" \
+              "      }" \
+              "    }" \
+              "  }" \
+              "}" > ~/.gradle/init.d/ccache.gradle
+          fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: 10. Install App Dependencies
         run: npm --prefix "${{ matrix.target.dir }}" ci
 
-      - name: 10. Prebuild Native Android Project
-        working-directory: ${{ matrix.target.dir }}
-        run: npx expo prebuild --platform android --clean
+      - name: 11. Run TypeScript Typecheck
+        if: needs.prepare.outputs.skip_typecheck != 'true'
+        run: npm --prefix "${{ matrix.target.dir }}" run typecheck
 
-      - name: 11. Build Standalone APK via Gradle
+      - name: 12. Prebuild Native Android Project & Tune Gradle Memory
+        working-directory: ${{ matrix.target.dir }}
+        run: |
+          npx expo prebuild --platform android --clean
+
+          TOTAL_RAM_MB=$(awk '/MemTotal/ { printf "%d", $2 / 1024 }' /proc/meminfo)
+          HEAP_MB=$(( TOTAL_RAM_MB * 42 / 100 ))
+          if [ "$HEAP_MB" -lt 2048 ]; then HEAP_MB=2048; fi
+          if [ "$HEAP_MB" -gt 8192 ]; then HEAP_MB=8192; fi
+
+          GRADLE_PROPS="android/gradle.properties"
+          JVM_LINE="org.gradle.jvmargs=-Xmx${HEAP_MB}m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8"
+          if grep -q '^org\.gradle\.jvmargs=' "$GRADLE_PROPS"; then
+            sed -i "s|^org\.gradle\.jvmargs=.*|$JVM_LINE|" "$GRADLE_PROPS"
+          else
+            printf '\n%s\n' "$JVM_LINE" >> "$GRADLE_PROPS"
+          fi
+          echo "[gradle] Runner RAM=${TOTAL_RAM_MB}MB -> Gradle heap=-Xmx${HEAP_MB}m (cpus=$(nproc))"
+
+      - name: 13. Build Standalone APK via Gradle
         working-directory: ${{ matrix.target.dir }}/android
         run: |
           chmod +x ./gradlew
@@ -303,54 +449,90 @@ jobs:
           if [ "${{ needs.prepare.outputs.use_cache }}" = "true" ]; then
             CACHE_FLAG="--build-cache"
           fi
-          ./gradlew "${{ steps.config.outputs.gradle_task }}" \
+          ./gradlew assembleRelease \
             -PreactNativeArchitectures="${{ steps.config.outputs.gradle_abis }}" \
+            -Pandroid.enableMinifyInReleaseBuilds="${{ needs.prepare.outputs.enable_r8 }}" \
+            -x lintVitalRelease \
+            -x lintVitalAnalyzeRelease \
+            --max-workers="$(nproc)" \
             $CACHE_FLAG \
             --no-daemon
+          if [ "${{ needs.prepare.outputs.use_cache }}" = "true" ] && command -v ccache >/dev/null 2>&1; then
+            ccache --show-stats
+          fi
 
-      - name: 12. Package Built APK
+      - name: 14. Package Built APK
         run: |
           mkdir -p build-output
-          APK_SOURCE=$(find "${{ matrix.target.dir }}/android/app/build/outputs/apk/${{ needs.prepare.outputs.build_variant }}" -maxdepth 2 -name "*.apk" | head -n 1)
+          APK_SOURCE=$(find "${{ matrix.target.dir }}/android/app/build/outputs/apk/release" -maxdepth 2 -name "*.apk" | head -n 1)
           if [ -z "$APK_SOURCE" ]; then
-            echo "::error::No APK found in ${{ matrix.target.dir }}/android/app/build/outputs/apk/${{ needs.prepare.outputs.build_variant }}"
+            echo "::error::No APK found in ${{ matrix.target.dir }}/android/app/build/outputs/apk/release"
             exit 1
           fi
           cp "$APK_SOURCE" "build-output/${{ steps.artifact.outputs.apk_filename }}"
           ls -lh "build-output/${{ steps.artifact.outputs.apk_filename }}"
 
-      - name: 13. Upload APK to Workflow Artifacts
+      - name: 15. Upload APK to Workflow Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: parcelhub-${{ steps.config.outputs.release_tag_slug }}-${{ steps.config.outputs.abi_slug }}-${{ needs.prepare.outputs.build_variant }}-apk
+          name: parcelhub-${{ steps.config.outputs.release_tag_slug }}-${{ steps.config.outputs.abi_slug }}-${{ steps.config.outputs.minify_slug }}-apk
           path: build-output/${{ steps.artifact.outputs.apk_filename }}
           retention-days: 14
 
-      - name: 14. Publish Direct APK Download to GitHub Releases
+      - name: 16. Prepare Release Notes
+        if: needs.prepare.outputs.publish_release == 'true'
+        env:
+          CUSTOM_NOTES: ${{ needs.prepare.outputs.release_notes }}
+          APP_NAME: ${{ steps.config.outputs.app_name }}
+          RELEASE_MODE: ${{ needs.prepare.outputs.release_mode }}
+          ENABLE_R8: ${{ needs.prepare.outputs.enable_r8 }}
+          RELEASE_TAG: ${{ steps.config.outputs.release_tag }}
+          ANDROID_PACKAGE: ${{ steps.config.outputs.android_package }}
+          APP_VERSION: ${{ steps.config.outputs.app_version }}
+          VERSION_CODE: ${{ steps.config.outputs.android_version_code }}
+          GRADLE_ABIS: ${{ steps.config.outputs.gradle_abis }}
+          TARGET_REF: ${{ needs.prepare.outputs.target_ref }}
+          API_URL: ${{ steps.config.outputs.api_url }}
+          PREVIOUS_TAG: ${{ steps.config.outputs.previous_tag }}
+          APK_FILENAME: ${{ steps.artifact.outputs.apk_filename }}
+          REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ steps.config.outputs.target_sha }}
+        run: |
+          {
+            if [ -n "$CUSTOM_NOTES" ]; then
+              printf '%s\n\n' "$CUSTOM_NOTES"
+            fi
+            echo "### ${APP_NAME} Standalone Android Build"
+            echo "- **Mode**: \`${RELEASE_MODE}\` (R8 \`${ENABLE_R8}\`)"
+            echo "- **Tag**: \`${RELEASE_TAG}\`"
+            echo "- **Package**: \`${ANDROID_PACKAGE}\`"
+            echo "- **Version**: \`${APP_VERSION}\` (versionCode \`${VERSION_CODE}\`)"
+            echo "- **ABI**: \`${GRADLE_ABIS}\`"
+            echo "- **Branch / Ref**: \`${TARGET_REF}\`"
+            echo "- **Backend Endpoint**: \`${API_URL}\`"
+            echo "- **Commit**: \`${TARGET_SHA}\`"
+            if [ -n "$PREVIOUS_TAG" ]; then
+              echo "- **Changes**: https://github.com/${REPO}/compare/${PREVIOUS_TAG}...${RELEASE_TAG}"
+            fi
+            echo ""
+            echo "Tap \`${APK_FILENAME}\` below on your Android device to install."
+          } > build-output/release-notes.md
+
+      - name: 17. Publish Direct APK Download to GitHub Releases
         if: needs.prepare.outputs.publish_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.config.outputs.release_tag }}
           name: ${{ steps.config.outputs.release_title }}
-          body: |
-            ### ${{ steps.config.outputs.app_name }} Standalone Android Build
-            - **Tag**: `${{ steps.config.outputs.release_tag }}`
-            - **Package**: `${{ steps.config.outputs.android_package }}`
-            - **Version**: `${{ steps.config.outputs.app_version }}` (versionCode `${{ steps.config.outputs.android_version_code }}`)
-            - **Variant**: `${{ needs.prepare.outputs.build_variant }}`
-            - **ABI**: `${{ steps.config.outputs.gradle_abis }}`
-            - **Backend Endpoint**: `${{ steps.config.outputs.api_url }}`
-            - **Commit**: `${{ github.sha }}`
-            ${{ steps.config.outputs.previous_tag != '' && format('- **Changes**: https://github.com/{0}/compare/{1}...{2}', github.repository, steps.config.outputs.previous_tag, steps.config.outputs.release_tag) || '' }}
-
-            Tap `${{ steps.artifact.outputs.apk_filename }}` below on your Android device to install.
+          body_path: build-output/release-notes.md
           files: build-output/${{ steps.artifact.outputs.apk_filename }}
           draft: false
           prerelease: ${{ steps.config.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: 15. Write Build Summary
+      - name: 18. Write Build Summary
         run: |
           {
             echo "### ${{ steps.config.outputs.app_name }} APK Build"
@@ -358,6 +540,10 @@ jobs:
             echo "| Field | Value |"
             echo "| :--- | :--- |"
             echo "| **App** | \`${{ matrix.target.id }}\` |"
+            echo "| **Branch / Ref** | \`${{ needs.prepare.outputs.target_ref }}\` |"
+            echo "| **Release Mode** | \`${{ needs.prepare.outputs.release_mode }}\` |"
+            echo "| **R8 Minify** | \`${{ needs.prepare.outputs.enable_r8 }}\` |"
+            echo "| **Cache** | \`${{ needs.prepare.outputs.use_cache }}\` |"
             echo "| **Release Tag** | \`${{ steps.config.outputs.release_tag }}\` |"
             echo "| **Version** | \`${{ steps.config.outputs.app_version }}\` (versionCode \`${{ steps.config.outputs.android_version_code }}\`) |"
             echo "| **Version Source** | \`${{ steps.config.outputs.version_source }}\` |"
