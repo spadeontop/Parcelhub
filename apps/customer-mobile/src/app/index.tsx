@@ -168,7 +168,7 @@ export default function IndexPage() {
           })}
         </View>
 
-        <BottomNav activeTab={activeTab} />
+        {isTabScreen && <BottomNav activeTab={activeTab} />}
 
         {isSheetActive && (
           <View
