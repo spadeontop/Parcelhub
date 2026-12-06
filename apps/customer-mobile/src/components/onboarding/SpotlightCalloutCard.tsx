@@ -1,10 +1,9 @@
 import React from 'react';
 import {
-  Pressable,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   SharedValue,
@@ -14,11 +13,15 @@ import { SpotlightStep } from './types';
 
 interface SpotlightCalloutCardProps {
   step: SpotlightStep;
+  /** Full overlay container width in px. */
+  containerWidth: number;
+  /** Full overlay container height in px. */
+  containerHeight: number;
   /** Target center X in overlay-local coordinates. */
   targetCx: number;
   /** Target center Y in overlay-local coordinates. */
   targetCy: number;
-  /** Final settled spotlight cutout radius in px. */
+  /** Final settled clear spotlight radius in px. */
   targetRadius: number;
   /** 0 -> 1 entrance/exit animation progress. */
   progress: SharedValue<number>;
@@ -29,12 +32,14 @@ interface SpotlightCalloutCardProps {
 }
 
 const HORIZONTAL_MARGIN = 20;
-const MAX_CARD_WIDTH = 312;
+const MAX_CARD_WIDTH = 304;
 const CARET_SIZE = 12;
-const GAP_ABOVE_RING = 20;
+const GAP_ABOVE_SPOTLIGHT = 28;
 
 export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   step,
+  containerWidth,
+  containerHeight,
   targetCx,
   targetCy,
   targetRadius,
@@ -44,27 +49,25 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   onPrimaryAction,
   onSkip,
 }) => {
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const cardWidth = Math.min(MAX_CARD_WIDTH, containerWidth - HORIZONTAL_MARGIN * 2);
 
-  const cardWidth = Math.min(MAX_CARD_WIDTH, screenWidth - HORIZONTAL_MARGIN * 2);
-
-  // Anchor card horizontally near the target while keeping safe margins on both edges.
-  const idealLeft = targetCx - cardWidth + 44;
+  // Align the card nicely toward the right-hand target while keeping clean screen margins.
+  const idealLeft = targetCx - cardWidth + 40;
   const clampedLeft = Math.max(
     HORIZONTAL_MARGIN,
-    Math.min(idealLeft, screenWidth - HORIZONTAL_MARGIN - cardWidth)
+    Math.min(idealLeft, containerWidth - HORIZONTAL_MARGIN - cardWidth)
   );
 
-  // Align the downward caret directly over the target center X.
+  // Point the downward caret directly at the center of the spotlighted button.
   const caretLeft = Math.max(
     24,
     Math.min(targetCx - clampedLeft - CARET_SIZE / 2, cardWidth - 24 - CARET_SIZE)
   );
 
-  // Position the card directly above the spotlight cutout ring.
+  // Position cleanly above the spotlighted button + feathered inner halo.
   const bottomOffset = Math.max(
     24,
-    screenHeight - (targetCy - targetRadius - GAP_ABOVE_RING)
+    containerHeight - (targetCy - targetRadius - GAP_ABOVE_SPOTLIGHT)
   );
 
   const animatedCardStyle = useAnimatedStyle(() => {
@@ -72,8 +75,8 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
     return {
       opacity: p,
       transform: [
-        { translateY: (1 - p) * 14 },
-        { scale: 0.94 + p * 0.06 },
+        { translateY: (1 - p) * 12 },
+        { scale: 0.95 + p * 0.05 },
       ],
     };
   });
@@ -81,6 +84,7 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   const isMultiStep = totalSteps > 1;
   const ctaLabel =
     step.ctaLabel ?? (isMultiStep && stepIndex < totalSteps - 1 ? 'Next' : 'Got It');
+  const helperText = step.helperText ?? 'Tap + to start now';
 
   return (
     <Animated.View
@@ -96,54 +100,42 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
       ]}
     >
       <View style={styles.card}>
-        {/* Top Row: Eyebrow Badge + Optional Step Counter */}
-        <View style={styles.topRow}>
-          {step.badge ? (
-            <View style={styles.badgePill}>
-              <View style={styles.badgeDot} />
-              <Text style={styles.badgeText}>{step.badge}</Text>
-            </View>
-          ) : (
-            <View />
-          )}
-
+        {/* Header Row: Clean ParcelHub Typography (No Pill / Dot) */}
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>{step.title}</Text>
           {isMultiStep && (
             <Text style={styles.stepCounter}>
-              {stepIndex + 1} / {totalSteps}
+              {stepIndex + 1}/{totalSteps}
             </Text>
           )}
         </View>
 
-        {/* Title & Copy */}
-        <Text style={styles.title}>{step.title}</Text>
         <Text style={styles.description}>{step.description}</Text>
 
-        {/* Footer Actions */}
+        {/* Footer Action Row */}
         <View style={styles.footerRow}>
           {isMultiStep && onSkip ? (
-            <Pressable
+            <TouchableOpacity
+              activeOpacity={0.7}
               onPress={onSkip}
-              hitSlop={8}
-              style={({ pressed }) => [
-                styles.skipButton,
-                pressed && styles.pressedSubtle,
-              ]}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={styles.skipButton}
             >
               <Text style={styles.skipText}>Skip</Text>
-            </Pressable>
+            </TouchableOpacity>
           ) : (
-            <Text style={styles.hintText}>Or tap + to start now</Text>
+            <Text style={styles.helperText} numberOfLines={1}>
+              {helperText}
+            </Text>
           )}
 
-          <Pressable
+          <TouchableOpacity
+            activeOpacity={0.85}
             onPress={onPrimaryAction}
-            style={({ pressed }) => [
-              styles.primaryButton,
-              pressed && styles.primaryButtonPressed,
-            ]}
+            style={styles.primaryButton}
           >
             <Text style={styles.primaryButtonText}>{ctaLabel}</Text>
-          </Pressable>
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -171,105 +163,86 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 18,
     paddingTop: 16,
-    paddingBottom: 15,
+    paddingBottom: 16,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#edf2f7',
     shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.24,
-    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
     elevation: 14,
   },
-  topRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  badgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#eff6ff',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  badgeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#2563eb',
-  },
-  badgeText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    color: '#2563eb',
-    textTransform: 'uppercase',
-  },
-  stepCounter: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#94a3b8',
+    gap: 8,
   },
   title: {
-    fontSize: 16.5,
-    fontWeight: '700',
+    flex: 1,
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 16,
     color: '#0f172a',
     lineHeight: 22,
+    letterSpacing: -0.2,
+  },
+  stepCounter: {
+    fontFamily: 'GoogleSans-SemiBold',
+    fontSize: 11.5,
+    color: '#94a3b8',
   },
   description: {
-    marginTop: 5,
+    marginTop: 6,
+    fontFamily: 'GoogleSans-Regular',
     fontSize: 13,
-    fontWeight: '400',
-    color: '#475569',
+    color: '#64748b',
     lineHeight: 19,
   },
   footerRow: {
     marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#f1f5f9',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
-  hintText: {
-    fontSize: 11.5,
-    fontWeight: '500',
+  helperText: {
+    flex: 1,
+    fontFamily: 'GoogleSans-Medium',
+    fontSize: 12,
     color: '#94a3b8',
-    flexShrink: 1,
   },
   skipButton: {
     paddingVertical: 6,
     paddingHorizontal: 4,
   },
   skipText: {
+    fontFamily: 'GoogleSans-SemiBold',
     fontSize: 13,
-    fontWeight: '600',
     color: '#64748b',
   },
-  pressedSubtle: {
-    opacity: 0.65,
-  },
   primaryButton: {
-    backgroundColor: '#2563eb',
+    flexShrink: 0,
+    minWidth: 82,
+    height: 36,
     paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 999,
+    borderRadius: 12,
+    backgroundColor: '#2563eb',
+    alignItems: 'center',
+    justifyContent: 'center',
     shadowColor: '#2563eb',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  primaryButtonPressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.97 }],
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 2,
   },
   primaryButtonText: {
-    color: '#ffffff',
+    fontFamily: 'GoogleSans-Bold',
     fontSize: 13,
-    fontWeight: '700',
+    color: '#ffffff',
+    includeFontPadding: false,
   },
   caret: {
     position: 'absolute',
@@ -279,7 +252,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRightWidth: 1,
     borderBottomWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#edf2f7',
     transform: [{ rotate: '45deg' }],
   },
 });

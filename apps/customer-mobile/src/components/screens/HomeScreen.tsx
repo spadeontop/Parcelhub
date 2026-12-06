@@ -10,6 +10,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
+import { useSpotlight } from '../../context/SpotlightContext';
 import { useCustomerOrders } from '../../hooks/useCustomerOrders';
 import { AppHeader } from '../layout/AppHeader';
 import { ActiveParcelCard } from '../home/ActiveParcelCard';
@@ -30,11 +31,7 @@ import {
   ORDER_FALLBACKS,
   SECTION_TITLES,
 } from '../../constants/terminology';
-import {
-  AnimatedSpotlightOverlay,
-  type SpotlightStep,
-  type SpotlightTargetRect,
-} from '../onboarding';
+import type { SpotlightStep } from '../onboarding';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
@@ -102,14 +99,13 @@ export const HomeScreen: React.FC = () => {
   const { navigateTo, activeScreen } = useNavigationUi();
   const { showToast } = useToast();
   const { customer, refetchProfile, authToken, sessionStatus } = useAuthSession();
+  const { showSpotlight, hideSpotlight } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
 
   // Iterative test trigger: always fires the animated spotlight once per login/MPIN session
   const fabRef = useRef<View>(null);
   const triggeredForTokenRef = useRef<string | null>(null);
-  const [fabSpotlightRect, setFabSpotlightRect] = useState<SpotlightTargetRect | null>(null);
-  const [isSpotlightVisible, setIsSpotlightVisible] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -202,11 +198,26 @@ export const HomeScreen: React.FC = () => {
     navigateTo('create_order');
   }, [customer?.blacklistReason, isBlacklisted, navigateTo, showToast]);
 
+  const createOrderSpotlightStep = useMemo<SpotlightStep>(
+    () => ({
+      id: 'home-create-order-fab',
+      title: 'Create a New Order',
+      description:
+        'Tap the + button anytime to upload your delivery receipt and start tracking an incoming parcel.',
+      ctaLabel: 'Got It',
+      helperText: 'Or tap + to start now',
+      padding: 4,
+      startRadiusFactor: 0.44,
+      onTargetPress: handleCreateOrder,
+    }),
+    [handleCreateOrder]
+  );
+
   // Hardcoded test trigger: re-arm on sign-out/MPIN-lock, fire once Home settles after login/MPIN
   useEffect(() => {
     if (sessionStatus !== 'authenticated' || !authToken) {
       triggeredForTokenRef.current = null;
-      setIsSpotlightVisible(false);
+      hideSpotlight();
       return;
     }
 
@@ -225,8 +236,10 @@ export const HomeScreen: React.FC = () => {
         fabRef.current?.measureInWindow((x, y, width, height) => {
           if (cancelled || width <= 0 || height <= 0) return;
           triggeredForTokenRef.current = authToken;
-          setFabSpotlightRect({ x, y, width, height });
-          setIsSpotlightVisible(true);
+          showSpotlight({
+            targetRect: { x, y, width, height },
+            step: createOrderSpotlightStep,
+          });
         });
       });
     }, 280);
@@ -235,22 +248,15 @@ export const HomeScreen: React.FC = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [activeScreen, authToken, isInitialLoading, sessionStatus]);
-
-  const createOrderSpotlightStep = useMemo<SpotlightStep>(
-    () => ({
-      id: 'home-create-order-fab',
-      badge: 'Quick Tip',
-      title: 'Create a New Order',
-      description:
-        'Tap the + button anytime to upload your delivery receipt and start tracking an incoming parcel.',
-      ctaLabel: 'Got It',
-      padding: 10,
-      startRadiusFactor: 0.44,
-      onTargetPress: handleCreateOrder,
-    }),
-    [handleCreateOrder]
-  );
+  }, [
+    activeScreen,
+    authToken,
+    createOrderSpotlightStep,
+    hideSpotlight,
+    isInitialLoading,
+    sessionStatus,
+    showSpotlight,
+  ]);
 
   const summaryBuckets: ReadonlyArray<{
     filter: TransactionFilter;
@@ -567,13 +573,6 @@ export const HomeScreen: React.FC = () => {
         </SkeletonGroup>
 
       </View>
-
-      <AnimatedSpotlightOverlay
-        visible={isSpotlightVisible}
-        targetRect={fabSpotlightRect}
-        step={createOrderSpotlightStep}
-        onDismiss={() => setIsSpotlightVisible(false)}
-      />
     </View>
   );
 };
