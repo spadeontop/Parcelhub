@@ -179,17 +179,19 @@ export const HomeScreen: React.FC = () => {
     filter: TransactionFilter;
     label: string;
     count: number;
-    renderIcon: () => React.ReactNode;
+    iconColor: string;
+    renderIcon: (color: string) => React.ReactNode;
   }> = [
     {
       filter: 'READY_TO_CLAIM',
       label: getStatusShortLabel('READY_TO_CLAIM'),
       count: readyCount,
-      renderIcon: () => (
+      iconColor: '#059669',
+      renderIcon: (color) => (
         <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
           <Path
             d="M9 12.75L11.25 15L15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            stroke="#059669"
+            stroke={color}
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -201,15 +203,17 @@ export const HomeScreen: React.FC = () => {
       filter: 'AWAITING_PARCEL',
       label: getStatusShortLabel('AWAITING_PARCEL'),
       count: awaitingCount,
-      renderIcon: () => (
-        <MovingTruckIcon size={21} color="#2563eb" strokeWidth={1.9} />
+      iconColor: '#2563eb',
+      renderIcon: (color) => (
+        <MovingTruckIcon size={21} color={color} strokeWidth={1.9} />
       ),
     },
     {
       filter: 'PAYMENT_REQUIRED',
       label: getStatusShortLabel('PAYMENT_REQUIRED'),
       count: unpaidCount,
-      renderIcon: () => (
+      iconColor: '#d97706',
+      renderIcon: (color) => (
         <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
           <Rect
             x="2.5"
@@ -217,12 +221,12 @@ export const HomeScreen: React.FC = () => {
             width="19"
             height="13"
             rx="2.5"
-            stroke="#d97706"
+            stroke={color}
             strokeWidth={1.95}
           />
           <Path
             d="M2.5 10h19M6.5 14.5h4"
-            stroke="#d97706"
+            stroke={color}
             strokeWidth={1.95}
             strokeLinecap="round"
           />
@@ -300,18 +304,19 @@ export const HomeScreen: React.FC = () => {
                       }
                     >
                       <View className="flex-row items-center gap-1.5">
-                        {bucket.renderIcon()}
+                        {bucket.renderIcon(bucket.count === 0 ? '#94a3b8' : bucket.iconColor)}
                         <Text
                           className="text-[18px] font-bold tracking-tight"
                           style={{
-                            color: bucket.count > 0 ? '#0f172a' : '#cbd5e1',
+                            color: bucket.count === 0 ? '#767676' : '#0f172a',
                           }}
                         >
                           {bucket.count}
                         </Text>
                       </View>
                       <Text
-                        className="text-[11.5px] font-semibold text-[#64748b] mt-1"
+                        className="text-[11.5px] font-semibold mt-1"
+                        style={{ color: bucket.count === 0 ? '#767676' : '#64748b' }}
                         numberOfLines={1}
                       >
                         {bucket.label}
