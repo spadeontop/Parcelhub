@@ -9,6 +9,11 @@ interface AiConfig {
   aiVerificationEnabled: boolean;
   trackingIdMode: "none" | "present" | "unique" | "strict";
   model: string;
+  routingMode: "normal" | "nitro" | "flex";
+  providerOnly: string[];
+  allowFallbacks: boolean;
+  reasoningEnabled: boolean;
+  reasoningEffort: "max" | "xhigh" | "high" | "medium" | "low" | "minimal" | "none";
   rateLimitPerMinute: number;
   usdToPhpRate: number;
 }
@@ -232,6 +237,7 @@ export default function AiPage() {
                   </label>
                   <input
                     type="text"
+                    placeholder="e.g. tencent/hy4-flash"
                     value={config.model}
                     onChange={(e) => setConfig({ ...config, model: e.target.value })}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#215cd4]"
@@ -257,6 +263,101 @@ export default function AiPage() {
                   />
                 </div>
               </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Routing Mode
+                  </label>
+                  <select
+                    value={config.routingMode}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        routingMode: e.target.value as AiConfig["routingMode"],
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#215cd4]"
+                  >
+                    <option value="normal">Normal (Default)</option>
+                    <option value="nitro">Nitro (Speed)</option>
+                    <option value="flex">Flex (Cost / Floor)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Allowed Providers (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. tencent/fp8"
+                    value={config.providerOnly.join(", ")}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        providerOnly: e.target.value
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#215cd4]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 items-center">
+                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.allowFallbacks}
+                    onChange={(e) =>
+                      setConfig({ ...config, allowFallbacks: e.target.checked })
+                    }
+                    className="h-4 w-4 accent-[#215cd4] cursor-pointer"
+                  />
+                  Allow Provider Fallbacks
+                </label>
+
+                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.reasoningEnabled}
+                    onChange={(e) =>
+                      setConfig({ ...config, reasoningEnabled: e.target.checked })
+                    }
+                    className="h-4 w-4 accent-[#215cd4] cursor-pointer"
+                  />
+                  Enable Reasoning
+                </label>
+              </div>
+
+              {config.reasoningEnabled && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Reasoning Effort
+                  </label>
+                  <select
+                    value={config.reasoningEffort}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        reasoningEffort: e.target.value as AiConfig["reasoningEffort"],
+                      })
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#215cd4]"
+                  >
+                    <option value="none">None</option>
+                    <option value="minimal">Minimal</option>
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high">High</option>
+                    <option value="xhigh">Extra High (xhigh)</option>
+                    <option value="max">Max</option>
+                  </select>
+                </div>
+              )}
 
               <div className="pt-1 flex justify-end">
                 <button
