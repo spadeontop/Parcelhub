@@ -1,13 +1,22 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Image,
+  ImageSourcePropType,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import Animated, {
-  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { FIELD_LABELS } from '../../constants/terminology';
 import { MOTION_EASING } from '../common/motion';
+
+const SAMPLE_GOOD_IMAGE = require('../../../assets/onboarding/receipt-sample-good.webp');
+const SAMPLE_BAD_IMAGE = require('../../../assets/onboarding/receipt-sample-bad.webp');
 
 export type ReceiptGuideProvider = 'shopee' | 'tiktok' | 'lazada';
 
@@ -19,6 +28,8 @@ interface ProviderGuide {
   label: string;
   goodCaption: string;
   badCaption: string;
+  goodImage: ImageSourcePropType;
+  badImage: ImageSourcePropType;
 }
 
 const PROVIDER_GUIDES: readonly ProviderGuide[] = [
@@ -26,19 +37,25 @@ const PROVIDER_GUIDES: readonly ProviderGuide[] = [
     key: 'shopee',
     label: 'Shopee',
     goodCaption: `Shipping Information with courier ${FIELD_LABELS.trackingNumber} visible.`,
-    badCaption: 'Order list or checkout summary without Tracking Number.',
+    badCaption: 'Order number or summary without Tracking Number.',
+    goodImage: SAMPLE_GOOD_IMAGE,
+    badImage: SAMPLE_BAD_IMAGE,
   },
   {
     key: 'tiktok',
     label: 'TikTok',
     goodCaption: `Shipping details with courier ${FIELD_LABELS.trackingNumber} visible.`,
-    badCaption: 'Order summary without shipping details or Tracking Number.',
+    badCaption: 'Order number or summary without Tracking Number.',
+    goodImage: SAMPLE_GOOD_IMAGE,
+    badImage: SAMPLE_BAD_IMAGE,
   },
   {
     key: 'lazada',
     label: 'Lazada',
     goodCaption: `Track Package view with courier ${FIELD_LABELS.trackingNumber} visible.`,
-    badCaption: 'Order overview without Track Package or Tracking Number.',
+    badCaption: 'Order number or overview without Tracking Number.',
+    goodImage: SAMPLE_GOOD_IMAGE,
+    badImage: SAMPLE_BAD_IMAGE,
   },
 ];
 
@@ -47,9 +64,8 @@ interface ReceiptScreenshotGuidePreviewProps {
 }
 
 /**
- * Full-width zoomed receipt screenshot preview with synced Shopee / TikTok / Lazada toggle.
- * Both Bad and Good image layers stay mounted and crossfade via zIndex/opacity while the
- * frame border smoothly transitions between red (#ef4444) and emerald (#10b981).
+ * Borderless full-width zoomed receipt screenshot preview with synced Shopee / TikTok / Lazada
+ * toggle. Both Bad and Good image layers stay mounted and crossfade smoothly via zIndex/opacity.
  */
 export const ReceiptScreenshotGuidePreview: React.FC<
   ReceiptScreenshotGuidePreviewProps
@@ -62,7 +78,7 @@ export const ReceiptScreenshotGuidePreview: React.FC<
 
   useEffect(() => {
     goodProgress.value = withTiming(isGood ? 1 : 0, {
-      duration: 240,
+      duration: 220,
       easing: MOTION_EASING.standard,
     });
   }, [goodProgress, isGood]);
@@ -71,14 +87,6 @@ export const ReceiptScreenshotGuidePreview: React.FC<
     sharedGuideProvider = next;
     setProvider(next);
   };
-
-  const animatedFrameStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(
-      goodProgress.value,
-      [0, 1],
-      ['#ef4444', '#10b981']
-    ),
-  }));
 
   const animatedGoodLayerStyle = useAnimatedStyle(() => ({
     opacity: goodProgress.value,
@@ -115,23 +123,35 @@ export const ReceiptScreenshotGuidePreview: React.FC<
         })}
       </View>
 
-      {/* Stacked Bad + Good Image Layers with Smooth Border Color Transition */}
-      <Animated.View style={[styles.imageFrame, animatedFrameStyle]}>
+      {/* Borderless Z-Stacked Bad + Good Compressed WebP Previews */}
+      <View style={styles.imageFrame}>
         <Animated.View
           style={[
-            styles.mockLayer,
+            styles.imageLayer,
             { zIndex: isGood ? 1 : 2 },
             animatedBadLayerStyle,
           ]}
-        />
+        >
+          <Image
+            source={activeGuide.badImage}
+            style={styles.sampleImage}
+            resizeMode="cover"
+          />
+        </Animated.View>
         <Animated.View
           style={[
-            styles.mockLayer,
+            styles.imageLayer,
             { zIndex: isGood ? 2 : 1 },
             animatedGoodLayerStyle,
           ]}
-        />
-      </Animated.View>
+        >
+          <Image
+            source={activeGuide.goodImage}
+            style={styles.sampleImage}
+            resizeMode="cover"
+          />
+        </Animated.View>
+      </View>
 
       {/* Label + Concise Description directly below the image (constant height) */}
       <View style={styles.captionBlock}>
@@ -184,20 +204,22 @@ const styles = StyleSheet.create({
   imageFrame: {
     position: 'relative',
     width: '100%',
-    height: 176,
+    height: 152,
     marginTop: 10,
     borderRadius: 12,
-    borderWidth: 1.75,
-    backgroundColor: '#000000',
+    backgroundColor: '#ffffff',
     overflow: 'hidden',
   },
-  mockLayer: {
+  imageLayer: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#000000',
+  },
+  sampleImage: {
+    width: '100%',
+    height: '100%',
   },
   captionBlock: {
     marginTop: 8,
