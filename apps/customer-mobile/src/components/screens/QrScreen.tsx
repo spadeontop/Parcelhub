@@ -9,10 +9,10 @@ import {
   RefreshControl,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { releaseCapture, type ViewShotRef } from 'react-native-view-shot';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -38,8 +38,11 @@ import { CARD_SHADOW } from '../common/cardStyles';
 import { MOTION_EASING } from '../common/motion';
 import { ReturnHomeLink } from '../orders/OrderDetailPrimitives';
 import { QrCodeFrame } from '../orders/QrCodeFrame';
+import { QrPassGalleryImage } from '../orders/QrPassGalleryImage';
 import {
   ACTION_LABELS,
+  FIELD_LABELS,
+  ORDER_FALLBACKS,
   PASS_COPY,
   SCREEN_TITLES,
 } from '../../constants/terminology';
@@ -171,10 +174,7 @@ export const QrScreen: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const saveInProgress = useRef(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
-  const qrSvgRef = useRef<Svg | null>(null);
-  const setQrSvgRef = useCallback((svg: Svg | null) => {
-    qrSvgRef.current = svg;
-  }, []);
+  const galleryImageRef = useRef<ViewShotRef | null>(null);
 
   // Handle hardware back on Android: return to previous screen
   useEffect(() => {
@@ -225,6 +225,11 @@ export const QrScreen: React.FC = () => {
   // If ticketCode isn't loaded yet, show '...' rather than flashing the raw UUID
   const passSaved = savedQrValue === qrValue;
   const displayTicket = ticketCode || (orderDetail ? orderId : '...');
+  const passTitle = currentStatus === 'PAYMENT_REQUIRED'
+    ? isPrepaid ? SCREEN_TITLES.verificationPass : SCREEN_TITLES.paymentPass
+    : SCREEN_TITLES.orderQrPass;
+  const isPickupPass = currentStatus === 'READY_TO_CLAIM';
+  const galleryOrder = orderDetail ?? cachedSummary;
 
   const handleSavePhoto = async () => {
     if (saveInProgress.current || passSaved) return;
@@ -234,7 +239,8 @@ export const QrScreen: React.FC = () => {
       return;
     }
 
-    if (!qrSvgRef.current || typeof qrSvgRef.current.toDataURL !== 'function') {
+    const galleryImage = galleryImageRef.current;
+    if (!galleryImage) {
       setSaveError(PASS_COPY.qrStillPreparing);
       return;
     }
@@ -243,6 +249,7 @@ export const QrScreen: React.FC = () => {
     const savingStartedAt = Date.now();
     setIsSavingPass(true);
     setSaveError(null);
+    let imageUri: string | undefined;
     try {
       const permission = await MediaLibrary.requestPermissionsAsync();
       if (!permission.granted) {
@@ -250,20 +257,13 @@ export const QrScreen: React.FC = () => {
         return;
       }
 
-      const qrSvg = qrSvgRef.current;
-      if (!qrSvg) {
+      if (galleryImageRef.current !== galleryImage) {
         setSaveError(PASS_COPY.qrStillPreparing);
         return;
       }
 
-      const base64Data = await new Promise<string>((resolve) => qrSvg.toDataURL(resolve));
-      const cleanBase64 = base64Data.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '').trim();
-      if (!cleanBase64) throw new Error('QR image export returned no data');
-      const filename = `${FileSystem.cacheDirectory}parcelhub_pass_${ticketCode || 'qr'}.png`;
-      await FileSystem.writeAsStringAsync(filename, cleanBase64, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      await MediaLibrary.Asset.create(filename);
+      imageUri = await galleryImage.capture();
+      await MediaLibrary.Asset.create(imageUri);
       const remainingLoadingTime = MIN_SAVE_LOADING_MS - (Date.now() - savingStartedAt);
       if (remainingLoadingTime > 0) {
         await new Promise<void>((resolve) => setTimeout(resolve, remainingLoadingTime));
@@ -272,6 +272,7 @@ export const QrScreen: React.FC = () => {
     } catch {
       setSaveError(PASS_COPY.gallerySaveFailed);
     } finally {
+      if (imageUri) releaseCapture(imageUri);
       saveInProgress.current = false;
       setIsSavingPass(false);
     }
@@ -289,165 +290,175 @@ export const QrScreen: React.FC = () => {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#215CD4' }} className="flex-1 bg-[#215CD4]">
-      <StatusBar style="light" />
+      {Platform.OS !== 'web' && (orderId || ticketCode) && galleryOrder && !isOrderUpdated && (
+        <QrPassGalleryImage
+          key={qrValue}
+          captureRef={galleryImageRef}
+          title={isPickupPass ? SCREEN_TITLES.readyToClaim : passTitle}
+          subtitle={isPickupPass ? SCREEN_TITLES.pickupPassSubtitle : PASS_COPY.readyToScan}
+          ticketCode={ticketCode || orderId}
+          qrValue={qrValue}
+          productName={galleryOrder.productName || ORDER_FALLBACKS.untitledOrder}
+          amountLabel={isPickupPass ? FIELD_LABELS.cashChange : FIELD_LABELS.orderTotal}
+          amount={isPickupPass ? galleryOrder.change : resolvedPrice}
+        />
+      )}
+      <View className="flex-1 bg-[#215cd4]">
+        <StatusBar style="light" />
 
-      {/* Curved Top App Bar / Technical Precision Header */}
-      <View
-        style={{
-          backgroundColor: '#215CD4',
-          borderBottomLeftRadius: 32,
-          borderBottomRightRadius: 32,
-          paddingTop: 40,
-          paddingHorizontal: 20,
-          paddingBottom: 32,
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Header Row */}
+        {/* Curved Top App Bar / Technical Precision Header */}
         <View
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
+            backgroundColor: '#215CD4',
+            borderBottomLeftRadius: 32,
+            borderBottomRightRadius: 32,
+            paddingTop: 40,
+            paddingHorizontal: 20,
+            paddingBottom: 32,
             position: 'relative',
-            width: '100%',
-            height: 40,
+            overflow: 'hidden',
           }}
         >
-          {/* Button - Go Back */}
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={goBack}
+          {/* Header Row */}
+          <View
             style={{
-              width: 40,
+              flexDirection: 'row',
+              alignItems: 'center',
+              position: 'relative',
+              width: '100%',
               height: 40,
-              borderRadius: 20,
-              backgroundColor: 'rgba(255, 255, 255, 0.15)',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 10,
-            }}
-            accessibilityLabel="Back"
-          >
-            <ArrowLeftIcon size={20} color="#FFFFFF" />
-          </TouchableOpacity>
-
-          {/* Centered Screen Title Header */}
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              alignItems: 'center',
-              justifyContent: 'center',
             }}
           >
-            <Text
-              style={{
-                fontWeight: '700',
-                fontSize: 20,
-                lineHeight: 28,
-                letterSpacing: -0.5,
-                color: '#FFFFFF',
-                textAlign: 'center',
-              }}
-            >
-              {currentStatus === 'PAYMENT_REQUIRED'
-                ? isPrepaid
-                  ? SCREEN_TITLES.verificationPass
-                  : SCREEN_TITLES.paymentPass
-                : SCREEN_TITLES.orderQrPass}
-            </Text>
-            <Text
-              style={{
-                fontWeight: '500',
-                fontSize: 12,
-                lineHeight: 16,
-                letterSpacing: 0.3,
-                color: 'rgba(219, 234, 254, 0.9)',
-                textAlign: 'center',
-                marginTop: 2,
-              }}
-            >
-              {isOrderUpdated
-                ? PASS_COPY.orderUpdatedRedirecting
-                : PASS_COPY.readyToScan}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Scrollable Content Container with Top Rounded Corners */}
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: '#F1F5F9',
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          overflow: 'hidden',
-        }}
-      >
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={isPullRefreshing}
-              onRefresh={handlePullRefresh}
-              tintColor="#215CD4"
-            />
-          }
-          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 }}
-        >
-          {/* Section - Minimalist Verification Pass Card */}
-          <View
-            className="bg-white border border-[#edf2f7] rounded-[20px] p-5 items-center"
-            style={CARD_SHADOW}
-          >
-            {/* Tappable Ticket Header */}
+            {/* Button - Go Back */}
             <TouchableOpacity
               activeOpacity={0.7}
-              onPress={handleCopyTicket}
-              className="w-full pb-4 border-b border-[#f1f5f9] items-center"
-              accessibilityLabel="Copy Ticket Code"
+              onPress={goBack}
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 10,
+              }}
+              accessibilityLabel="Back"
             >
-              <Text className="text-[11px] font-bold text-[#94a3b8] tracking-[0.65px] uppercase">
-                {PASS_COPY.ticketCodeHeader}
-              </Text>
-              <Text className="font-mono text-[18px] font-bold text-[#0f172a] mt-1 tracking-[0.5px]">
-                {displayTicket}
-              </Text>
+              <ArrowLeftIcon size={20} color="#FFFFFF" />
             </TouchableOpacity>
 
-            {/* Padded Square QR Frame */}
-            <QrCodeFrame
-              value={qrValue}
-              overlayState={isOrderUpdated ? 'completed' : undefined}
-              getRef={setQrSvgRef}
-            />
-
-            {/* Explanatory Instructions */}
-            <Text className="text-[12.5px] font-normal text-[#64748b] text-center leading-[18px] max-w-[260px]">
-              {PASS_COPY.showAtCounter}
-            </Text>
-          </View>
-
-          {/* Footer - Action Button Group */}
-          <View style={{ marginTop: 24, gap: 12, width: '100%', alignItems: 'center' }}>
-            <QrSaveButton saving={isSavingPass} saved={passSaved} onPress={handleSavePhoto} />
-            {saveError && (
+            {/* Centered Screen Title Header */}
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <Text
-                accessibilityRole="alert"
-                accessibilityLiveRegion="polite"
-                className="text-center text-[13px] font-medium leading-5 text-[#b91c1c]"
+                style={{
+                  fontWeight: '700',
+                  fontSize: 20,
+                  lineHeight: 28,
+                  letterSpacing: -0.5,
+                  color: '#FFFFFF',
+                  textAlign: 'center',
+                }}
               >
-                {saveError}
+                {passTitle}
               </Text>
-            )}
-
-            {/* Return to Home Navigation Link */}
-            <ReturnHomeLink onPress={() => navigateTo('home')} />
+              <Text
+                style={{
+                  fontWeight: '500',
+                  fontSize: 12,
+                  lineHeight: 16,
+                  letterSpacing: 0.3,
+                  color: 'rgba(219, 234, 254, 0.9)',
+                  textAlign: 'center',
+                  marginTop: 2,
+                }}
+              >
+                {isOrderUpdated
+                  ? PASS_COPY.orderUpdatedRedirecting
+                  : PASS_COPY.readyToScan}
+              </Text>
+            </View>
           </View>
-        </ScrollView>
+        </View>
+
+        {/* Scrollable Content Container with Top Rounded Corners */}
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: '#F1F5F9',
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            overflow: 'hidden',
+          }}
+        >
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={isPullRefreshing}
+                onRefresh={handlePullRefresh}
+                tintColor="#215CD4"
+              />
+            }
+            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 }}
+          >
+            {/* Section - Minimalist Verification Pass Card */}
+            <View
+              className="bg-white border border-[#edf2f7] rounded-[20px] p-5 items-center"
+              style={CARD_SHADOW}
+            >
+              {/* Tappable Ticket Header */}
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={handleCopyTicket}
+                className="w-full pb-4 border-b border-[#f1f5f9] items-center"
+                accessibilityLabel="Copy Ticket Code"
+              >
+                <Text className="text-[11px] font-bold text-[#94a3b8] tracking-[0.65px] uppercase">
+                  {PASS_COPY.ticketCodeHeader}
+                </Text>
+                <Text className="font-mono text-[18px] font-bold text-[#0f172a] mt-1 tracking-[0.5px]">
+                  {displayTicket}
+                </Text>
+              </TouchableOpacity>
+
+              {/* Padded Square QR Frame */}
+              <QrCodeFrame
+                value={qrValue}
+                overlayState={isOrderUpdated ? 'completed' : undefined}
+              />
+
+              {/* Explanatory Instructions */}
+              <Text className="text-[12.5px] font-normal text-[#64748b] text-center leading-[18px] max-w-[260px]">
+                {PASS_COPY.showAtCounter}
+              </Text>
+            </View>
+
+            {/* Footer - Action Button Group */}
+            <View style={{ marginTop: 24, gap: 12, width: '100%', alignItems: 'center' }}>
+              <QrSaveButton saving={isSavingPass} saved={passSaved} onPress={handleSavePhoto} />
+              {saveError && (
+                <Text
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  className="text-center text-[13px] font-medium leading-5 text-[#b91c1c]"
+                >
+                  {saveError}
+                </Text>
+              )}
+
+              {/* Return to Home Navigation Link */}
+              <ReturnHomeLink onPress={() => navigateTo('home')} />
+            </View>
+          </ScrollView>
+        </View>
       </View>
     </View>
   );

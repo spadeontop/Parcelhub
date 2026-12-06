@@ -8,7 +8,6 @@ export type QrOverlayState = 'completed' | 'expired';
 interface QrCodeFrameProps {
   readonly value: string;
   readonly overlayState?: QrOverlayState;
-  readonly getRef?: (ref: any) => void;
 }
 
 const QR_SIZE = 168;
@@ -21,21 +20,19 @@ const FRAME_SIZE = 208; // 168px QR + 20px quiet zone on all 4 sides
 export const QrCodeFrame: React.FC<QrCodeFrameProps> = ({
   value,
   overlayState,
-  getRef,
 }) => {
   const isDimmed = Boolean(overlayState);
 
   const memoizedQr = useMemo(
     () => (
       <QRCode
-        getRef={getRef}
         value={value}
         size={QR_SIZE}
         color="#0f172a"
         backgroundColor="#ffffff"
       />
     ),
-    [value, getRef]
+    [value]
   );
 
   return (
