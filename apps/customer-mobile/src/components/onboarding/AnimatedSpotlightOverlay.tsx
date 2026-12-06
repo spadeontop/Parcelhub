@@ -15,10 +15,8 @@ import {
 } from 'react-native';
 import Animated, {
   Easing,
-  SharedValue,
   cancelAnimation,
   runOnJS,
-  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -26,33 +24,59 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MOTION_EASING } from '../common/motion';
 import { SpotlightCalloutCard } from './SpotlightCalloutCard';
 import { SpotlightStep, SpotlightTargetRect } from './types';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-
 const SCRIM_HEX = '#0f172a';
+const SCRIM_TARGET_OPACITY = 0.78;
 const FOCUS_EASING = Easing.bezier(0.16, 1, 0.3, 1);
 
 /**
- * Progressive concentric feather bands (inner clear core -> soft radial falloff -> ~76% scrim).
- * Stacked SVG even-odd paths animate cleanly on the UI thread across Android Fabric & iOS
- * with zero hard cutout rim and zero RadialGradient cache-invalidation glitches.
+ * Static 180x180 feathered radial spotlight tile rasterized ONCE (never redrawn per frame).
+ * - Inner 0%..34% radius (30.6px at scale=1): 100% transparent core for the target control
+ * - 34%..94% radius: continuous pixel-smooth radial feather (zero banding)
+ * - 94%..100% radius: 100% solid SCRIM_HEX seam margin overlapped by 4 solid curtains
+ *   inside one `needsOffscreenAlphaCompositing` layer so opacity applies uniformly once.
  */
-const FEATHER_BANDS: ReadonlyArray<{ offset: number; opacity: number }> = [
-  { offset: 0, opacity: 0.045 },
-  { offset: 4, opacity: 0.07 },
-  { offset: 8, opacity: 0.095 },
-  { offset: 13, opacity: 0.12 },
-  { offset: 18, opacity: 0.145 },
-  { offset: 24, opacity: 0.165 },
-  { offset: 30, opacity: 0.17 },
-  { offset: 37, opacity: 0.165 },
-  { offset: 45, opacity: 0.15 },
-  { offset: 54, opacity: 0.13 },
-];
+const BASE_TILE_SIZE = 180;
+const BASE_HALF = BASE_TILE_SIZE / 2; // 90
+const CORE_CLEAR_RATIO = 0.34;
+const BASE_CORE_RADIUS = BASE_HALF * CORE_CLEAR_RATIO; // 30.6
+const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.965; // 86.85 (sits cleanly inside 94%..100% solid margin)
+
+const StaticFeatheredTile = React.memo(() => (
+  <Svg width={BASE_TILE_SIZE} height={BASE_TILE_SIZE} viewBox="0 0 180 180">
+    <Defs>
+      <RadialGradient
+        id="parcelhubSpotlightFeather"
+        cx="50%"
+        cy="50%"
+        r="50%"
+        fx="50%"
+        fy="50%"
+      >
+        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="0" />
+        <Stop offset="34%" stopColor={SCRIM_HEX} stopOpacity="0" />
+        <Stop offset="45%" stopColor={SCRIM_HEX} stopOpacity="0.06" />
+        <Stop offset="57%" stopColor={SCRIM_HEX} stopOpacity="0.22" />
+        <Stop offset="69%" stopColor={SCRIM_HEX} stopOpacity="0.48" />
+        <Stop offset="80%" stopColor={SCRIM_HEX} stopOpacity="0.76" />
+        <Stop offset="89%" stopColor={SCRIM_HEX} stopOpacity="0.94" />
+        <Stop offset="94%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="1" />
+      </RadialGradient>
+    </Defs>
+    <Rect
+      x="0"
+      y="0"
+      width={BASE_TILE_SIZE}
+      height={BASE_TILE_SIZE}
+      fill="url(#parcelhubSpotlightFeather)"
+    />
+  </Svg>
+));
 
 interface AnimatedSpotlightOverlayProps {
   visible: boolean;
@@ -63,77 +87,6 @@ interface AnimatedSpotlightOverlayProps {
   onDismiss: () => void;
   onNext?: () => void;
 }
-
-function buildCutoutPath(
-  width: number,
-  height: number,
-  cx: number,
-  cy: number,
-  radius: number
-): string {
-  'worklet';
-  const r = Math.max(0.5, radius);
-  return (
-    `M 0 0 H ${width} V ${height} H 0 Z ` +
-    `M ${cx - r} ${cy} ` +
-    `A ${r} ${r} 0 1 0 ${cx + r} ${cy} ` +
-    `A ${r} ${r} 0 1 0 ${cx - r} ${cy} Z`
-  );
-}
-
-interface FeatherBandPathProps {
-  width: number;
-  height: number;
-  cx: SharedValue<number>;
-  cy: SharedValue<number>;
-  baseRadius: SharedValue<number>;
-  offset: number;
-  opacity: number;
-  initialCx: number;
-  initialCy: number;
-  initialRadius: number;
-}
-
-const FeatherBandPath: React.FC<FeatherBandPathProps> = React.memo(
-  ({
-    width,
-    height,
-    cx,
-    cy,
-    baseRadius,
-    offset,
-    opacity,
-    initialCx,
-    initialCy,
-    initialRadius,
-  }) => {
-    const animatedProps = useAnimatedProps(() => ({
-      d: buildCutoutPath(
-        width,
-        height,
-        cx.value,
-        cy.value,
-        baseRadius.value + offset
-      ),
-    }));
-
-    return (
-      <AnimatedPath
-        d={buildCutoutPath(
-          width,
-          height,
-          initialCx,
-          initialCy,
-          initialRadius + offset
-        )}
-        fill={SCRIM_HEX}
-        fillOpacity={opacity}
-        fillRule="evenodd"
-        animatedProps={animatedProps}
-      />
-    );
-  }
-);
 
 export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> = ({
   visible,
@@ -172,10 +125,13 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   const targetRadius = displayRect
     ? Math.max(displayRect.width, displayRect.height) / 2 + padding
     : 32;
+  const targetScale = targetRadius / BASE_CORE_RADIUS;
+
   const startRadius = Math.min(
-    Math.max(canvasWidth, canvasHeight) * (displayStep?.startRadiusFactor ?? 0.44),
-    380
+    Math.max(canvasWidth, canvasHeight) * (displayStep?.startRadiusFactor ?? 0.36),
+    310
   );
+  const startScale = Math.max(targetScale * 2.8, startRadius / BASE_HALF);
 
   // Exact same-window delta: eliminates Android status-bar / safe-area vertical offset.
   const localCx = displayRect
@@ -186,20 +142,13 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     : canvasHeight - 116;
 
   // Snapshot latest layout metrics in a ref so onLayout updates never cancel entrance animations.
-  const metricsRef = useRef({ startRadius, targetRadius, localCx, localCy });
-  metricsRef.current = { startRadius, targetRadius, localCx, localCy };
+  const metricsRef = useRef({ startScale, targetScale });
+  metricsRef.current = { startScale, targetScale };
 
-  // Shared animation values (100% UI-thread driven)
+  // Shared animation values (100% GPU compositor transforms + opacity)
   const backdropOpacity = useSharedValue(0);
-  const cutoutRadius = useSharedValue(startRadius);
-  const cutoutCx = useSharedValue(localCx);
-  const cutoutCy = useSharedValue(localCy);
+  const tileScale = useSharedValue(startScale);
   const cardProgress = useSharedValue(0);
-
-  useEffect(() => {
-    cutoutCx.value = localCx;
-    cutoutCy.value = localCy;
-  }, [cutoutCx, cutoutCy, localCx, localCy]);
 
   const handleOverlayLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -224,47 +173,41 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       isClosingRef.current = false;
       setIsRendered(true);
 
-      const {
-        startRadius: initStartRadius,
-        targetRadius: initTargetRadius,
-        localCx: initCx,
-        localCy: initCy,
-      } = metricsRef.current;
+      const { startScale: initStartScale, targetScale: initTargetScale } =
+        metricsRef.current;
 
       cancelAnimation(backdropOpacity);
-      cancelAnimation(cutoutRadius);
+      cancelAnimation(tileScale);
       cancelAnimation(cardProgress);
 
       backdropOpacity.value = 0;
-      cutoutRadius.value = initStartRadius;
-      cutoutCx.value = initCx;
-      cutoutCy.value = initCy;
+      tileScale.value = initStartScale;
       cardProgress.value = 0;
 
       // 1. Fade in darkened backdrop smoothly
       backdropOpacity.value = withTiming(1, {
-        duration: 280,
+        duration: 260,
         easing: MOTION_EASING.easeOut,
       });
 
-      // 2. Contract wide feathered spotlight smoothly onto the + circle,
-      //    then add a subtle living light breath around the feathered focus.
-      cutoutRadius.value = withSequence(
+      // 2. Contract wide feathered beam smoothly onto the + circle on GPU,
+      //    then add a soft, barely-there breathing light pulse.
+      tileScale.value = withSequence(
         withDelay(
-          45,
-          withTiming(initTargetRadius, {
-            duration: 660,
+          40,
+          withTiming(initTargetScale, {
+            duration: 620,
             easing: FOCUS_EASING,
           })
         ),
         withRepeat(
           withSequence(
-            withTiming(initTargetRadius + 3.5, {
-              duration: 1350,
+            withTiming(initTargetScale * 1.07, {
+              duration: 1400,
               easing: MOTION_EASING.easeInOut,
             }),
-            withTiming(initTargetRadius, {
-              duration: 1350,
+            withTiming(initTargetScale, {
+              duration: 1400,
               easing: MOTION_EASING.easeInOut,
             })
           ),
@@ -273,11 +216,11 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         )
       );
 
-      // 3. Reveal speech bubble cleanly as the spotlight settles
+      // 3. Reveal speech bubble cleanly as the spotlight locks on
       cardProgress.value = withDelay(
-        480,
+        450,
         withTiming(1, {
-          duration: 280,
+          duration: 260,
           easing: MOTION_EASING.gcash,
         })
       );
@@ -287,16 +230,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         setIsRendered(false);
       }
     }
-  }, [
-    visible,
-    targetRect,
-    step,
-    backdropOpacity,
-    cutoutRadius,
-    cutoutCx,
-    cutoutCy,
-    cardProgress,
-  ]);
+  }, [visible, targetRect, step, backdropOpacity, tileScale, cardProgress]);
 
   const finishClose = useCallback(
     (afterClose?: () => void) => {
@@ -315,21 +249,21 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       if (isClosingRef.current) return;
       isClosingRef.current = true;
 
-      cancelAnimation(cutoutRadius);
+      cancelAnimation(tileScale);
 
       cardProgress.value = withTiming(0, {
-        duration: 140,
+        duration: 130,
         easing: MOTION_EASING.easeOut,
       });
 
       // Gently open the feathered beam as the scrim fades out
-      cutoutRadius.value = withTiming(targetRadius + 40, {
-        duration: 200,
+      tileScale.value = withTiming(metricsRef.current.targetScale * 1.55, {
+        duration: 190,
         easing: MOTION_EASING.easeOut,
       });
       backdropOpacity.value = withTiming(
         0,
-        { duration: 200, easing: MOTION_EASING.easeOut },
+        { duration: 190, easing: MOTION_EASING.easeOut },
         (finished) => {
           if (finished) {
             runOnJS(finishClose)(afterClose);
@@ -337,7 +271,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         }
       );
     },
-    [backdropOpacity, cardProgress, cutoutRadius, finishClose, targetRadius]
+    [backdropOpacity, cardProgress, finishClose, tileScale]
   );
 
   // Android hardware back button dismisses the spotlight cleanly
@@ -362,8 +296,29 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     runDismissAnimation(displayStep?.onTargetPress);
   }, [displayStep?.onTargetPress, runDismissAnimation]);
 
-  const animatedScrimStyle = useAnimatedStyle(() => ({
-    opacity: backdropOpacity.value,
+  // Unified offscreen-composited scrim opacity (prevents overlap darkening between curtains/tile)
+  const animatedScrimGroupStyle = useAnimatedStyle(() => ({
+    opacity: backdropOpacity.value * SCRIM_TARGET_OPACITY,
+  }));
+
+  const animatedTileStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: tileScale.value }],
+  }));
+
+  const topCurtainStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -CURTAIN_ANCHOR_HALF * tileScale.value }],
+  }));
+
+  const bottomCurtainStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: CURTAIN_ANCHOR_HALF * tileScale.value }],
+  }));
+
+  const leftCurtainStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -CURTAIN_ANCHOR_HALF * tileScale.value }],
+  }));
+
+  const rightCurtainStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: CURTAIN_ANCHOR_HALF * tileScale.value }],
   }));
 
   if (!isRendered || !displayRect || !displayStep) {
@@ -379,28 +334,82 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       onLayout={handleOverlayLayout}
       style={styles.root}
     >
-      {/* Animated Darkened Backdrop with Soft Feathered Circular Spotlight */}
+      {/* GPU-Composited Feathered Spotlight Scrim (1 static RadialGradient tile + 4 solid curtains) */}
       <Animated.View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, animatedScrimStyle]}
+        needsOffscreenAlphaCompositing
+        renderToHardwareTextureAndroid
+        style={[styles.scrimGroup, animatedScrimGroupStyle]}
       >
-        <Svg width={canvasWidth} height={canvasHeight}>
-          {FEATHER_BANDS.map((band) => (
-            <FeatherBandPath
-              key={band.offset}
-              width={canvasWidth}
-              height={canvasHeight}
-              cx={cutoutCx}
-              cy={cutoutCy}
-              baseRadius={cutoutRadius}
-              offset={band.offset}
-              opacity={band.opacity}
-              initialCx={localCx}
-              initialCy={localCy}
-              initialRadius={startRadius}
-            />
-          ))}
-        </Svg>
+        {/* Top solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              left: 0,
+              width: canvasWidth,
+              height: canvasHeight,
+              bottom: canvasHeight - localCy,
+            },
+            topCurtainStyle,
+          ]}
+        />
+
+        {/* Bottom solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              left: 0,
+              width: canvasWidth,
+              height: canvasHeight,
+              top: localCy,
+            },
+            bottomCurtainStyle,
+          ]}
+        />
+
+        {/* Left solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              top: 0,
+              height: canvasHeight,
+              width: canvasWidth,
+              right: canvasWidth - localCx,
+            },
+            leftCurtainStyle,
+          ]}
+        />
+
+        {/* Right solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              top: 0,
+              height: canvasHeight,
+              width: canvasWidth,
+              left: localCx,
+            },
+            rightCurtainStyle,
+          ]}
+        />
+
+        {/* Center static feathered radial gradient tile scaled smoothly on GPU */}
+        <Animated.View
+          style={[
+            styles.tile,
+            {
+              left: localCx - BASE_HALF,
+              top: localCy - BASE_HALF,
+            },
+            animatedTileStyle,
+          ]}
+        >
+          <StaticFeatheredTile />
+        </Animated.View>
       </Animated.View>
 
       {/* Tap anywhere on the darkened scrim to dismiss */}
@@ -455,6 +464,24 @@ const styles = StyleSheet.create({
     bottom: 0,
     zIndex: 9999,
     elevation: 9999,
+    overflow: 'hidden',
+  },
+  scrimGroup: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
+  curtain: {
+    position: 'absolute',
+    backgroundColor: SCRIM_HEX,
+  },
+  tile: {
+    position: 'absolute',
+    width: BASE_TILE_SIZE,
+    height: BASE_TILE_SIZE,
   },
   targetHitZone: {
     position: 'absolute',
