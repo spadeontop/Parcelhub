@@ -151,6 +151,12 @@ export const ACTION_LABELS = {
 } as const;
 
 export const PASS_COPY = {
+  savingToGallery: 'Saving…',
+  savedToGallery: 'QR Pass Saved',
+  galleryPermissionDenied: 'Allow photo gallery access in your device settings to save this QR pass.',
+  galleryUnavailable: 'Open ParcelHub on your phone to save this QR pass to your photo gallery.',
+  qrStillPreparing: 'The QR pass is still preparing. Try again in a moment.',
+  gallerySaveFailed: 'Couldn’t save the QR pass. Try again.',
   ticketCodeHeader: 'TICKET CODE',
   statusHeader: 'STATUS',
   timeRemainingHeader: 'TIME REMAINING',
