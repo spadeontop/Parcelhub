@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { ComponentRef, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   BackHandler,
   View,
@@ -15,7 +15,11 @@ import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useOrderDraft } from '../../context/OrderDraftContext';
-import { useCustomerOrderActions } from '../../hooks/useCustomerOrders';
+import { useSpotlight } from '../../context/SpotlightContext';
+import {
+  useCustomerOrderActions,
+  useCustomerOrders,
+} from '../../hooks/useCustomerOrders';
 import { compressCustomerScreenshot } from '../../utils/imageCompression';
 import { ScreenshotSourceApp } from '../../types/api';
 import {
@@ -38,6 +42,13 @@ import {
   SCREEN_TITLES,
   SESSION_EXPIRED_ERROR,
 } from '../../constants/terminology';
+import {
+  measureTargetRef,
+  ReceiptScreenshotGuidePreview,
+  resetReceiptGuideProvider,
+  useCreateOrderTutorialDemo,
+  type SpotlightTourEntry,
+} from '../onboarding';
 
 const BRAND_BLUE = '#215cd4';
 const INITIAL_HEIGHT = Dimensions.get('window').height;
@@ -59,9 +70,14 @@ export const CreateOrderScreen: React.FC = () => {
   const { showToast } = useToast();
   const { customer } = useAuthSession();
   const { orderDraft, updateOrderDraft } = useOrderDraft();
+  const { startFirstTimeTour, activePartId, activeStepId } = useSpotlight();
+  const tutorialDemo = useCreateOrderTutorialDemo(activePartId, activeStepId);
+  const { orders, isLoading: isOrdersLoading } = useCustomerOrders();
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
 
   const scrollViewRef = useRef<KeyboardScrollViewInstance | null>(null);
+  const receiptCardRef = useRef<ComponentRef<typeof View>>(null);
+  const detailsCardRef = useRef<ComponentRef<typeof View>>(null);
   const isMountedRef = useRef(true);
   const receiptShakeAnim = useRef(new Animated.Value(0)).current;
   const detailsShakeAnim = useRef(new Animated.Value(0)).current;
@@ -380,6 +396,117 @@ export const CreateOrderScreen: React.FC = () => {
     !isScanning &&
     Boolean(orderDraft.imageUrl);
 
+  const createOrderTourEntries = useMemo<readonly SpotlightTourEntry[]>(
+    () => [
+      {
+        step: {
+          id: 'create-order-receipt-bad',
+          title: 'Avoid This Screenshot',
+          description: `Screenshots without the courier ${FIELD_LABELS.trackingNumber} cannot be scanned.`,
+          shape: 'rect',
+          placement: 'below',
+          padding: 4,
+          startRadiusFactor: 0.48,
+          wide: true,
+          sameTargetGroup: 'create-order-receipt',
+          renderContent: () => (
+            <ReceiptScreenshotGuidePreview key="receipt-guide" variant="bad" />
+          ),
+        },
+        measure: () => measureTargetRef(receiptCardRef),
+      },
+      {
+        step: {
+          id: 'create-order-receipt-good',
+          title: 'Use This Screenshot',
+          description: `Make sure the courier ${FIELD_LABELS.trackingNumber} is clearly visible.`,
+          shape: 'rect',
+          placement: 'below',
+          padding: 4,
+          wide: true,
+          sameTargetGroup: 'create-order-receipt',
+          renderContent: () => (
+            <ReceiptScreenshotGuidePreview key="receipt-guide" variant="good" />
+          ),
+        },
+        measure: () => measureTargetRef(receiptCardRef),
+      },
+      {
+        step: {
+          id: 'create-order-details',
+          title: 'Review Order Details',
+          description: `Check ${FIELD_LABELS.itemName}, ${FIELD_LABELS.recipientName}, and ${FIELD_LABELS.orderTotal}, or mark ${FIELD_LABELS.alreadyPaid}, then submit.`,
+          ctaLabel: 'Got It',
+          shape: 'rect',
+          placement: 'above',
+          padding: 4,
+        },
+        measure: () => measureTargetRef(detailsCardRef),
+      },
+    ],
+    []
+  );
+
+  // First-time user onboarding: trigger once for brand-new accounts with zero orders
+  const createOrderTourEntriesRef = useRef(createOrderTourEntries);
+  createOrderTourEntriesRef.current = createOrderTourEntries;
+
+  useEffect(() => {
+    const customerId = customer?.id;
+    if (
+      activeScreen !== 'create_order' ||
+      isOrdersLoading ||
+      orders.length > 0 ||
+      !customerId
+    ) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void startFirstTimeTour({
+        customerId,
+        partId: 'create_order',
+        entries: createOrderTourEntriesRef.current,
+        useMockData: false,
+        onBeforeStart: () => {
+          resetReceiptGuideProvider();
+          scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+        },
+      });
+    }, 260);
+
+    return () => clearTimeout(timer);
+  }, [
+    activeScreen,
+    customer?.id,
+    isOrdersLoading,
+    orders.length,
+    startFirstTimeTour,
+  ]);
+
+  // Single display-state boundary for the New Order tutorial demo (zero mutation of real orderDraft)
+  const displayPreviewSourceUri = tutorialDemo.isActive
+    ? tutorialDemo.previewSourceUri
+    : previewSourceUri;
+  const displayIsScanning = tutorialDemo.isActive
+    ? tutorialDemo.isScanning
+    : isScanning;
+  const displayIsOrderReady = tutorialDemo.isActive
+    ? tutorialDemo.isOrderReady
+    : isOrderReady;
+  const displayIsDetailsActive = tutorialDemo.isActive
+    ? tutorialDemo.isDetailsActive
+    : isDetailsActive;
+  const displayConnectorColor = displayIsOrderReady ? BRAND_BLUE : '#e2e8f0';
+  const displayProduct = tutorialDemo.isActive ? tutorialDemo.product : product;
+  const displayRecipient = tutorialDemo.isActive ? tutorialDemo.recipient : recipient;
+  const displayTotalAmount = tutorialDemo.isActive ? tutorialDemo.totalAmount : totalAmount;
+  const displayTrackingId = tutorialDemo.isActive ? tutorialDemo.trackingId : trackingId;
+  const displayIsTrackingIdLocked = tutorialDemo.isActive
+    ? tutorialDemo.isTrackingIdLocked
+    : isTrackingIdLocked;
+  const displayIsAlreadyPaid = tutorialDemo.isActive ? false : isAlreadyPaid;
+
   return (
     <View className="flex-1 bg-[#215cd4]">
       <StatusBar style="light" />
@@ -409,50 +536,53 @@ export const CreateOrderScreen: React.FC = () => {
           }}
         >
             <View className="px-4 pt-[14px] pb-3">
-              {/* Step 1: Receipt Screenshot */}
-            <CreateOrderStepRow
-              stepNumber={1}
-              isDone={isOrderReady}
-              isActive={!isOrderReady}
-              isError={receiptHighlight}
-              bottomLineColor={connectorColor}
-              contentPaddingBottom={10}
-            >
-              <CreateOrderReceiptCard
-                previewSourceUri={previewSourceUri}
-                isOrderReady={isOrderReady}
-                isPicking={isPicking}
-                isScanning={isScanning}
-                isSubmitting={isSubmitting}
-                canRetry={canRetryScan}
-                missingTrackingApp={missingTrackingApp}
-                isHighlighted={receiptHighlight}
-                feedbackMessage={receiptFeedback}
-                shakeAnim={receiptShakeAnim}
-                onUploadPress={handleUploadPress}
-                onRetryScan={handleRetryScan}
-              />
-            </CreateOrderStepRow>
+              {/* Step 1: Receipt Screenshot (wrap entire step row including left step badge for dead-center spotlight) */}
+            <View ref={receiptCardRef} collapsable={false}>
+              <CreateOrderStepRow
+                stepNumber={1}
+                isDone={displayIsOrderReady}
+                isActive={!displayIsOrderReady}
+                isError={receiptHighlight}
+                bottomLineColor={displayConnectorColor}
+                contentPaddingBottom={10}
+              >
+                <CreateOrderReceiptCard
+                  previewSourceUri={displayPreviewSourceUri}
+                  isOrderReady={displayIsOrderReady}
+                  isPicking={isPicking}
+                  isScanning={displayIsScanning}
+                  isSubmitting={isSubmitting}
+                  canRetry={tutorialDemo.isActive ? false : canRetryScan}
+                  missingTrackingApp={tutorialDemo.isActive ? null : missingTrackingApp}
+                  isHighlighted={receiptHighlight}
+                  feedbackMessage={tutorialDemo.isActive ? null : receiptFeedback}
+                  shakeAnim={receiptShakeAnim}
+                  onUploadPress={handleUploadPress}
+                  onRetryScan={handleRetryScan}
+                />
+              </CreateOrderStepRow>
+            </View>
 
-            {/* Step 2: Order Details */}
-            <CreateOrderStepRow
-              stepNumber={2}
-              isActive={isDetailsActive}
-              isError={detailsHighlight}
-              topLineColor={connectorColor}
-            >
-              <CreateOrderDetailsCard
-                isActive={isDetailsActive}
-                isScanning={isScanning}
+            {/* Step 2: Order Details (wrap entire step row including left step badge for dead-center spotlight) */}
+            <View ref={detailsCardRef} collapsable={false}>
+              <CreateOrderStepRow
+                stepNumber={2}
+                isActive={displayIsDetailsActive}
+                isError={detailsHighlight}
+                topLineColor={displayConnectorColor}
+              >
+                <CreateOrderDetailsCard
+                isActive={displayIsDetailsActive}
+                isScanning={displayIsScanning}
                 isHighlighted={detailsHighlight}
-                feedbackMessage={detailsFeedback}
+                feedbackMessage={tutorialDemo.isActive ? null : detailsFeedback}
                 shakeAnim={detailsShakeAnim}
-                product={product}
-                recipient={recipient}
-                totalAmount={totalAmount}
-                isAlreadyPaid={isAlreadyPaid}
-                trackingId={trackingId}
-                isTrackingIdLocked={isTrackingIdLocked}
+                product={displayProduct}
+                recipient={displayRecipient}
+                totalAmount={displayTotalAmount}
+                isAlreadyPaid={displayIsAlreadyPaid}
+                trackingId={displayTrackingId}
+                isTrackingIdLocked={displayIsTrackingIdLocked}
                 fieldErrors={{
                   ...fieldErrors,
                   recipient: fieldErrors.recipient || liveRecipientError || undefined,
@@ -505,6 +635,7 @@ export const CreateOrderScreen: React.FC = () => {
                 onLockedPress={highlightNeededReceipt}
               />
               </CreateOrderStepRow>
+            </View>
             </View>
 
             {/* Bottom Action Area pinned to original bottom via fixed minHeight (never jumps with keyboard) */}

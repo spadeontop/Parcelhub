@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useAddOrder } from '../../hooks/useAddOrder';
 import { useAuthSession } from '../../context/AuthSessionContext';
+import { useSpotlight } from '../../context/SpotlightContext';
 import { useCustomerOrders } from '../../hooks/useCustomerOrders';
 import { AppHeader } from '../layout/AppHeader';
 import { ActiveParcelCard } from '../home/ActiveParcelCard';
@@ -26,6 +27,11 @@ import {
   ORDER_FALLBACKS,
   SECTION_TITLES,
 } from '../../constants/terminology';
+import {
+  measureTargetRef,
+  TUTORIAL_MOCK_ORDERS,
+  type SpotlightTourEntry,
+} from '../onboarding';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
@@ -90,11 +96,25 @@ const MovingTruckIcon: React.FC<{
 );
 
 export const HomeScreen: React.FC = () => {
-  const { navigateTo } = useNavigationUi();
+  const { navigateTo, activeScreen } = useNavigationUi();
   const { openAddOrder, isBlacklisted } = useAddOrder();
   const { customer, refetchProfile } = useAuthSession();
+  const {
+    startFirstTimeTour,
+    isTutorialMode,
+    measureRegisteredTarget,
+  } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
+
+  // Single data boundary for onboarding tutorial: swap in deterministic mock orders
+  // without mutating OrderContext or scattering tutorial checks across child components.
+  const displayOrders = isTutorialMode ? TUTORIAL_MOCK_ORDERS : orders;
+
+  // Refs for measuring Home tutorial targets (Active Parcel -> Status Buckets -> BottomNav center +)
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const activeCardRef = useRef<ComponentRef<typeof View>>(null);
+  const statusBarRef = useRef<ComponentRef<typeof View>>(null);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -102,7 +122,7 @@ export const HomeScreen: React.FC = () => {
     setRefreshing(false);
   };
 
-  const isInitialLoading = isLoading && orders.length === 0;
+  const isInitialLoading = !isTutorialMode && isLoading && orders.length === 0;
 
   const {
     spotlightOrder,
@@ -116,7 +136,7 @@ export const HomeScreen: React.FC = () => {
     const awaiting: CustomerOrderSummary[] = [];
     let activeClaim: CustomerOrderSummary | null = null;
 
-    for (const order of orders) {
+    for (const order of displayOrders) {
       if (order.status === 'READY_TO_CLAIM') {
         ready.push(order);
         if (order.isClaimActive && !activeClaim) {
@@ -138,7 +158,7 @@ export const HomeScreen: React.FC = () => {
       ? active.filter((o) => o.id !== spotlight.id)
       : active;
     const otherActiveIds = new Set(otherActive.map((o) => o.id));
-    const history = orders.filter(
+    const history = displayOrders.filter(
       (o) => o.id !== spotlight?.id && !otherActiveIds.has(o.id)
     );
     const combined = [...otherActive, ...history];
@@ -156,7 +176,7 @@ export const HomeScreen: React.FC = () => {
       unpaidCount: unpaid.length,
       awaitingCount: awaiting.length,
     };
-  }, [orders]);
+  }, [displayOrders]);
 
   const openOrder = useCallback(
     (order: CustomerOrderSummary) => {
@@ -175,6 +195,80 @@ export const HomeScreen: React.FC = () => {
     [navigateTo]
   );
 
+  const homeTourEntries = useMemo<readonly SpotlightTourEntry[]>(
+    () => [
+      {
+        step: {
+          id: 'home-active-parcel',
+          title: 'Your Priority Parcel',
+          description:
+            'Your most urgent parcel appears here with a quick action to claim or pay.',
+          shape: 'rect',
+          placement: 'below',
+          padding: 4,
+          startRadiusFactor: 0.48,
+        },
+        measure: () => measureTargetRef(activeCardRef),
+      },
+      {
+        step: {
+          id: 'home-status-buckets',
+          title: 'Quick Status Overview',
+          description:
+            'See Ready, Awaiting, and Unpaid counts. Tap any number to filter orders.',
+          shape: 'rect',
+          placement: 'below',
+          padding: 4,
+        },
+        measure: () => measureTargetRef(statusBarRef),
+      },
+      {
+        step: {
+          id: 'home-create-order-fab',
+          title: 'Create a New Order',
+          description:
+            'Tap + anytime to upload a receipt and track a new parcel.',
+          ctaLabel: 'Got It',
+          shape: 'circle',
+          placement: 'above',
+          padding: 4,
+          onTargetPress: openAddOrder,
+        },
+        measure: () => measureRegisteredTarget('bottom-nav-add-order'),
+      },
+    ],
+    [measureRegisteredTarget, openAddOrder]
+  );
+
+  // First-time user onboarding: auto-trigger once for brand-new accounts with zero orders
+  const homeTourEntriesRef = useRef(homeTourEntries);
+  homeTourEntriesRef.current = homeTourEntries;
+
+  useEffect(() => {
+    const customerId = customer?.id;
+    if (
+      activeScreen !== 'home' ||
+      isLoading ||
+      orders.length > 0 ||
+      !customerId
+    ) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void startFirstTimeTour({
+        customerId,
+        partId: 'home',
+        entries: homeTourEntriesRef.current,
+        useMockData: true,
+        onBeforeStart: () => {
+          scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+        },
+      });
+    }, 280);
+
+    return () => clearTimeout(timer);
+  }, [activeScreen, customer?.id, isLoading, orders.length, startFirstTimeTour]);
   const summaryBuckets: ReadonlyArray<{
     filter: TransactionFilter;
     label: string;
@@ -250,6 +344,7 @@ export const HomeScreen: React.FC = () => {
       <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden relative">
         <SkeletonGroup enabled={isInitialLoading}>
           <ScrollView
+            ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
             className="flex-1 px-5"
             contentContainerStyle={{ paddingTop: 20, paddingBottom: 112 }}
@@ -278,16 +373,20 @@ export const HomeScreen: React.FC = () => {
                 )}
 
                 {/* Focal Active Parcel Card */}
-                <ActiveParcelCard
-                  order={spotlightOrder}
-                  isLoading={false}
-                  isBlacklisted={isBlacklisted}
-                  onPressOrder={openOrder}
-                  onCreateOrder={openAddOrder}
-                />
+                <View ref={activeCardRef} collapsable={false}>
+                  <ActiveParcelCard
+                    order={spotlightOrder}
+                    isLoading={false}
+                    isBlacklisted={isBlacklisted}
+                    onPressOrder={openOrder}
+                    onCreateOrder={openAddOrder}
+                  />
+                </View>
 
                 {/* Unified Minimalist Parcel Status Bar */}
                 <View
+                  ref={statusBarRef}
+                  collapsable={false}
                   className="flex-row rounded-[20px] bg-white border border-[#edf2f7] py-3.5 mb-5"
                   style={HOME_CARD_SHADOW}
                 >
@@ -338,7 +437,7 @@ export const HomeScreen: React.FC = () => {
                         className="flex-row items-center gap-1"
                       >
                         <Text className="text-[12px] font-semibold text-[#2563eb]">
-                          See all ({orders.length})
+                          See all ({displayOrders.length})
                         </Text>
                         <Svg width={5} height={9} viewBox="0 0 6 10" fill="none">
                           <Path
@@ -454,7 +553,6 @@ export const HomeScreen: React.FC = () => {
               </>
             )}
           </ScrollView>
-
         </SkeletonGroup>
 
       </View>

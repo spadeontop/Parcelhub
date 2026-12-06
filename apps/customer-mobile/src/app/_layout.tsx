@@ -12,6 +12,7 @@ import { NavigationAndUiProvider } from '../context/NavigationAndUiContext';
 import { OrderDraftProvider } from '../context/OrderDraftContext';
 import { AuthSessionProvider } from '../context/AuthSessionContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
+import { SpotlightProvider } from '../context/SpotlightContext';
 import { ProofOfDeliveryModal } from '../components/modals/ProofOfDeliveryModal';
 import { Toast } from '../components/common/Toast';
 import '../global.css';
@@ -23,22 +24,26 @@ function RootAppContent() {
   const toast = useToastState();
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: '#ffffff' }}
-      className="flex-1 bg-white"
-      edges={['top', 'left', 'right', 'bottom']}
-    >
-      <StatusBar style="dark" />
-      <View style={{ flex: 1, backgroundColor: '#ffffff' }} className="flex-1 bg-white">
-        <Slot />
-      </View>
+    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
+      <SpotlightProvider>
+        <SafeAreaView
+          style={{ flex: 1, backgroundColor: '#ffffff' }}
+          className="flex-1 bg-white"
+          edges={['top', 'left', 'right', 'bottom']}
+        >
+          <StatusBar style="dark" />
+          <View style={{ flex: 1, backgroundColor: '#ffffff' }} className="flex-1 bg-white">
+            <Slot />
+          </View>
 
-      {/* Global Interactive Modals */}
-      <ProofOfDeliveryModal />
+          {/* Global Interactive Modals */}
+          <ProofOfDeliveryModal />
 
-      {/* Global Animated Toast Notification Pill */}
-      <Toast isOpen={toast.show} message={toast.message} />
-    </SafeAreaView>
+          {/* Global Animated Toast Notification Pill */}
+          <Toast isOpen={toast.show} message={toast.message} />
+        </SafeAreaView>
+      </SpotlightProvider>
+    </View>
   );
 }
 
