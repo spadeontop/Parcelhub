@@ -5,8 +5,10 @@ import React, {
   useCallback,
   useRef,
   useMemo,
+  useEffect,
   ReactNode,
 } from 'react';
+import { BackHandler } from 'react-native';
 import { TransactionFilter } from '../types/api';
 
 export type ScreenId =
@@ -95,6 +97,8 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
 
   const activeScreenRef = useRef<ScreenId>(activeScreen);
   activeScreenRef.current = activeScreen;
+
+  const lastHomeBackPressRef = useRef<number>(0);
 
   const selectedOrderIdRef = useRef<string | null>(selectedOrderId);
   selectedOrderIdRef.current = selectedOrderId;
@@ -225,6 +229,33 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
     setNavigationHistory([]);
     setActiveScreen(screen);
   }, []);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      const current = activeScreenRef.current;
+
+      if (current === 'transactions' || current === 'notifications' || current === 'profile') {
+        lastHomeBackPressRef.current = 0;
+        resetNavigationTo('home');
+        return true;
+      }
+
+      if (current === 'home') {
+        const now = Date.now();
+        if (now - lastHomeBackPressRef.current <= 2000) {
+          lastHomeBackPressRef.current = 0;
+          BackHandler.exitApp();
+          return true;
+        }
+        lastHomeBackPressRef.current = now;
+        return true;
+      }
+
+      return false;
+    });
+
+    return () => subscription.remove();
+  }, [resetNavigationTo]);
 
   const resetNavigationState = useCallback(() => {
     setSelectedOrderId(null);
