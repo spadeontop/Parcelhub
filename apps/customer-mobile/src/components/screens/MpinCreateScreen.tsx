@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
@@ -44,10 +44,11 @@ export function MpinCreateScreen() {
   const handleBack = useCallback(() => {
     if (savingRef.current) return;
     if (isComplete) goHome();
+    else if (isConfirming) restart();
     else resetNavigationTo('login');
-  }, [goHome, isComplete, resetNavigationTo]);
+  }, [goHome, isComplete, isConfirming, resetNavigationTo, restart]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (activeScreen !== 'mpin_create') return;
 
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
