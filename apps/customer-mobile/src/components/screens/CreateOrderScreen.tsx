@@ -16,7 +16,10 @@ import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useOrderDraft } from '../../context/OrderDraftContext';
 import { useSpotlight } from '../../context/SpotlightContext';
-import { useCustomerOrderActions } from '../../hooks/useCustomerOrders';
+import {
+  useCustomerOrderActions,
+  useCustomerOrders,
+} from '../../hooks/useCustomerOrders';
 import { compressCustomerScreenshot } from '../../utils/imageCompression';
 import { ScreenshotSourceApp } from '../../types/api';
 import {
@@ -67,8 +70,9 @@ export const CreateOrderScreen: React.FC = () => {
   const { showToast } = useToast();
   const { customer } = useAuthSession();
   const { orderDraft, updateOrderDraft } = useOrderDraft();
-  const { startTour, activePartId, activeStepId } = useSpotlight();
+  const { startFirstTimeTour, activePartId, activeStepId } = useSpotlight();
   const tutorialDemo = useCreateOrderTutorialDemo(activePartId, activeStepId);
+  const { orders, isLoading: isOrdersLoading } = useCustomerOrders();
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
 
   const scrollViewRef = useRef<KeyboardScrollViewInstance | null>(null);
@@ -443,23 +447,42 @@ export const CreateOrderScreen: React.FC = () => {
     []
   );
 
-  // Trigger the independent New Order tutorial when entering CreateOrderScreen (test mode)
+  // First-time user onboarding: trigger once for brand-new accounts with zero orders
   const createOrderTourEntriesRef = useRef(createOrderTourEntries);
   createOrderTourEntriesRef.current = createOrderTourEntries;
 
   useEffect(() => {
-    if (activeScreen !== 'create_order') return;
+    const customerId = customer?.id;
+    if (
+      activeScreen !== 'create_order' ||
+      isOrdersLoading ||
+      orders.length > 0 ||
+      !customerId
+    ) {
+      return;
+    }
+
     const timer = setTimeout(() => {
-      resetReceiptGuideProvider();
-      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
-      startTour({
+      void startFirstTimeTour({
+        customerId,
         partId: 'create_order',
         entries: createOrderTourEntriesRef.current,
         useMockData: false,
+        onBeforeStart: () => {
+          resetReceiptGuideProvider();
+          scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+        },
       });
     }, 260);
+
     return () => clearTimeout(timer);
-  }, [activeScreen, startTour]);
+  }, [
+    activeScreen,
+    customer?.id,
+    isOrdersLoading,
+    orders.length,
+    startFirstTimeTour,
+  ]);
 
   // Single display-state boundary for the New Order tutorial demo (zero mutation of real orderDraft)
   const displayPreviewSourceUri = tutorialDemo.isActive

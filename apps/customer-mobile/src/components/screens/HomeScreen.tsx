@@ -100,8 +100,7 @@ export const HomeScreen: React.FC = () => {
   const { openAddOrder, isBlacklisted } = useAddOrder();
   const { customer, refetchProfile } = useAuthSession();
   const {
-    startTour,
-    homeTriggerCount,
+    startFirstTimeTour,
     isTutorialMode,
     measureRegisteredTarget,
   } = useSpotlight();
@@ -116,7 +115,6 @@ export const HomeScreen: React.FC = () => {
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const activeCardRef = useRef<ComponentRef<typeof View>>(null);
   const statusBarRef = useRef<ComponentRef<typeof View>>(null);
-  const lastHandledTriggerRef = useRef<number>(homeTriggerCount);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -242,30 +240,35 @@ export const HomeScreen: React.FC = () => {
     [measureRegisteredTarget, openAddOrder]
   );
 
-  // Test trigger: fires the independent 3-step Home tour when Home tab is tapped twice
+  // First-time user onboarding: auto-trigger once for brand-new accounts with zero orders
+  const homeTourEntriesRef = useRef(homeTourEntries);
+  homeTourEntriesRef.current = homeTourEntries;
+
   useEffect(() => {
-    if (homeTriggerCount === lastHandledTriggerRef.current) {
+    const customerId = customer?.id;
+    if (
+      activeScreen !== 'home' ||
+      isLoading ||
+      orders.length > 0 ||
+      !customerId
+    ) {
       return;
     }
-    lastHandledTriggerRef.current = homeTriggerCount;
 
-    if (activeScreen !== 'home' || isInitialLoading) {
-      return;
-    }
+    const timer = setTimeout(() => {
+      void startFirstTimeTour({
+        customerId,
+        partId: 'home',
+        entries: homeTourEntriesRef.current,
+        useMockData: true,
+        onBeforeStart: () => {
+          scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+        },
+      });
+    }, 280);
 
-    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
-    startTour({
-      partId: 'home',
-      entries: homeTourEntries,
-      useMockData: true,
-    });
-  }, [
-    activeScreen,
-    homeTourEntries,
-    homeTriggerCount,
-    isInitialLoading,
-    startTour,
-  ]);
+    return () => clearTimeout(timer);
+  }, [activeScreen, customer?.id, isLoading, orders.length, startFirstTimeTour]);
   const summaryBuckets: ReadonlyArray<{
     filter: TransactionFilter;
     label: string;

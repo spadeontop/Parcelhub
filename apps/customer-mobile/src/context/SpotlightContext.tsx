@@ -18,6 +18,7 @@ import {
   SpotlightTourEntry,
   TutorialPartId,
 } from '../components/onboarding/types';
+import { v1Storage } from '../utils/storage';
 
 export interface ActiveSpotlightPayload {
   targetRect: SpotlightTargetRect;
@@ -39,6 +40,13 @@ export interface StartTourOptions {
   onComplete?: () => void;
 }
 
+export interface StartFirstTimeTourOptions extends StartTourOptions {
+  /** Account ID used to persist per-part tutorial completion in storage. */
+  customerId: string;
+  /** Optional hook run right before launching the tour (only if not yet seen). */
+  onBeforeStart?: () => void;
+}
+
 interface ActiveTourSession {
   id: number;
   partId: TutorialPartId;
@@ -50,6 +58,8 @@ interface ActiveTourSession {
 interface SpotlightContextValue {
   showSpotlight: (payload: ActiveSpotlightPayload) => void;
   startTour: (options: StartTourOptions) => void;
+  /** Runs a tutorial tour only if this customer has never seen `partId`, then persists completion. */
+  startFirstTimeTour: (options: StartFirstTimeTourOptions) => Promise<boolean>;
   hideSpotlight: () => void;
   /** Registers a shared layout target (e.g. BottomNav center + button) so any screen tour can measure it. */
   registerTarget: (
@@ -57,9 +67,6 @@ interface SpotlightContextValue {
     ref: RefObject<ComponentRef<typeof View> | null>
   ) => () => void;
   measureRegisteredTarget: (id: string) => Promise<SpotlightTargetRect | null>;
-  /** Temporary test trigger: incremented when Home tab is tapped twice in succession. */
-  homeTriggerCount: number;
-  triggerHomeSpotlight: () => void;
   isSpotlightActive: boolean;
   /** True while a spotlight tour is active and requests deterministic tutorial mock data. */
   isTutorialMode: boolean;
@@ -83,11 +90,11 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
 }) => {
   const [active, setActive] = useState<ActiveSpotlightPayload | null>(null);
   const [tourSession, setTourSession] = useState<ActiveTourSession | null>(null);
-  const [homeTriggerCount, setHomeTriggerCount] = useState(0);
 
   const sessionIdRef = useRef(0);
   const tourSessionRef = useRef<ActiveTourSession | null>(null);
   tourSessionRef.current = tourSession;
+  const checkedFirstTimePartsRef = useRef<Set<string>>(new Set());
   const registeredTargetsRef = useRef<
     Map<string, RefObject<ComponentRef<typeof View> | null>>
   >(new Map());
@@ -204,13 +211,32 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
     [showTourStepAt]
   );
 
+  const startFirstTimeTour = useCallback(
+    async (options: StartFirstTimeTourOptions): Promise<boolean> => {
+      const { customerId, partId, onBeforeStart, ...tourOptions } = options;
+      const cacheKey = `${customerId}:${partId}`;
+      if (checkedFirstTimePartsRef.current.has(cacheKey)) {
+        return false;
+      }
+      checkedFirstTimePartsRef.current.add(cacheKey);
+
+      const seenParts = await v1Storage.getSeenTutorials(customerId);
+      if (seenParts.includes(partId)) {
+        return false;
+      }
+
+      // Persist immediately so a force-quit or skip never loops the tutorial on next visit
+      await v1Storage.markTutorialSeen(customerId, partId);
+      onBeforeStart?.();
+      startTour({ ...tourOptions, partId });
+      return true;
+    },
+    [startTour]
+  );
+
   const hideSpotlight = useCallback(() => {
     endTour();
   }, [endTour]);
-
-  const triggerHomeSpotlight = useCallback(() => {
-    setHomeTriggerCount((c) => c + 1);
-  }, []);
 
   const handleDismiss = useCallback(() => {
     setActive((current) => {
@@ -234,11 +260,10 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
     () => ({
       showSpotlight,
       startTour,
+      startFirstTimeTour,
       hideSpotlight,
       registerTarget,
       measureRegisteredTarget,
-      homeTriggerCount,
-      triggerHomeSpotlight,
       isSpotlightActive: active !== null || tourSession !== null,
       isTutorialMode,
       activePartId: tourSession?.partId ?? null,
@@ -247,14 +272,13 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
     [
       active,
       hideSpotlight,
-      homeTriggerCount,
       isTutorialMode,
       measureRegisteredTarget,
       registerTarget,
       showSpotlight,
+      startFirstTimeTour,
       startTour,
       tourSession,
-      triggerHomeSpotlight,
     ]
   );
 

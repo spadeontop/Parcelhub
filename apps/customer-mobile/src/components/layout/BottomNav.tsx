@@ -28,25 +28,13 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
   const { openAddOrder, isBlacklisted } = useAddOrder();
   const { notifications } = useNotifications();
   const { customer } = useAuthSession();
-  const { triggerHomeSpotlight, registerTarget } = useSpotlight();
-  const lastHomeTapRef = useRef<number>(0);
+  const { registerTarget } = useSpotlight();
   const addOrderFabRef = useRef<ComponentRef<typeof View>>(null);
   const unreadCount = notifications.filter((n) => n.unread).length;
 
   useEffect(() => {
     return registerTarget('bottom-nav-add-order', addOrderFabRef);
   }, [registerTarget]);
-
-  const handleHomePress = () => {
-    const now = Date.now();
-    navigateTo('home');
-    if (now - lastHomeTapRef.current <= 600) {
-      lastHomeTapRef.current = 0;
-      triggerHomeSpotlight();
-    } else {
-      lastHomeTapRef.current = now;
-    }
-  };
 
   const userInitials = useMemo(() => {
     const first = customer?.firstName?.trim() || '';
@@ -71,7 +59,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
       <View className="flex-1 items-center">
         <AnimatedPressable
           scaleTo={0.92}
-          onPress={handleHomePress}
+          onPress={() => navigateTo('home')}
           style={tabStyle}
           accessibilityLabel={NAV_LABELS.home}
         >
