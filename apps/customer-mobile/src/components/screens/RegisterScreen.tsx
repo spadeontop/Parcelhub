@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -423,7 +423,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     }
   }, [currentStep, handleBackToLogin]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!onHeaderChange) return;
     onHeaderChange({
       subtitle: headerSubtitle,

@@ -11,13 +11,11 @@ import { QrScreen } from '../components/screens/QrScreen';
 import { OrderDetailsScreen } from '../components/screens/OrderDetailsScreen';
 import { TransactionsScreen } from '../components/screens/TransactionsScreen';
 import { NotificationsScreen } from '../components/screens/NotificationsScreen';
-import { LoginScreen } from '../components/screens/LoginScreen';
-import { AuthFlowShell } from '../components/layout/AuthFlowShell';
-import { PasswordRecoveryScreen } from '../components/screens/PasswordRecoveryScreen';
-import { RegisterScreen } from '../components/screens/RegisterScreen';
-import { MpinLoginScreen } from '../components/screens/MpinLoginScreen';
-import { MpinRecoveryScreen } from '../components/screens/MpinRecoveryScreen';
-import { MpinCreateScreen } from '../components/screens/MpinCreateScreen';
+import {
+  AUTH_FLOW_SCREENS,
+  AuthFlowShell,
+  type AuthFlowScreen,
+} from '../components/layout/AuthFlowShell';
 import { ProfileScreen } from '../components/screens/ProfileScreen';
 import { FaqScreen } from '../components/screens/FaqScreen';
 
@@ -38,7 +36,7 @@ const SHEET_DEPTH: Partial<Record<string, number>> = {
 };
 
 export default function IndexPage() {
-  const { activeScreen, goBack, resetNavigationTo } = useNavigationUi();
+  const { activeScreen } = useNavigationUi();
   const prevScreenRef = useRef<string>(activeScreen);
   const lastTabScreenRef = useRef<string>('home');
   const lastDepth1ScreenRef = useRef<string | null>(null);
@@ -96,8 +94,6 @@ export default function IndexPage() {
 
   const renderScreenByName = (screen: string) => {
     switch (screen) {
-      case 'register':
-        return <RegisterScreen />;
       case 'home':
         return <HomeScreen />;
       case 'create_order':
@@ -112,22 +108,12 @@ export default function IndexPage() {
         return <TransactionsScreen />;
       case 'notifications':
         return <NotificationsScreen />;
-      case 'login':
-        return <LoginScreen />;
-      case 'forgot_password':
-        return <PasswordRecoveryScreen onSignIn={() => resetNavigationTo('login')} />;
-      case 'mpin_login':
-        return <MpinLoginScreen />;
-      case 'mpin_recovery':
-        return <MpinRecoveryScreen onExit={goBack} onDone={() => resetNavigationTo('home')} />;
-      case 'mpin_create':
-        return <MpinCreateScreen />;
       case 'profile':
         return <ProfileScreen />;
       case 'faq':
         return <FaqScreen />;
       default:
-        return <RegisterScreen />;
+        return <HomeScreen />;
     }
   };
 
@@ -137,10 +123,9 @@ export default function IndexPage() {
     isTabScreen ? activeScreen : lastTabScreenRef.current
   ) as 'home' | 'transactions' | 'notifications' | 'profile';
 
-  const isAuthFlowScreen = activeScreen === 'login' || activeScreen === 'register';
+  const isAuthFlowScreen = AUTH_FLOW_SCREENS.has(activeScreen as AuthFlowScreen);
   const isInternalAuthSlide =
-    (prevScreen === 'login' && activeScreen === 'register') ||
-    (prevScreen === 'register' && activeScreen === 'login');
+    isAuthFlowScreen && AUTH_FLOW_SCREENS.has(prevScreen as AuthFlowScreen);
   const outerTransitionKey = isAuthFlowScreen ? 'auth_flow' : activeScreen;
   const outerMode: ScreenTransitionMode = isInternalAuthSlide ? 'none' : mode;
 
@@ -210,7 +195,7 @@ export default function IndexPage() {
       >
         {isAuthFlowScreen ? (
           <AuthFlowShell
-            activeScreen={activeScreen}
+            activeScreen={activeScreen as AuthFlowScreen}
             mode={isInternalAuthSlide ? mode : 'none'}
             direction={direction}
           />
