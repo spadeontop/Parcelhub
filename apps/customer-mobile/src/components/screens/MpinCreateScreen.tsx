@@ -16,7 +16,7 @@ import { StepTransition } from '../common/StepTransition';
 import { AuthSheetLayout } from '../layout/AuthSheetLayout';
 
 export function MpinCreateScreen() {
-  const { resetNavigationTo } = useNavigationUi();
+  const { activeScreen, resetNavigationTo } = useNavigationUi();
   const { showToast } = useToast();
   const { customer, preAuthToken, createCustomerMpin } = useAuthSession();
   const [newPin, setNewPin] = useState('');
@@ -41,17 +41,21 @@ export function MpinCreateScreen() {
   }, []);
 
   const goHome = useCallback(() => resetNavigationTo('home'), [resetNavigationTo]);
+  const handleBack = useCallback(() => {
+    if (savingRef.current) return;
+    if (isComplete) goHome();
+    else resetNavigationTo('login');
+  }, [goHome, isComplete, resetNavigationTo]);
 
   useEffect(() => {
+    if (activeScreen !== 'mpin_create') return;
+
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (savingRef.current) return true;
-      if (isComplete) goHome();
-      else if (isConfirming) restart();
-      else resetNavigationTo('login');
+      handleBack();
       return true;
     });
     return () => subscription.remove();
-  }, [goHome, isComplete, isConfirming, resetNavigationTo, restart]);
+  }, [activeScreen, handleBack]);
 
   const saveMpin = async (pin: string) => {
     savingRef.current = true;
@@ -136,7 +140,7 @@ export function MpinCreateScreen() {
 
   return (
     <AuthSheetLayout
-      onBack={isConfirming && !isSaving ? restart : undefined}
+      onBack={isSaving ? undefined : handleBack}
       sheetStyle={[styles.sheet, styles.entrySheet]}
     >
       <View style={styles.entryContent}>
