@@ -38,8 +38,8 @@ export const NotificationsScreen: React.FC = () => {
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          className="flex-1 px-4"
-          contentContainerStyle={{ paddingBottom: 96 }}
+          className="flex-1"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 96 }}
         >
           {isEmpty ? (
             <TabEmptyStateCard

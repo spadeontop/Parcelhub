@@ -21,11 +21,13 @@ export function TabEmptyStateCard({
 }: TabEmptyStateCardProps) {
   return (
     <View
-      className="min-h-[352px] items-center justify-center gap-6 rounded-[24px] bg-white px-7 py-10"
+      className="h-[352px] w-full items-center justify-center gap-6 rounded-[24px] bg-white px-7 py-4"
       style={{ ...CARD_SHADOW, shadowColor: '#1a2e54', shadowRadius: 16 }}
     >
-      <View className="h-16 w-16 items-center justify-center rounded-full bg-[#eff5ff]">
-        {icon}
+      <View className="h-[76px] w-[76px] items-center justify-center rounded-full bg-[#eff6ff]">
+        <View className="h-[54px] w-[54px] items-center justify-center rounded-full bg-[#dbeafe]/60">
+          {icon}
+        </View>
       </View>
       <View className="w-full gap-2">
         <Text className="text-center text-base font-semibold leading-6 text-[#17233b]">
