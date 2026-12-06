@@ -135,7 +135,7 @@ export const ReceiptScreenshotGuidePreview: React.FC<
           <Image
             source={activeGuide.badImage}
             style={styles.sampleImage}
-            resizeMode="cover"
+            resizeMode="contain"
           />
         </Animated.View>
         <Animated.View
@@ -148,7 +148,7 @@ export const ReceiptScreenshotGuidePreview: React.FC<
           <Image
             source={activeGuide.goodImage}
             style={styles.sampleImage}
-            resizeMode="cover"
+            resizeMode="contain"
           />
         </Animated.View>
       </View>

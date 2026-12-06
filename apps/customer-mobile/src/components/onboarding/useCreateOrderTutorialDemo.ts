@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Image } from 'react-native';
 import type { TutorialPartId } from './types';
 
-// Crisp 1x1 black PNG data URI (zero network dependency, works reliably in RN Android/iOS <Image>)
+// Unmodified compressed WebP thumbnail of the sample receipt (zero network dependency)
+const SAMPLE_RECEIPT_THUMB = require('../../../assets/onboarding/receipt-sample-thumb.webp');
 const MOCK_RECEIPT_IMAGE_URI =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  Image.resolveAssetSource(SAMPLE_RECEIPT_THUMB)?.uri ?? '';
 
 const DEMO_VALUES = {
   product: 'Wireless Earbuds Pro (Sample)',
