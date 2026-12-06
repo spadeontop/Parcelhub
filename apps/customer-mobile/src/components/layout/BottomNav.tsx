@@ -11,9 +11,9 @@ import { ACTION_LABELS, NAV_LABELS } from '../../constants/terminology';
 
 const tabStyle: ViewStyle = {
   alignItems: 'center',
-  justifyContent: 'flex-end',
+  justifyContent: 'center',
   alignSelf: 'stretch',
-  minHeight: 40,
+  height: 48,
   gap: 3,
 };
 
