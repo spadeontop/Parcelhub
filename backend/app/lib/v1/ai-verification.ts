@@ -14,6 +14,7 @@ import type {
 import { normalizeTrackingId } from "./orders";
 import { buildParcelVerificationContext } from "./ai-context";
 import { validateAlphaName } from "./validation";
+import { getAiRuntimeConfig, type AiRoutingMode } from "./ai-config";
 import {
   callOpenRouterWithImage,
   type OpenRouterJsonSchemaFormat,
@@ -177,12 +178,20 @@ function getOpenRouterReasoningConfig(): OpenRouterReasoningConfig | undefined {
 /**
  * Runs internal AI verification and autofill extraction against a customer order screenshot via OpenRouter.
  */
+function applyRoutingMode(model: string, routingMode: AiRoutingMode): string {
+  const base = model.replace(/:(nitro|floor)$/i, "");
+  if (routingMode === "nitro") return `${base}:nitro`;
+  if (routingMode === "flex") return `${base}:floor`;
+  return base;
+}
+
 export async function verifyOrderScreenshot(
   input: AiVerificationInput
 ): Promise<AiVerificationResult> {
   const startedAt = Date.now();
+  const config = await getAiRuntimeConfig();
 
-  if (!isAiVerificationEnabled()) {
+  if (!config.aiVerificationEnabled) {
     return {
       status: "DISABLED",
       isVerified: false,
@@ -191,12 +200,12 @@ export async function verifyOrderScreenshot(
       autofill: null,
       sourceApp: "unknown",
       latencyMs: Date.now() - startedAt,
-      reason: "AI_VERIFICATION is disabled",
+      reason: "AI verification is disabled",
     };
   }
 
-  const model = process.env.OPENROUTER_MODEL?.trim();
-  if (!model) {
+  const rawModel = config.model.trim();
+  if (!rawModel) {
     return {
       status: "PROVIDER_ERROR",
       isVerified: false,
@@ -205,17 +214,26 @@ export async function verifyOrderScreenshot(
       autofill: null,
       sourceApp: "unknown",
       latencyMs: Date.now() - startedAt,
-      reason: "OPENROUTER_MODEL is not configured",
+      reason: "AI vision model is not configured",
     };
   }
+
+  const model = applyRoutingMode(rawModel, config.routingMode);
 
   const response = await callOpenRouterWithImage({
     model,
     prompt: buildParcelVerificationContext(),
     imageUrl: input.imageUrl,
     format: SCREENSHOT_CHECKS_FORMAT,
-    provider: getOpenRouterProviderConfig(),
-    reasoning: getOpenRouterReasoningConfig(),
+    provider: {
+      ...(config.providerOnly.length ? { only: config.providerOnly } : {}),
+      allow_fallbacks: config.allowFallbacks,
+      require_parameters: true,
+    },
+    reasoning: {
+      enabled: config.reasoningEnabled,
+      effort: config.reasoningEffort,
+    },
     temperature: 0,
   });
 

@@ -56,6 +56,27 @@ export async function PATCH(request: NextRequest) {
       return jsonError("rateLimitPerMinute must be between 1 and 120", 400);
     }
 
+    if (
+      body.routingMode !== undefined &&
+      !["normal", "nitro", "flex"].includes(body.routingMode)
+    ) {
+      return jsonError("Invalid routingMode", 400);
+    }
+
+    if (
+      body.reasoningEffort !== undefined &&
+      !["max", "xhigh", "high", "medium", "low", "minimal", "none"].includes(body.reasoningEffort)
+    ) {
+      return jsonError("Invalid reasoningEffort", 400);
+    }
+
+    if (
+      body.providerOnly !== undefined &&
+      (!Array.isArray(body.providerOnly) || !body.providerOnly.every((p) => typeof p === "string"))
+    ) {
+      return jsonError("providerOnly must be an array of strings", 400);
+    }
+
     const updated = await updateAiRuntimeConfig(body);
 
     await recordAdminAction({

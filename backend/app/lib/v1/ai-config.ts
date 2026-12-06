@@ -6,10 +6,13 @@ import type { AiTrackingIdMode } from "@/app/types/v1/api";
 export const AI_CONFIG_KEY = "aiConfig";
 export const DEFAULT_USD_TO_PHP_RATE = 63.75;
 
+export type AiRoutingMode = "normal" | "nitro" | "flex";
+
 export interface AiRuntimeConfig {
   aiVerificationEnabled: boolean;
   trackingIdMode: AiTrackingIdMode;
   model: string;
+  routingMode: AiRoutingMode;
   providerOnly: string[];
   allowFallbacks: boolean;
   reasoningEnabled: boolean;
@@ -35,14 +38,18 @@ function buildEnvDefaultConfig(): AiRuntimeConfig {
     : [];
 
   const allowFallbacksRaw = process.env.OPENROUTER_ALLOW_FALLBACKS?.trim().toLowerCase();
-  const allowFallbacks = allowFallbacksRaw !== "false";
+  const allowFallbacks = allowFallbacksRaw === "true";
 
   const reasoningEnabled = process.env.OPENROUTER_REASONING_ENABLED?.trim().toLowerCase() === "true";
   const effortRaw = process.env.OPENROUTER_REASONING_EFFORT?.trim().toLowerCase();
   const validEfforts = ["max", "xhigh", "high", "medium", "low", "minimal", "none"] as const;
   const reasoningEffort = validEfforts.includes(effortRaw as (typeof validEfforts)[number])
     ? (effortRaw as AiRuntimeConfig["reasoningEffort"])
-    : "low";
+    : "none";
+
+  const routingRaw = process.env.OPENROUTER_ROUTING_MODE?.trim().toLowerCase();
+  const routingMode: AiRoutingMode =
+    routingRaw === "nitro" || routingRaw === "flex" ? routingRaw : "normal";
 
   const rateRaw = parseInt(process.env.AI_RATE_LIMIT_MAX_PER_MINUTE ?? "", 10);
   const rateLimitPerMinute = Number.isFinite(rateRaw) && rateRaw > 0 ? rateRaw : 5;
@@ -50,7 +57,8 @@ function buildEnvDefaultConfig(): AiRuntimeConfig {
   return {
     aiVerificationEnabled: process.env.AI_VERIFICATION === "true",
     trackingIdMode,
-    model: process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.5-flash",
+    model: process.env.OPENROUTER_MODEL?.trim() || "",
+    routingMode,
     providerOnly,
     allowFallbacks,
     reasoningEnabled,
@@ -88,7 +96,11 @@ export async function getAiRuntimeConfig(): Promise<AiRuntimeConfig> {
           stored.trackingIdMode && ["none", "present", "unique", "strict"].includes(stored.trackingIdMode)
             ? stored.trackingIdMode
             : defaults.trackingIdMode,
-        model: typeof stored.model === "string" && stored.model.trim() ? stored.model.trim() : defaults.model,
+        model: typeof stored.model === "string" ? stored.model.trim() : defaults.model,
+        routingMode:
+          stored.routingMode && ["normal", "nitro", "flex"].includes(stored.routingMode)
+            ? stored.routingMode
+            : defaults.routingMode,
         providerOnly: Array.isArray(stored.providerOnly)
           ? stored.providerOnly.filter((s): s is string => typeof s === "string" && s.trim().length > 0)
           : defaults.providerOnly,
@@ -128,7 +140,8 @@ export async function updateAiRuntimeConfig(
         ? patch.aiVerificationEnabled
         : current.aiVerificationEnabled,
     trackingIdMode: patch.trackingIdMode ?? current.trackingIdMode,
-    model: typeof patch.model === "string" && patch.model.trim() ? patch.model.trim() : current.model,
+    model: typeof patch.model === "string" ? patch.model.trim() : current.model,
+    routingMode: patch.routingMode ?? current.routingMode,
     providerOnly: Array.isArray(patch.providerOnly) ? patch.providerOnly : current.providerOnly,
     allowFallbacks:
       typeof patch.allowFallbacks === "boolean" ? patch.allowFallbacks : current.allowFallbacks,
