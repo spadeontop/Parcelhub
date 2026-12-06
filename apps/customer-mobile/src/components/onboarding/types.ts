@@ -1,3 +1,14 @@
+export type TutorialPartId =
+  | 'home'
+  | 'create_order'
+  | 'orders'
+  | 'qr_pass'
+  | 'alerts';
+
+export type SpotlightShape = 'circle' | 'ellipse';
+
+export type SpotlightPlacement = 'auto' | 'above' | 'below';
+
 export interface SpotlightTargetRect {
   x: number;
   y: number;
@@ -11,10 +22,20 @@ export interface SpotlightStep {
   description: string;
   ctaLabel?: string;
   helperText?: string;
-  /** Extra clear radial room around the measured target element before feathering begins (px). */
+  /** Spotlight beam geometry: 'circle' for buttons/FABs, 'ellipse' for wide cards/bars. */
+  shape?: SpotlightShape;
+  /** Callout card anchor relative to the target ('auto' chooses above/below by screen half). */
+  placement?: SpotlightPlacement;
+  /** Extra clear room around the measured target element before feathering begins (px). */
   padding?: number;
   /** Starting spotlight radius as a multiplier of screen height/width before shrinking in. */
   startRadiusFactor?: number;
   /** Called if the user taps directly on the spotlighted target itself. */
   onTargetPress?: () => void;
+}
+
+export interface SpotlightTourEntry {
+  step: SpotlightStep;
+  /** Resolves the target element's current window rect right before displaying this step. */
+  measure: () => Promise<SpotlightTargetRect | null>;
 }

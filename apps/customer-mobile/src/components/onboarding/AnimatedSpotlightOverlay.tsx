@@ -34,17 +34,17 @@ const SCRIM_TARGET_OPACITY = 0.78;
 const FOCUS_EASING = Easing.bezier(0.16, 1, 0.3, 1);
 
 /**
- * Static 180x180 feathered radial spotlight tile rasterized ONCE (never redrawn per frame).
- * - Inner 0%..34% radius (30.6px at scale=1): 100% transparent core for the target control
- * - 34%..94% radius: continuous pixel-smooth radial feather (zero banding)
- * - 94%..100% radius: 100% solid SCRIM_HEX seam margin overlapped by 4 solid curtains
+ * Static 200x200 feathered radial spotlight tile rasterized ONCE (never redrawn per frame).
+ * - Inner 0%..31% radius: 100% transparent core
+ * - 31%..88% radius: continuous pixel-smooth radial feather (zero banding)
+ * - 88%..100% radius: 100% solid SCRIM_HEX seam margin overlapped by 4 solid curtains
  *   inside one `needsOffscreenAlphaCompositing` layer so opacity applies uniformly once.
  */
 const BASE_TILE_SIZE = 200;
 const BASE_HALF = BASE_TILE_SIZE / 2; // 100
-const CORE_CLEAR_RATIO = 0.31;
-const BASE_CORE_RADIUS = BASE_HALF * CORE_CLEAR_RATIO; // 31.0
-const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.93; // 93.0 (generous margin inside 88%..100% solid ring)
+const CIRCLE_CLEAR_RADIUS = BASE_HALF * 0.31; // 31.0
+const ELLIPSE_CLEAR_RADIUS = BASE_HALF * 0.44; // 44.0 (softly frames wide cards without over-exposing neighbors)
+const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.93; // 93.0 (safely inside 88%..100% solid ring)
 
 const StaticFeatheredTile = React.memo(() => (
   <Svg width={BASE_TILE_SIZE} height={BASE_TILE_SIZE} viewBox="0 0 200 200">
@@ -109,6 +109,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   const [isRendered, setIsRendered] = useState(false);
   const isClosingRef = useRef(false);
   const wasVisibleRef = useRef(false);
+  const lastStepIdRef = useRef<string | null>(null);
 
   // Keep a snapshot of the last active step/rect so exit animations render smoothly.
   const activeStepRef = useRef<SpotlightStep | null>(step);
@@ -122,17 +123,30 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   const canvasWidth = overlayBox.width || windowDims.width;
   const canvasHeight = overlayBox.height || windowDims.height;
 
-  const padding = displayStep?.padding ?? 4;
-  const targetRadius = displayRect
-    ? Math.max(displayRect.width, displayRect.height) / 2 + padding
+  const isEllipse = displayStep?.shape === 'ellipse';
+  const padding = displayStep?.padding ?? (isEllipse ? 10 : 4);
+
+  const targetRadiusX = displayRect
+    ? isEllipse
+      ? displayRect.width / 2 + padding
+      : Math.max(displayRect.width, displayRect.height) / 2 + padding
     : 32;
-  const targetScale = targetRadius / BASE_CORE_RADIUS;
+  const targetRadiusY = displayRect
+    ? isEllipse
+      ? displayRect.height / 2 + padding
+      : Math.max(displayRect.width, displayRect.height) / 2 + padding
+    : 32;
+
+  const clearRefRadius = isEllipse ? ELLIPSE_CLEAR_RADIUS : CIRCLE_CLEAR_RADIUS;
+  const targetScaleX = targetRadiusX / clearRefRadius;
+  const targetScaleY = targetRadiusY / clearRefRadius;
 
   const startRadius = Math.min(
     Math.max(canvasWidth, canvasHeight) * (displayStep?.startRadiusFactor ?? 0.36),
     310
   );
-  const startScale = Math.max(targetScale * 2.8, startRadius / BASE_HALF);
+  const startScaleX = Math.max(targetScaleX * 2.2, startRadius / BASE_HALF);
+  const startScaleY = Math.max(targetScaleY * 2.2, startRadius / BASE_HALF);
 
   // Exact same-window delta: eliminates Android status-bar / safe-area vertical offset.
   const localCx = displayRect
@@ -142,97 +156,243 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     ? displayRect.y - overlayBox.y + displayRect.height / 2
     : canvasHeight - 116;
 
-  // Snapshot latest layout metrics in a ref so onLayout updates never cancel entrance animations.
-  const metricsRef = useRef({ startScale, targetScale });
-  metricsRef.current = { startScale, targetScale };
+  // Snapshot latest layout metrics in a ref so onLayout updates never cancel active animations.
+  const metricsRef = useRef({
+    localCx,
+    localCy,
+    startScaleX,
+    startScaleY,
+    targetScaleX,
+    targetScaleY,
+  });
+  metricsRef.current = {
+    localCx,
+    localCy,
+    startScaleX,
+    startScaleY,
+    targetScaleX,
+    targetScaleY,
+  };
 
   // Shared animation values (100% GPU compositor transforms + opacity)
   const backdropOpacity = useSharedValue(0);
-  const tileScale = useSharedValue(startScale);
+  const focusCx = useSharedValue(localCx);
+  const focusCy = useSharedValue(localCy);
+  const tileScaleX = useSharedValue(startScaleX);
+  const tileScaleY = useSharedValue(startScaleY);
   const cardProgress = useSharedValue(0);
 
-  const handleOverlayLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    overlayRef.current?.measureInWindow((wx, wy) => {
-      const nextX = Number.isFinite(wx) ? wx : 0;
-      const nextY = Number.isFinite(wy) ? wy : 0;
-      setOverlayBox((prev) =>
-        prev.x === nextX &&
-        prev.y === nextY &&
-        prev.width === width &&
-        prev.height === height
-          ? prev
-          : { x: nextX, y: nextY, width, height }
-      );
-      setHasMeasuredOverlay(true);
-    });
-  }, []);
+  const handleOverlayLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const { width, height } = event.nativeEvent.layout;
+      overlayRef.current?.measureInWindow((wx, wy) => {
+        const nextX = Number.isFinite(wx) ? wx : 0;
+        const nextY = Number.isFinite(wy) ? wy : 0;
+        setOverlayBox((prev) =>
+          prev.x === nextX &&
+          prev.y === nextY &&
+          prev.width === width &&
+          prev.height === height
+            ? prev
+            : { x: nextX, y: nextY, width, height }
+        );
+        setHasMeasuredOverlay(true);
+      });
+    },
+    []
+  );
+
+  // Sync overlayBox correction into focusCx/focusCy once measured on initial mount
+  useEffect(() => {
+    if (!hasMeasuredOverlay || !visible || isClosingRef.current) return;
+    focusCx.value = localCx;
+    focusCy.value = localCy;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasMeasuredOverlay]);
 
   useEffect(() => {
     if (visible && targetRect && step) {
-      if (wasVisibleRef.current) return;
+      const {
+        localCx: nextCx,
+        localCy: nextCy,
+        startScaleX: initStartX,
+        startScaleY: initStartY,
+        targetScaleX: nextScaleX,
+        targetScaleY: nextScaleY,
+      } = metricsRef.current;
+
+      const isInitialOpen = !wasVisibleRef.current;
+      const isStepChange =
+        wasVisibleRef.current && lastStepIdRef.current !== step.id;
+
+      if (!isInitialOpen && !isStepChange) {
+        return;
+      }
+
       wasVisibleRef.current = true;
+      lastStepIdRef.current = step.id;
       isClosingRef.current = false;
       setIsRendered(true);
 
-      const { startScale: initStartScale, targetScale: initTargetScale } =
-        metricsRef.current;
-
-      cancelAnimation(backdropOpacity);
-      cancelAnimation(tileScale);
+      cancelAnimation(tileScaleX);
+      cancelAnimation(tileScaleY);
+      cancelAnimation(focusCx);
+      cancelAnimation(focusCy);
       cancelAnimation(cardProgress);
 
-      backdropOpacity.value = 0;
-      tileScale.value = initStartScale;
-      cardProgress.value = 0;
+      if (isInitialOpen) {
+        cancelAnimation(backdropOpacity);
+        backdropOpacity.value = 0;
+        focusCx.value = nextCx;
+        focusCy.value = nextCy;
+        tileScaleX.value = initStartX;
+        tileScaleY.value = initStartY;
+        cardProgress.value = 0;
 
-      // 1. Fade in darkened backdrop smoothly
-      backdropOpacity.value = withTiming(1, {
-        duration: 260,
-        easing: MOTION_EASING.easeOut,
-      });
+        // 1. Fade in darkened backdrop smoothly
+        backdropOpacity.value = withTiming(1, {
+          duration: 260,
+          easing: MOTION_EASING.easeOut,
+        });
 
-      // 2. Contract wide feathered beam smoothly onto the + circle on GPU,
-      //    then add a soft, barely-there breathing light pulse.
-      tileScale.value = withSequence(
-        withDelay(
-          40,
-          withTiming(initTargetScale, {
-            duration: 620,
-            easing: FOCUS_EASING,
-          })
-        ),
-        withRepeat(
-          withSequence(
-            withTiming(initTargetScale * 1.07, {
-              duration: 1400,
-              easing: MOTION_EASING.easeInOut,
-            }),
-            withTiming(initTargetScale, {
-              duration: 1400,
-              easing: MOTION_EASING.easeInOut,
+        // 2. Contract wide feathered beam smoothly onto target, then soft breath
+        tileScaleX.value = withSequence(
+          withDelay(
+            40,
+            withTiming(nextScaleX, {
+              duration: 620,
+              easing: FOCUS_EASING,
             })
           ),
-          -1,
-          false
-        )
-      );
+          withRepeat(
+            withSequence(
+              withTiming(nextScaleX * 1.045, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              }),
+              withTiming(nextScaleX, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              })
+            ),
+            -1,
+            false
+          )
+        );
 
-      // 3. Reveal speech bubble cleanly as the spotlight locks on
-      cardProgress.value = withDelay(
-        460,
-        withTiming(1, {
-          duration: 280,
-          easing: MOTION_EASING.standard,
-        })
-      );
+        tileScaleY.value = withSequence(
+          withDelay(
+            40,
+            withTiming(nextScaleY, {
+              duration: 620,
+              easing: FOCUS_EASING,
+            })
+          ),
+          withRepeat(
+            withSequence(
+              withTiming(nextScaleY * 1.045, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              }),
+              withTiming(nextScaleY, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              })
+            ),
+            -1,
+            false
+          )
+        );
+
+        // 3. Reveal speech bubble cleanly as the spotlight locks on
+        cardProgress.value = withDelay(
+          460,
+          withTiming(1, {
+            duration: 280,
+            easing: MOTION_EASING.standard,
+          })
+        );
+      } else {
+        // Smooth step-to-step glide: keep backdrop steady, glide beam & morph shape
+        cardProgress.value = 0;
+
+        focusCx.value = withTiming(nextCx, {
+          duration: 420,
+          easing: FOCUS_EASING,
+        });
+        focusCy.value = withTiming(nextCy, {
+          duration: 420,
+          easing: FOCUS_EASING,
+        });
+
+        tileScaleX.value = withSequence(
+          withTiming(nextScaleX, {
+            duration: 420,
+            easing: FOCUS_EASING,
+          }),
+          withRepeat(
+            withSequence(
+              withTiming(nextScaleX * 1.045, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              }),
+              withTiming(nextScaleX, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              })
+            ),
+            -1,
+            false
+          )
+        );
+
+        tileScaleY.value = withSequence(
+          withTiming(nextScaleY, {
+            duration: 420,
+            easing: FOCUS_EASING,
+          }),
+          withRepeat(
+            withSequence(
+              withTiming(nextScaleY * 1.045, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              }),
+              withTiming(nextScaleY, {
+                duration: 1400,
+                easing: MOTION_EASING.easeInOut,
+              })
+            ),
+            -1,
+            false
+          )
+        );
+
+        cardProgress.value = withDelay(
+          260,
+          withTiming(1, {
+            duration: 240,
+            easing: MOTION_EASING.standard,
+          })
+        );
+      }
     } else {
       wasVisibleRef.current = false;
+      lastStepIdRef.current = null;
       if (!isClosingRef.current) {
         setIsRendered(false);
       }
     }
-  }, [visible, targetRect, step, backdropOpacity, tileScale, cardProgress]);
+  }, [
+    visible,
+    targetRect,
+    step,
+    backdropOpacity,
+    focusCx,
+    focusCy,
+    tileScaleX,
+    tileScaleY,
+    cardProgress,
+  ]);
 
   const finishClose = useCallback(
     (afterClose?: () => void) => {
@@ -251,7 +411,8 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       if (isClosingRef.current) return;
       isClosingRef.current = true;
 
-      cancelAnimation(tileScale);
+      cancelAnimation(tileScaleX);
+      cancelAnimation(tileScaleY);
 
       cardProgress.value = withTiming(0, {
         duration: 130,
@@ -259,7 +420,11 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       });
 
       // Gently open the feathered beam as the scrim fades out
-      tileScale.value = withTiming(metricsRef.current.targetScale * 1.55, {
+      tileScaleX.value = withTiming(metricsRef.current.targetScaleX * 1.45, {
+        duration: 190,
+        easing: MOTION_EASING.easeOut,
+      });
+      tileScaleY.value = withTiming(metricsRef.current.targetScaleY * 1.45, {
         duration: 190,
         easing: MOTION_EASING.easeOut,
       });
@@ -273,7 +438,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         }
       );
     },
-    [backdropOpacity, cardProgress, finishClose, tileScale]
+    [backdropOpacity, cardProgress, finishClose, tileScaleX, tileScaleY]
   );
 
   // Android hardware back button dismisses the spotlight cleanly
@@ -295,8 +460,16 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   }, [onNext, runDismissAnimation, stepIndex, totalSteps]);
 
   const handleTargetPress = useCallback(() => {
-    runDismissAnimation(displayStep?.onTargetPress);
-  }, [displayStep?.onTargetPress, runDismissAnimation]);
+    if (displayStep?.onTargetPress) {
+      runDismissAnimation(displayStep.onTargetPress);
+      return;
+    }
+    if (onNext && stepIndex < totalSteps - 1) {
+      onNext();
+      return;
+    }
+    runDismissAnimation();
+  }, [displayStep?.onTargetPress, onNext, runDismissAnimation, stepIndex, totalSteps]);
 
   // Unified offscreen-composited scrim opacity (prevents overlap darkening between curtains/tile)
   const animatedScrimGroupStyle = useAnimatedStyle(() => ({
@@ -304,30 +477,55 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   }));
 
   const animatedTileStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: tileScale.value }],
+    transform: [
+      { translateX: focusCx.value },
+      { translateY: focusCy.value },
+      { scaleX: tileScaleX.value },
+      { scaleY: tileScaleY.value },
+    ],
   }));
 
   const topCurtainStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -CURTAIN_ANCHOR_HALF * tileScale.value }],
+    transform: [
+      {
+        translateY:
+          focusCy.value - CURTAIN_ANCHOR_HALF * tileScaleY.value - canvasHeight,
+      },
+    ],
   }));
 
   const bottomCurtainStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: CURTAIN_ANCHOR_HALF * tileScale.value }],
+    transform: [
+      {
+        translateY: focusCy.value + CURTAIN_ANCHOR_HALF * tileScaleY.value,
+      },
+    ],
   }));
 
   const leftCurtainStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -CURTAIN_ANCHOR_HALF * tileScale.value }],
+    transform: [
+      {
+        translateX:
+          focusCx.value - CURTAIN_ANCHOR_HALF * tileScaleX.value - canvasWidth,
+      },
+    ],
   }));
 
   const rightCurtainStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: CURTAIN_ANCHOR_HALF * tileScale.value }],
+    transform: [
+      {
+        translateX: focusCx.value + CURTAIN_ANCHOR_HALF * tileScaleX.value,
+      },
+    ],
   }));
 
   if (!isRendered || !displayRect || !displayStep) {
     return null;
   }
 
-  const hitDiameter = Math.max(targetRadius * 2 + 12, 68);
+  const hitWidth = Math.max(targetRadiusX * 2 + 12, 68);
+  const hitHeight = Math.max(targetRadiusY * 2 + 12, 68);
+  const hitBorderRadius = isEllipse ? 20 : Math.max(hitWidth, hitHeight) / 2;
 
   return (
     <View
@@ -349,9 +547,9 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
             styles.curtain,
             {
               left: 0,
+              top: 0,
               width: canvasWidth,
               height: canvasHeight,
-              bottom: canvasHeight - localCy,
             },
             topCurtainStyle,
           ]}
@@ -363,9 +561,9 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
             styles.curtain,
             {
               left: 0,
+              top: 0,
               width: canvasWidth,
               height: canvasHeight,
-              top: localCy,
             },
             bottomCurtainStyle,
           ]}
@@ -376,10 +574,10 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
           style={[
             styles.curtain,
             {
+              left: 0,
               top: 0,
-              height: canvasHeight,
               width: canvasWidth,
-              right: canvasWidth - localCx,
+              height: canvasHeight,
             },
             leftCurtainStyle,
           ]}
@@ -390,22 +588,22 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
           style={[
             styles.curtain,
             {
+              left: 0,
               top: 0,
-              height: canvasHeight,
               width: canvasWidth,
-              left: localCx,
+              height: canvasHeight,
             },
             rightCurtainStyle,
           ]}
         />
 
-        {/* Center static feathered radial gradient tile scaled smoothly on GPU */}
+        {/* Center static feathered radial gradient tile translated & scaled smoothly on GPU */}
         <Animated.View
           style={[
             styles.tile,
             {
-              left: localCx - BASE_HALF,
-              top: localCy - BASE_HALF,
+              left: -BASE_HALF,
+              top: -BASE_HALF,
             },
             animatedTileStyle,
           ]}
@@ -422,7 +620,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Interactive Pass-Through Hit Zone over the Spotlighted Button */}
+      {/* Interactive Pass-Through Hit Zone over the Spotlighted Target */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={displayStep.title}
@@ -430,16 +628,16 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         style={[
           styles.targetHitZone,
           {
-            width: hitDiameter,
-            height: hitDiameter,
-            borderRadius: hitDiameter / 2,
-            left: localCx - hitDiameter / 2,
-            top: localCy - hitDiameter / 2,
+            width: hitWidth,
+            height: hitHeight,
+            borderRadius: hitBorderRadius,
+            left: localCx - hitWidth / 2,
+            top: localCy - hitHeight / 2,
           },
         ]}
       />
 
-      {/* Introduction Speech Bubble (mounted once overlay bounds are measured to avoid position jump) */}
+      {/* Speech Bubble (mounted once overlay bounds are measured to avoid position jump) */}
       {hasMeasuredOverlay && (
         <SpotlightCalloutCard
           step={displayStep}
@@ -447,7 +645,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
           containerHeight={canvasHeight}
           targetCx={localCx}
           targetCy={localCy}
-          targetRadius={targetRadius}
+          targetRadiusY={targetRadiusY}
           progress={cardProgress}
           stepIndex={stepIndex}
           totalSteps={totalSteps}
