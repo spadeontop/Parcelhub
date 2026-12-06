@@ -16,7 +16,7 @@ import { SCREEN_TITLES } from '../../constants/terminology';
 
 export const NotificationsScreen: React.FC = () => {
   const { navigateTo } = useNavigationUi();
-  const { notifications, markAllNotificationsAsRead } = useNotifications();
+  const { notifications, openNotification, markAllNotificationsAsRead } = useNotifications();
   const isEmpty = notifications.length === 0;
   const unreadCount = notifications.filter((n) => n.unread).length;
 
@@ -112,8 +112,12 @@ export const NotificationsScreen: React.FC = () => {
               {notifications.map((item, idx) => {
                 const isLast = idx === notifications.length - 1;
                 return (
-                  <View
+                  <TouchableOpacity
                     key={item.id}
+                    accessibilityRole="button"
+                    accessibilityHint={item.orderId?.trim() ? 'Opens order details' : undefined}
+                    activeOpacity={0.7}
+                    onPress={() => openNotification(item)}
                     className={`px-5 py-4 ${!isLast ? 'border-b border-[#f1f5f9]' : ''} ${
                       item.unread ? 'bg-[#f8faff]' : 'bg-white'
                     }`}
@@ -140,7 +144,7 @@ export const NotificationsScreen: React.FC = () => {
                         {item.time}
                       </Text>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                 );
               })}
             </View>

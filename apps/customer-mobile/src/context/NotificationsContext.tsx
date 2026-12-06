@@ -33,6 +33,7 @@ import { useOrderRealtimeSync } from '../realtime/useOrderRealtimeSync';
 export type CustomerNotification = {
   readonly id: string;
   readonly orderId?: string;
+  readonly ticketCode?: string | null;
   readonly title: string;
   readonly body: string;
   readonly time: string;
@@ -43,6 +44,7 @@ export type OrderSignalListener = (signal: RealtimeOrderSignal) => void;
 
 export type NotificationsContextType = {
   readonly notifications: readonly CustomerNotification[];
+  readonly openNotification: (notification: CustomerNotification) => void;
   readonly markAllNotificationsAsRead: () => void;
   readonly notificationsEnabled: boolean;
   readonly togglePushNotifications: () => Promise<void>;
@@ -236,6 +238,7 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
       return {
         id: notifId,
         orderId: o.id,
+        ticketCode: o.ticketCode,
         title,
         body,
         time: formatOrderDate(o.timestamp),
@@ -244,15 +247,30 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
     });
   }, [orders, readNotificationIds]);
 
+  const openNotification = useCallback((notification: CustomerNotification) => {
+    setReadNotificationIds((previous) => {
+      if (previous.has(notification.id)) return previous;
+      return new Set([...previous, notification.id]);
+    });
+
+    const orderId = notification.orderId?.trim();
+    if (orderId) {
+      navigateTo('order_details', { orderId, ticketCode: notification.ticketCode ?? null });
+    }
+  }, [navigateTo]);
+
   const markAllNotificationsAsRead = useCallback(() => {
-    const allIds = new Set<string>();
-    notifications.forEach((n) => allIds.add(n.id));
-    setReadNotificationIds(allIds);
+    setReadNotificationIds((previous) => {
+      const next = new Set(previous);
+      notifications.forEach((notification) => next.add(notification.id));
+      return next;
+    });
   }, [notifications]);
 
   const value = useMemo<NotificationsContextType>(
     () => ({
       notifications,
+      openNotification,
       markAllNotificationsAsRead,
       notificationsEnabled,
       togglePushNotifications,
@@ -261,6 +279,7 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
     }),
     [
       notifications,
+      openNotification,
       markAllNotificationsAsRead,
       notificationsEnabled,
       togglePushNotifications,
