@@ -4,12 +4,15 @@ import React, {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AnimatedSpotlightOverlay } from '../components/onboarding/AnimatedSpotlightOverlay';
 import {
   SpotlightStep,
   SpotlightTargetRect,
+  SpotlightTourEntry,
+  TutorialPartId,
 } from '../components/onboarding/types';
 
 export interface ActiveSpotlightPayload {
@@ -23,8 +26,25 @@ export interface ActiveSpotlightPayload {
   onDismiss?: () => void;
 }
 
+export interface StartTourOptions {
+  partId: TutorialPartId;
+  entries: readonly SpotlightTourEntry[];
+  /** When true (default), activates tutorial mock data before measuring step 1. */
+  useMockData?: boolean;
+  onComplete?: () => void;
+}
+
+interface ActiveTourSession {
+  id: number;
+  partId: TutorialPartId;
+  entries: readonly SpotlightTourEntry[];
+  useMockData: boolean;
+  onComplete?: () => void;
+}
+
 interface SpotlightContextValue {
   showSpotlight: (payload: ActiveSpotlightPayload) => void;
+  startTour: (options: StartTourOptions) => void;
   hideSpotlight: () => void;
   /** Temporary test trigger: incremented when Home tab is tapped twice in succession. */
   homeTriggerCount: number;
@@ -32,23 +52,110 @@ interface SpotlightContextValue {
   isSpotlightActive: boolean;
   /** True while a spotlight tour is active and requests deterministic tutorial mock data. */
   isTutorialMode: boolean;
+  /** Currently active tutorial part ID, if any. */
+  activePartId: TutorialPartId | null;
 }
 
 const SpotlightContext = createContext<SpotlightContextValue | null>(null);
+
+const waitTwoFrames = (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => resolve());
+    });
+  });
 
 export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [active, setActive] = useState<ActiveSpotlightPayload | null>(null);
+  const [tourSession, setTourSession] = useState<ActiveTourSession | null>(null);
   const [homeTriggerCount, setHomeTriggerCount] = useState(0);
 
+  const sessionIdRef = useRef(0);
+  const tourSessionRef = useRef<ActiveTourSession | null>(null);
+  tourSessionRef.current = tourSession;
+
+  const endTour = useCallback(() => {
+    sessionIdRef.current += 1;
+    const finishedSession = tourSessionRef.current;
+    tourSessionRef.current = null;
+    setTourSession(null);
+    setActive(null);
+    finishedSession?.onComplete?.();
+  }, []);
+
+  const showTourStepAt = useCallback(
+    async (session: ActiveTourSession, startIndex: number) => {
+      for (let idx = startIndex; idx < session.entries.length; idx += 1) {
+        if (sessionIdRef.current !== session.id) return;
+        const entry = session.entries[idx];
+        const rect = await entry.measure();
+        if (sessionIdRef.current !== session.id) return;
+
+        if (rect && rect.width > 0 && rect.height > 0) {
+          setActive({
+            targetRect: rect,
+            step: entry.step,
+            stepIndex: idx,
+            totalSteps: session.entries.length,
+            useMockData: session.useMockData,
+            onNext:
+              idx < session.entries.length - 1
+                ? () => {
+                    void showTourStepAt(session, idx + 1);
+                  }
+                : undefined,
+          });
+          return;
+        }
+      }
+
+      // No measurable steps left — exit cleanly
+      if (sessionIdRef.current === session.id) {
+        endTour();
+      }
+    },
+    [endTour]
+  );
+
   const showSpotlight = useCallback((payload: ActiveSpotlightPayload) => {
+    sessionIdRef.current += 1;
+    tourSessionRef.current = null;
+    setTourSession(null);
     setActive(payload);
   }, []);
 
+  const startTour = useCallback(
+    (options: StartTourOptions) => {
+      if (options.entries.length === 0) return;
+
+      const nextId = sessionIdRef.current + 1;
+      sessionIdRef.current = nextId;
+
+      const session: ActiveTourSession = {
+        id: nextId,
+        partId: options.partId,
+        entries: options.entries,
+        useMockData: options.useMockData !== false,
+        onComplete: options.onComplete,
+      };
+
+      tourSessionRef.current = session;
+      setTourSession(session);
+
+      // Wait two frames so screens swap in mock data & finish layout before measuring Step 1
+      void waitTwoFrames().then(() => {
+        if (sessionIdRef.current !== nextId) return;
+        void showTourStepAt(session, 0);
+      });
+    },
+    [showTourStepAt]
+  );
+
   const hideSpotlight = useCallback(() => {
-    setActive(null);
-  }, []);
+    endTour();
+  }, [endTour]);
 
   const triggerHomeSpotlight = useCallback(() => {
     setHomeTriggerCount((c) => c + 1);
@@ -59,18 +166,40 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
       current?.onDismiss?.();
       return null;
     });
+    if (tourSessionRef.current) {
+      const finished = tourSessionRef.current;
+      sessionIdRef.current += 1;
+      tourSessionRef.current = null;
+      setTourSession(null);
+      finished.onComplete?.();
+    }
   }, []);
+
+  const isTutorialMode =
+    (tourSession !== null && tourSession.useMockData) ||
+    (active !== null && active.useMockData !== false);
 
   const value = useMemo<SpotlightContextValue>(
     () => ({
       showSpotlight,
+      startTour,
       hideSpotlight,
       homeTriggerCount,
       triggerHomeSpotlight,
-      isSpotlightActive: active !== null,
-      isTutorialMode: active !== null && active.useMockData !== false,
+      isSpotlightActive: active !== null || tourSession !== null,
+      isTutorialMode,
+      activePartId: tourSession?.partId ?? null,
     }),
-    [active, hideSpotlight, homeTriggerCount, showSpotlight, triggerHomeSpotlight]
+    [
+      active,
+      hideSpotlight,
+      homeTriggerCount,
+      isTutorialMode,
+      showSpotlight,
+      startTour,
+      tourSession,
+      triggerHomeSpotlight,
+    ]
   );
 
   return (

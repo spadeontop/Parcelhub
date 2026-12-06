@@ -31,7 +31,11 @@ import {
   ORDER_FALLBACKS,
   SECTION_TITLES,
 } from '../../constants/terminology';
-import { TUTORIAL_MOCK_ORDERS, type SpotlightStep } from '../onboarding';
+import {
+  TUTORIAL_MOCK_ORDERS,
+  type SpotlightTargetRect,
+  type SpotlightTourEntry,
+} from '../onboarding';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
@@ -99,7 +103,7 @@ export const HomeScreen: React.FC = () => {
   const { navigateTo, activeScreen } = useNavigationUi();
   const { showToast } = useToast();
   const { customer, refetchProfile } = useAuthSession();
-  const { showSpotlight, homeTriggerCount, isTutorialMode } = useSpotlight();
+  const { startTour, homeTriggerCount, isTutorialMode } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -107,7 +111,10 @@ export const HomeScreen: React.FC = () => {
   // without mutating OrderContext or scattering tutorial checks across child components.
   const displayOrders = isTutorialMode ? TUTORIAL_MOCK_ORDERS : orders;
 
-  // Ref for measuring the lower-right + FAB when the onboarding spotlight triggers
+  // Refs for measuring the 3 Home tutorial targets (Active Parcel -> Status Buckets -> + FAB)
+  const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const activeCardRef = useRef<ComponentRef<typeof View>>(null);
+  const statusBarRef = useRef<ComponentRef<typeof View>>(null);
   const fabRef = useRef<ComponentRef<typeof View>>(null);
   const lastHandledTriggerRef = useRef<number>(homeTriggerCount);
 
@@ -202,22 +209,71 @@ export const HomeScreen: React.FC = () => {
     navigateTo('create_order');
   }, [customer?.blacklistReason, isBlacklisted, navigateTo, showToast]);
 
-  const createOrderSpotlightStep = useMemo<SpotlightStep>(
-    () => ({
-      id: 'home-create-order-fab',
-      title: 'Create a New Order',
-      description:
-        'Tap the + button anytime to upload your delivery receipt and start tracking an incoming parcel.',
-      ctaLabel: 'Got It',
-      helperText: 'Or tap + to start now',
-      padding: 4,
-      startRadiusFactor: 0.44,
-      onTargetPress: handleCreateOrder,
-    }),
-    [handleCreateOrder]
+  const measureTargetRef = useCallback(
+    (ref: React.RefObject<ComponentRef<typeof View> | null>): Promise<SpotlightTargetRect | null> =>
+      new Promise((resolve) => {
+        const node = ref.current;
+        if (!node) {
+          resolve(null);
+          return;
+        }
+        node.measureInWindow((x, y, width, height) => {
+          if (width > 0 && height > 0) {
+            resolve({ x, y, width, height });
+          } else {
+            resolve(null);
+          }
+        });
+      }),
+    []
   );
 
-  // Test trigger: fires only when Home tab is clicked 2 times in succession
+  const homeTourEntries = useMemo<readonly SpotlightTourEntry[]>(
+    () => [
+      {
+        step: {
+          id: 'home-active-parcel',
+          title: 'Your Priority Parcel',
+          description:
+            'Your most urgent parcel always appears here with a quick action—like claiming a ready parcel or settling payment.',
+          shape: 'ellipse',
+          placement: 'below',
+          padding: 10,
+          startRadiusFactor: 0.48,
+        },
+        measure: () => measureTargetRef(activeCardRef),
+      },
+      {
+        step: {
+          id: 'home-status-buckets',
+          title: 'Quick Status Overview',
+          description:
+            'See how many parcels are Ready, Awaiting, or Unpaid at a glance. Tap any count to jump straight to those orders.',
+          shape: 'ellipse',
+          placement: 'below',
+          padding: 8,
+        },
+        measure: () => measureTargetRef(statusBarRef),
+      },
+      {
+        step: {
+          id: 'home-create-order-fab',
+          title: 'Create a New Order',
+          description:
+            'Tap the + button anytime to upload your delivery receipt and start tracking an incoming parcel.',
+          ctaLabel: 'Got It',
+          shape: 'circle',
+          placement: 'above',
+          padding: 4,
+          onTargetPress: handleCreateOrder,
+        },
+        measure: () => measureTargetRef(fabRef),
+      },
+    ],
+    [handleCreateOrder, measureTargetRef]
+  );
+
+  // Test trigger: fires the independent 3-step Home tour when Home tab is tapped twice
   useEffect(() => {
     if (homeTriggerCount === lastHandledTriggerRef.current) {
       return;
@@ -228,28 +284,18 @@ export const HomeScreen: React.FC = () => {
       return;
     }
 
-    let cancelled = false;
-    const frame = requestAnimationFrame(() => {
-      if (cancelled) return;
-      fabRef.current?.measureInWindow((x, y, width, height) => {
-        if (cancelled || width <= 0 || height <= 0) return;
-        showSpotlight({
-          targetRect: { x, y, width, height },
-          step: createOrderSpotlightStep,
-        });
-      });
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+    startTour({
+      partId: 'home',
+      entries: homeTourEntries,
+      useMockData: true,
     });
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-    };
   }, [
     activeScreen,
-    createOrderSpotlightStep,
+    homeTourEntries,
     homeTriggerCount,
     isInitialLoading,
-    showSpotlight,
+    startTour,
   ]);
 
   const summaryBuckets: ReadonlyArray<{
@@ -323,6 +369,7 @@ export const HomeScreen: React.FC = () => {
       <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden relative">
         <SkeletonGroup enabled={isInitialLoading}>
           <ScrollView
+            ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
             className="flex-1 px-5"
             contentContainerStyle={{ paddingTop: 20, paddingBottom: 156 }}
@@ -351,16 +398,20 @@ export const HomeScreen: React.FC = () => {
                 )}
 
                 {/* Focal Active Parcel Card */}
-                <ActiveParcelCard
-                  order={spotlightOrder}
-                  isLoading={false}
-                  isBlacklisted={isBlacklisted}
-                  onPressOrder={openOrder}
-                  onCreateOrder={handleCreateOrder}
-                />
+                <View ref={activeCardRef} collapsable={false}>
+                  <ActiveParcelCard
+                    order={spotlightOrder}
+                    isLoading={false}
+                    isBlacklisted={isBlacklisted}
+                    onPressOrder={openOrder}
+                    onCreateOrder={handleCreateOrder}
+                  />
+                </View>
 
                 {/* Unified Minimalist Parcel Status Bar */}
                 <View
+                  ref={statusBarRef}
+                  collapsable={false}
                   className="flex-row rounded-[20px] bg-white border border-[#edf2f7] py-3.5 mb-5"
                   style={HOME_CARD_SHADOW}
                 >
