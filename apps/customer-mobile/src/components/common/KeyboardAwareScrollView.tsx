@@ -96,7 +96,10 @@ const NativeKeyboardAwareScrollViewWrapper: React.FC<
     <View
       style={fillAvailableSpace ? styles.container : styles.shrinkContainer}
       onLayout={(e: LayoutChangeEvent) => {
-        setLayoutHeight(e.nativeEvent.layout.height);
+        const h = e.nativeEvent.layout.height;
+        if (h > 0) {
+          setLayoutHeight((prev) => (Math.abs(prev - h) > 1 ? h : prev));
+        }
         onLayout?.(e);
       }}
     >
@@ -109,7 +112,7 @@ const NativeKeyboardAwareScrollViewWrapper: React.FC<
         bounces={bounces}
         overScrollMode={overScrollMode}
         onContentSizeChange={(w: number, h: number) => {
-          setContentHeight(h);
+          setContentHeight((prev) => (Math.abs(prev - h) > 1 ? h : prev));
           onContentSizeChange?.(w, h);
         }}
         {...rest}
@@ -278,7 +281,7 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
     (e: LayoutChangeEvent) => {
       const h = e.nativeEvent.layout.height;
       if (h > 0) {
-        setLayoutHeight(h);
+        setLayoutHeight((prev) => (Math.abs(prev - h) > 1 ? h : prev));
         if (!isKeyboardVisible) {
           closedContainerHeightRef.current = h;
         }
@@ -290,7 +293,7 @@ const FallbackKeyboardAwareScrollView: React.FC<KeyboardAwareScrollViewProps> = 
 
   const handleContentSizeChange = useCallback(
     (w: number, h: number) => {
-      setContentHeight(h);
+      setContentHeight((prev) => (Math.abs(prev - h) > 1 ? h : prev));
       if (isKeyboardVisible && lastFocusedRef.current.node) {
         const { node, clearance } = lastFocusedRef.current;
         requestAnimationFrame(() => {

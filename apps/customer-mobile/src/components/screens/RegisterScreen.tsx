@@ -4,6 +4,7 @@ import {
   Text,
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
@@ -729,12 +730,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
   if (embedded) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <ScrollView
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={true}
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
           style={{ flex: 1, backgroundColor: '#ffffff' }}
           contentContainerStyle={{
             flexGrow: 1,
@@ -753,12 +757,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
   return (
     <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <ScrollView
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={true}
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
           style={{ flex: 1, backgroundColor: '#ffffff' }}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24, backgroundColor: '#ffffff' }}
         >

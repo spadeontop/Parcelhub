@@ -4,6 +4,7 @@ import {
   Animated,
   Dimensions,
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -380,13 +381,16 @@ export const CreateOrderScreen: React.FC = () => {
 
       {/* Main Curved Sheet */}
       <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden">
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
           {/* Scrollable Vertical (1) -> (2) Flow + Bottom Submit Section anchored at original bottom position */}
           <ScrollView
             ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets={true}
+            automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
             className="flex-1"
             contentContainerStyle={{
               flexGrow: 1,

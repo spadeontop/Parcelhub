@@ -1,5 +1,4 @@
 import React from 'react';
-import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
 
 export interface NativeKeyboardControllerModule {
   KeyboardProvider: React.ComponentType<{
@@ -18,22 +17,11 @@ let cachedModule: NativeKeyboardControllerModule | null | undefined = undefined;
 
 /**
  * Runtime feature detection matching EXPO_GO_AND_FCM_ARCHITECTURE.md.
- * Returns true only when react-native-keyboard-controller's native module
- * is compiled into the binary (standalone APK / EAS / dev build), and false in Expo Go / web.
+ * Disabled on this test branch so standalone APK and Expo Go share the same
+ * lightweight JS/RN keyboard path without root KeyboardProvider window-insets overhead.
  */
 export function isKeyboardControllerNativeAvailable(): boolean {
-  if (Platform.OS === 'web') return false;
-
-  try {
-    const hasTurbo = Boolean(
-      TurboModuleRegistry.get?.('KeyboardController') ||
-        TurboModuleRegistry.get?.('KeyboardControllerView'),
-    );
-    const hasLegacy = Boolean((NativeModules as Record<string, unknown>)?.KeyboardController);
-    return hasTurbo || hasLegacy;
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 export function getNativeKeyboardController(): NativeKeyboardControllerModule | null {
