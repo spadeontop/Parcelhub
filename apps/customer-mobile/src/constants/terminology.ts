@@ -32,7 +32,7 @@ export const SCREEN_TITLES = {
   alertsSubtitle: 'Activity Updates',
   profile: 'Profile',
   profileSubtitle: 'Account & Security',
-  newOrder: 'New Order',
+  addOrder: 'Add Order',
   orderCreated: 'Order Created',
   paymentPass: 'Payment Pass',
   verificationPass: 'Verification Pass',
@@ -115,8 +115,7 @@ export const SECTION_TITLES = {
 } as const;
 
 export const ACTION_LABELS = {
-  newOrderPlus: '+ New Order',
-  newOrder: 'New Order',
+  addOrder: 'Add Order',
   createOrder: 'Create Order',
   completeOrder: 'Complete Order',
   payAtHub: 'Pay at Hub',

@@ -139,23 +139,6 @@ export const HomeRecentActivitySkeleton: React.FC<
   </View>
 );
 
-export const HomeFabSkeleton: React.FC = () => (
-  <View
-    pointerEvents="none"
-    className="absolute w-14 h-14 rounded-full bg-white border border-[#edf2f7] overflow-hidden"
-    style={[
-      HOME_CARD_SHADOW,
-      {
-        right: 20,
-        bottom: 88,
-        zIndex: 60,
-      },
-    ]}
-  >
-    <ShimmerBox className="w-14 h-14 rounded-full" />
-  </View>
-);
-
 interface HomeScreenSkeletonProps {
   activityRows?: number;
 }

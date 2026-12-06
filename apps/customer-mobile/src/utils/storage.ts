@@ -8,6 +8,7 @@ const V1_PROFILE_KEY = 'parcelhub_v1_customer_profile';
 const V1_PUSH_ENABLED_KEY = 'parcelhub_v1_push_notifications_enabled';
 const V1_REGISTRATION_DRAFT_KEY = 'parcelhub_v1_registration_draft';
 const V1_LAST_RECIPIENT_NAME_KEY = 'parcelhub_v1_last_recipient_name';
+const V1_READ_NOTIFICATIONS_PREFIX = 'parcelhub_v1_read_notifications.';
 
 export type RegistrationDraft = {
   currentStep: 1 | 2 | 3;
@@ -56,7 +57,40 @@ const storageAdapter = {
   },
 };
 
+let readNotificationWriteQueue = Promise.resolve();
+
+async function loadReadNotificationIds(customerId: string): Promise<string[]> {
+  const raw = await storageAdapter.getItem(V1_READ_NOTIFICATIONS_PREFIX + customerId);
+  if (!raw) return [];
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 export const v1Storage = {
+  async getReadNotificationIds(customerId: string): Promise<string[]> {
+    await readNotificationWriteQueue;
+    return loadReadNotificationIds(customerId);
+  },
+
+  addReadNotificationIds(customerId: string, ids: readonly string[]): Promise<void> {
+    readNotificationWriteQueue = readNotificationWriteQueue.then(async () => {
+      const stored = new Set(await loadReadNotificationIds(customerId));
+      const previousSize = stored.size;
+      ids.forEach((id) => stored.add(id));
+      if (stored.size > previousSize) {
+        await storageAdapter.setItem(
+          V1_READ_NOTIFICATIONS_PREFIX + customerId,
+          JSON.stringify([...stored])
+        );
+      }
+    });
+    return readNotificationWriteQueue;
+  },
+
   async getPreAuthToken(): Promise<JWTToken | null> {
     return (await storageAdapter.getItem(V1_PRE_AUTH_TOKEN_KEY)) as JWTToken | null;
   },

@@ -489,7 +489,7 @@ export const CreateOrderScreen: React.FC = () => {
       <StatusBar style="light" />
 
       <AppHeader
-        title={SCREEN_TITLES.newOrder}
+        title={SCREEN_TITLES.addOrder}
         subtitle={HUB_INFO.name}
         subtitleUppercase={false}
         showBackButton

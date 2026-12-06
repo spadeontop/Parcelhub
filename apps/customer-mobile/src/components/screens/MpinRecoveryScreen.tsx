@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
 import Animated, { SlideInRight } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING } from '../common/motion';
@@ -42,7 +42,14 @@ export function MpinRecoveryScreen({
       onDone={onDone}
       onRequestCode={(email) => authApi.forgotMpin({ email })}
       onVerifyCode={(email, code) => authApi.verifyMpinResetOtp({ email, code })}
-      renderReset={(actions) => <MpinResetStep {...actions} onExit={onExit} />}
+      renderReset={({ email, resetToken, onComplete }) => (
+        <MpinResetStep
+          email={email}
+          resetToken={resetToken}
+          onComplete={onComplete}
+          onCancel={onExit}
+        />
+      )}
     />
   );
 }
@@ -50,12 +57,11 @@ export function MpinRecoveryScreen({
 interface MpinResetStepProps {
   email: string;
   resetToken: string;
-  onBack: () => void;
   onComplete: () => void;
-  onExit: () => void;
+  onCancel: () => void;
 }
 
-function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinResetStepProps) {
+function MpinResetStep({ email, resetToken, onComplete, onCancel }: MpinResetStepProps) {
   const { resetCustomerMpin } = useAuthSession();
   const [newPin, setNewPin] = useState('');
   const [entry, setEntry] = useState('');
@@ -63,21 +69,25 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isConfirming = newPin.length === MPIN_LENGTH;
 
-  const resetEntry = () => {
+  const resetEntry = useCallback(() => {
     setNewPin('');
     setEntry('');
     setErrorMessage(null);
-  };
+  }, []);
 
-  useEffect(() => {
+  const handleBack = useCallback(() => {
+    if (isSubmitting) return;
+    if (isConfirming) resetEntry();
+    else onCancel();
+  }, [isSubmitting, isConfirming, resetEntry, onCancel]);
+
+  useLayoutEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (isSubmitting) return true;
-      if (isConfirming) resetEntry();
-      else onBack();
+      handleBack();
       return true;
     });
     return () => subscription.remove();
-  }, [isConfirming, isSubmitting, onBack]);
+  }, [handleBack]);
 
   const pressDigit = async (digit: string) => {
     if (isSubmitting) return;
@@ -122,7 +132,7 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
   const stepSlideIn = SlideInRight.duration(MOTION_DURATION.stepSlide).easing(MOTION_EASING.gcash);
 
   return (
-    <AuthSheetLayout onBack={isConfirming || isSubmitting ? undefined : onBack}>
+    <AuthSheetLayout onBack={isSubmitting ? undefined : handleBack}>
       <Animated.View entering={stepSlideIn} style={styles.content}>
         <AccountCard
           email={email}
@@ -156,7 +166,7 @@ function MpinResetStep({ email, resetToken, onBack, onComplete, onExit }: MpinRe
         <Text
           accessibilityRole="button"
           style={styles.link}
-          onPress={isSubmitting ? undefined : isConfirming ? resetEntry : onExit}
+          onPress={isSubmitting ? undefined : handleBack}
         >
           {isConfirming ? 'Re-enter New MPIN' : 'Cancel Reset'}
         </Text>

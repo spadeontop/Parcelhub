@@ -8,25 +8,21 @@ import {
 } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
-import { useToast } from '../../context/ToastContext';
+import { useAddOrder } from '../../hooks/useAddOrder';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useSpotlight } from '../../context/SpotlightContext';
 import { useCustomerOrders } from '../../hooks/useCustomerOrders';
 import { AppHeader } from '../layout/AppHeader';
 import { ActiveParcelCard } from '../home/ActiveParcelCard';
 import { SkeletonGroup } from '../common/Skeleton';
-import {
-  HomeFabSkeleton,
-  HomeScreenSkeleton,
-} from '../home/HomeScreenSkeleton';
-import { HOME_CARD_SHADOW, HOME_FAB_SHADOW } from '../home/homeStyles';
+import { HomeScreenSkeleton } from '../home/HomeScreenSkeleton';
+import { HOME_CARD_SHADOW } from '../home/homeStyles';
 import { formatOrderDate } from '../../utils/date';
 import {
   getStatusPillStyles,
   getStatusShortLabel,
 } from '../../utils/statusHelpers';
 import {
-  ACTION_LABELS,
   HUB_INFO,
   ORDER_FALLBACKS,
   SECTION_TITLES,
@@ -101,9 +97,14 @@ const MovingTruckIcon: React.FC<{
 
 export const HomeScreen: React.FC = () => {
   const { navigateTo, activeScreen } = useNavigationUi();
-  const { showToast } = useToast();
+  const { openAddOrder, isBlacklisted } = useAddOrder();
   const { customer, refetchProfile } = useAuthSession();
-  const { startTour, homeTriggerCount, isTutorialMode } = useSpotlight();
+  const {
+    startTour,
+    homeTriggerCount,
+    isTutorialMode,
+    measureRegisteredTarget,
+  } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -111,11 +112,10 @@ export const HomeScreen: React.FC = () => {
   // without mutating OrderContext or scattering tutorial checks across child components.
   const displayOrders = isTutorialMode ? TUTORIAL_MOCK_ORDERS : orders;
 
-  // Refs for measuring the 3 Home tutorial targets (Active Parcel -> Status Buckets -> + FAB)
+  // Refs for measuring Home tutorial targets (Active Parcel -> Status Buckets -> BottomNav center +)
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const activeCardRef = useRef<ComponentRef<typeof View>>(null);
   const statusBarRef = useRef<ComponentRef<typeof View>>(null);
-  const fabRef = useRef<ComponentRef<typeof View>>(null);
   const lastHandledTriggerRef = useRef<number>(homeTriggerCount);
 
   const onRefresh = async () => {
@@ -124,7 +124,6 @@ export const HomeScreen: React.FC = () => {
     setRefreshing(false);
   };
 
-  const isBlacklisted = Boolean(customer?.blacklisted);
   const isInitialLoading = !isTutorialMode && isLoading && orders.length === 0;
 
   const {
@@ -198,17 +197,6 @@ export const HomeScreen: React.FC = () => {
     [navigateTo]
   );
 
-  const handleCreateOrder = useCallback(() => {
-    if (isBlacklisted) {
-      showToast(
-        customer?.blacklistReason ||
-          'Your account is currently suspended from creating new orders.'
-      );
-      return;
-    }
-    navigateTo('create_order');
-  }, [customer?.blacklistReason, isBlacklisted, navigateTo, showToast]);
-
   const homeTourEntries = useMemo<readonly SpotlightTourEntry[]>(
     () => [
       {
@@ -246,12 +234,12 @@ export const HomeScreen: React.FC = () => {
           shape: 'circle',
           placement: 'above',
           padding: 4,
-          onTargetPress: handleCreateOrder,
+          onTargetPress: openAddOrder,
         },
-        measure: () => measureTargetRef(fabRef),
+        measure: () => measureRegisteredTarget('bottom-nav-add-order'),
       },
     ],
-    [handleCreateOrder]
+    [measureRegisteredTarget, openAddOrder]
   );
 
   // Test trigger: fires the independent 3-step Home tour when Home tab is tapped twice
@@ -278,22 +266,23 @@ export const HomeScreen: React.FC = () => {
     isInitialLoading,
     startTour,
   ]);
-
   const summaryBuckets: ReadonlyArray<{
     filter: TransactionFilter;
     label: string;
     count: number;
-    renderIcon: () => React.ReactNode;
+    iconColor: string;
+    renderIcon: (color: string) => React.ReactNode;
   }> = [
     {
       filter: 'READY_TO_CLAIM',
       label: getStatusShortLabel('READY_TO_CLAIM'),
       count: readyCount,
-      renderIcon: () => (
+      iconColor: '#059669',
+      renderIcon: (color) => (
         <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
           <Path
             d="M9 12.75L11.25 15L15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-            stroke="#059669"
+            stroke={color}
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -305,15 +294,17 @@ export const HomeScreen: React.FC = () => {
       filter: 'AWAITING_PARCEL',
       label: getStatusShortLabel('AWAITING_PARCEL'),
       count: awaitingCount,
-      renderIcon: () => (
-        <MovingTruckIcon size={21} color="#2563eb" strokeWidth={1.9} />
+      iconColor: '#2563eb',
+      renderIcon: (color) => (
+        <MovingTruckIcon size={21} color={color} strokeWidth={1.9} />
       ),
     },
     {
       filter: 'PAYMENT_REQUIRED',
       label: getStatusShortLabel('PAYMENT_REQUIRED'),
       count: unpaidCount,
-      renderIcon: () => (
+      iconColor: '#d97706',
+      renderIcon: (color) => (
         <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
           <Rect
             x="2.5"
@@ -321,12 +312,12 @@ export const HomeScreen: React.FC = () => {
             width="19"
             height="13"
             rx="2.5"
-            stroke="#d97706"
+            stroke={color}
             strokeWidth={1.95}
           />
           <Path
             d="M2.5 10h19M6.5 14.5h4"
-            stroke="#d97706"
+            stroke={color}
             strokeWidth={1.95}
             strokeLinecap="round"
           />
@@ -353,7 +344,7 @@ export const HomeScreen: React.FC = () => {
             ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
             className="flex-1 px-5"
-            contentContainerStyle={{ paddingTop: 20, paddingBottom: 156 }}
+            contentContainerStyle={{ paddingTop: 20, paddingBottom: 112 }}
             refreshControl={
               !isInitialLoading ? (
                 <RefreshControl
@@ -385,7 +376,7 @@ export const HomeScreen: React.FC = () => {
                     isLoading={false}
                     isBlacklisted={isBlacklisted}
                     onPressOrder={openOrder}
-                    onCreateOrder={handleCreateOrder}
+                    onCreateOrder={openAddOrder}
                   />
                 </View>
 
@@ -409,18 +400,19 @@ export const HomeScreen: React.FC = () => {
                       }
                     >
                       <View className="flex-row items-center gap-1.5">
-                        {bucket.renderIcon()}
+                        {bucket.renderIcon(bucket.count === 0 ? '#94a3b8' : bucket.iconColor)}
                         <Text
                           className="text-[18px] font-bold tracking-tight"
                           style={{
-                            color: bucket.count > 0 ? '#0f172a' : '#cbd5e1',
+                            color: bucket.count === 0 ? '#767676' : '#0f172a',
                           }}
                         >
                           {bucket.count}
                         </Text>
                       </View>
                       <Text
-                        className="text-[11.5px] font-semibold text-[#64748b] mt-1"
+                        className="text-[11.5px] font-semibold mt-1"
+                        style={{ color: bucket.count === 0 ? '#767676' : '#64748b' }}
                         numberOfLines={1}
                       >
                         {bucket.label}
@@ -558,44 +550,6 @@ export const HomeScreen: React.FC = () => {
               </>
             )}
           </ScrollView>
-
-          {/* Lower-Right Thumb FAB for New Order */}
-          {isInitialLoading ? (
-            <HomeFabSkeleton />
-          ) : (
-            <View
-              ref={fabRef}
-              collapsable={false}
-              style={{
-                position: 'absolute',
-                right: 20,
-                bottom: 88,
-                zIndex: 60,
-              }}
-            >
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleCreateOrder}
-                accessibilityLabel={ACTION_LABELS.newOrder}
-                className="w-14 h-14 rounded-full bg-[#2563eb] items-center justify-center"
-                style={[
-                  HOME_FAB_SHADOW,
-                  {
-                    opacity: isBlacklisted ? 0.5 : 1,
-                  },
-                ]}
-              >
-                <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-                  <Path
-                    d="M12 5v14M5 12h14"
-                    stroke="#ffffff"
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                  />
-                </Svg>
-              </TouchableOpacity>
-            </View>
-          )}
         </SkeletonGroup>
 
       </View>

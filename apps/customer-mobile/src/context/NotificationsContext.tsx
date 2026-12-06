@@ -33,6 +33,7 @@ import { useOrderRealtimeSync } from '../realtime/useOrderRealtimeSync';
 export type CustomerNotification = {
   readonly id: string;
   readonly orderId?: string;
+  readonly ticketCode?: string | null;
   readonly title: string;
   readonly body: string;
   readonly time: string;
@@ -43,6 +44,7 @@ export type OrderSignalListener = (signal: RealtimeOrderSignal) => void;
 
 export type NotificationsContextType = {
   readonly notifications: readonly CustomerNotification[];
+  readonly openNotification: (notification: CustomerNotification) => void;
   readonly markAllNotificationsAsRead: () => void;
   readonly notificationsEnabled: boolean;
   readonly togglePushNotifications: () => Promise<void>;
@@ -51,13 +53,15 @@ export type NotificationsContextType = {
 };
 
 const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
+const NO_READ_NOTIFICATION_IDS: ReadonlySet<string> = new Set();
 
 /**
  * Manages derived in-app order notifications, unread state, and FCM push lifecycle listeners.
  */
 export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const queryClient = useQueryClient();
-  const { authToken, sessionStatus, signOutCustomer } = useAuthSession();
+  const { authToken, customer, sessionStatus, signOutCustomer } = useAuthSession();
+  const customerId = sessionStatus === 'authenticated' ? customer?.id : undefined;
   const { navigateTo, selectedOrderId } = useNavigationUi();
   const { showToast } = useToast();
   const { orders } = useCustomerOrders();
@@ -90,9 +94,20 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
   });
 
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(true);
-  const [readNotificationIds, setReadNotificationIds] = useState<ReadonlySet<string>>(
-    new Set()
-  );
+  const [readCache, setReadCache] = useState<{
+    customerId: string;
+    ids: ReadonlySet<string>;
+  }>();
+  const readNotificationIds = readCache && readCache.customerId === customerId
+    ? readCache.ids
+    : NO_READ_NOTIFICATION_IDS;
+
+  const mergeReadIds = useCallback((id: string, ids: readonly string[]) => {
+    setReadCache((previous) => ({
+      customerId: id,
+      ids: new Set([...(previous?.customerId === id ? previous.ids : []), ...ids]),
+    }));
+  }, []);
 
   useEffect(() => {
     v1Storage
@@ -102,10 +117,15 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
   }, []);
 
   useEffect(() => {
-    if (!authToken) {
-      setReadNotificationIds(new Set());
-    }
-  }, [authToken]);
+    if (!customerId) return;
+    let active = true;
+    void v1Storage.getReadNotificationIds(customerId).then((ids) => {
+      if (active) mergeReadIds(customerId, ids);
+    });
+    return () => {
+      active = false;
+    };
+  }, [customerId, mergeReadIds]);
 
   const registerDevicePushToken = useCallback(async (tokenToAuth: JWTToken) => {
     try {
@@ -236,6 +256,7 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
       return {
         id: notifId,
         orderId: o.id,
+        ticketCode: o.ticketCode,
         title,
         body,
         time: formatOrderDate(o.timestamp),
@@ -244,15 +265,29 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
     });
   }, [orders, readNotificationIds]);
 
+  const markNotificationsAsRead = useCallback((ids: readonly string[]) => {
+    if (!customerId || ids.length === 0) return;
+    mergeReadIds(customerId, ids);
+    void v1Storage.addReadNotificationIds(customerId, ids);
+  }, [customerId, mergeReadIds]);
+
+  const openNotification = useCallback((notification: CustomerNotification) => {
+    if (notification.unread) markNotificationsAsRead([notification.id]);
+    const orderId = notification.orderId?.trim();
+    if (orderId) {
+      navigateTo('order_details', { orderId, ticketCode: notification.ticketCode ?? null });
+    }
+  }, [markNotificationsAsRead, navigateTo]);
+
   const markAllNotificationsAsRead = useCallback(() => {
-    const allIds = new Set<string>();
-    notifications.forEach((n) => allIds.add(n.id));
-    setReadNotificationIds(allIds);
-  }, [notifications]);
+    const unreadIds = notifications.filter((notification) => notification.unread).map(({ id }) => id);
+    markNotificationsAsRead(unreadIds);
+  }, [markNotificationsAsRead, notifications]);
 
   const value = useMemo<NotificationsContextType>(
     () => ({
       notifications,
+      openNotification,
       markAllNotificationsAsRead,
       notificationsEnabled,
       togglePushNotifications,
@@ -261,6 +296,7 @@ export const NotificationsProvider: React.FC<{ children: ReactNode }> = ({ child
     }),
     [
       notifications,
+      openNotification,
       markAllNotificationsAsRead,
       notificationsEnabled,
       togglePushNotifications,

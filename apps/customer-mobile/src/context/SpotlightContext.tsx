@@ -1,13 +1,17 @@
 import React, {
+  ComponentRef,
   createContext,
   ReactNode,
+  RefObject,
   useCallback,
   useContext,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import type { View } from 'react-native';
 import { AnimatedSpotlightOverlay } from '../components/onboarding/AnimatedSpotlightOverlay';
+import { measureTargetRef } from '../components/onboarding/measureTargetRef';
 import {
   SpotlightStep,
   SpotlightTargetRect,
@@ -47,6 +51,12 @@ interface SpotlightContextValue {
   showSpotlight: (payload: ActiveSpotlightPayload) => void;
   startTour: (options: StartTourOptions) => void;
   hideSpotlight: () => void;
+  /** Registers a shared layout target (e.g. BottomNav center + button) so any screen tour can measure it. */
+  registerTarget: (
+    id: string,
+    ref: RefObject<ComponentRef<typeof View> | null>
+  ) => () => void;
+  measureRegisteredTarget: (id: string) => Promise<SpotlightTargetRect | null>;
   /** Temporary test trigger: incremented when Home tab is tapped twice in succession. */
   homeTriggerCount: number;
   triggerHomeSpotlight: () => void;
@@ -78,6 +88,30 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
   const sessionIdRef = useRef(0);
   const tourSessionRef = useRef<ActiveTourSession | null>(null);
   tourSessionRef.current = tourSession;
+  const registeredTargetsRef = useRef<
+    Map<string, RefObject<ComponentRef<typeof View> | null>>
+  >(new Map());
+
+  const registerTarget = useCallback(
+    (id: string, ref: RefObject<ComponentRef<typeof View> | null>) => {
+      registeredTargetsRef.current.set(id, ref);
+      return () => {
+        if (registeredTargetsRef.current.get(id) === ref) {
+          registeredTargetsRef.current.delete(id);
+        }
+      };
+    },
+    []
+  );
+
+  const measureRegisteredTarget = useCallback(
+    (id: string): Promise<SpotlightTargetRect | null> => {
+      const ref = registeredTargetsRef.current.get(id);
+      if (!ref) return Promise.resolve(null);
+      return measureTargetRef(ref);
+    },
+    []
+  );
 
   const endTour = useCallback(() => {
     sessionIdRef.current += 1;
@@ -201,6 +235,8 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
       showSpotlight,
       startTour,
       hideSpotlight,
+      registerTarget,
+      measureRegisteredTarget,
       homeTriggerCount,
       triggerHomeSpotlight,
       isSpotlightActive: active !== null || tourSession !== null,
@@ -213,6 +249,8 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
       hideSpotlight,
       homeTriggerCount,
       isTutorialMode,
+      measureRegisteredTarget,
+      registerTarget,
       showSpotlight,
       startTour,
       tourSession,
