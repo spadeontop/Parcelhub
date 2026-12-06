@@ -18,7 +18,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardMetrics } from '../../hooks/useKeyboardMetrics';
-import { getNativeKeyboardController } from '../../services/keyboardControllerBridge';
 import {
   KeyboardAwareScrollView,
   type KeyboardTargetView,
@@ -38,103 +37,7 @@ const MODAL_EASING = Easing.out(Easing.cubic);
  * Centered modal wrapper with a stable fixed maxHeight (never resizes on keyboard toggle)
  * and a GPU-composited translateY shift so opening/closing the keyboard is smooth with zero jitter.
  */
-export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = (props) => {
-  const nativeMod = getNativeKeyboardController();
-  if (nativeMod?.useReanimatedKeyboardAnimation) {
-    return <NativeKeyboardAwareModalContainer nativeMod={nativeMod} {...props} />;
-  }
-  return <FallbackKeyboardAwareModalContainer {...props} />;
-};
-
-const NativeKeyboardAwareModalContainer: React.FC<
-  KeyboardAwareModalContainerProps & {
-    nativeMod: NonNullable<ReturnType<typeof getNativeKeyboardController>>;
-  }
-> = ({ nativeMod, visible, onRequestClose, header, children, maxWidth = 360 }) => {
-  const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
-  const { height: keyboardHeightSV } = nativeMod.useReanimatedKeyboardAnimation();
-  const [cardHeight, setCardHeight] = useState(0);
-
-  const statusBarInset =
-    Platform.OS === 'android'
-      ? Math.max(insets.top, StatusBar.currentHeight ?? 0)
-      : insets.top;
-
-  const topMargin = statusBarInset + 16;
-  const bottomMargin = Math.max(insets.bottom + 16, 16);
-  const stableMaxHeight = Math.min(Math.round(windowHeight * 0.56), 460);
-
-  const animatedCardStyle = useAnimatedStyle(() => {
-    // keyboardHeightSV.value is 0 when closed and negative (e.g. -300) when open
-    const kbHeight = Math.abs(keyboardHeightSV.value);
-    if (kbHeight <= 0 || cardHeight <= 0) {
-      return { transform: [{ translateY: 0 }] };
-    }
-    const centeredCardTop = (windowHeight - cardHeight) / 2;
-    const centeredCardBottom = centeredCardTop + cardHeight;
-    const desiredBottom = windowHeight - kbHeight - 12;
-    if (centeredCardBottom <= desiredBottom) {
-      return { transform: [{ translateY: 0 }] };
-    }
-    const neededShift = centeredCardBottom - desiredBottom;
-    const maxUpwardShift = Math.max(0, centeredCardTop - topMargin);
-    return {
-      transform: [{ translateY: -Math.min(neededShift, maxUpwardShift) }],
-    };
-  }, [cardHeight, windowHeight, topMargin]);
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onRequestClose}
-    >
-      <View
-        style={[
-          styles.backdrop,
-          {
-            paddingTop: topMargin,
-            paddingBottom: bottomMargin,
-          },
-        ]}
-      >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={Keyboard.dismiss}
-          accessible={false}
-        />
-
-        <Animated.View
-          onLayout={(e: LayoutChangeEvent) => {
-            const h = e.nativeEvent.layout.height;
-            if (h > 0) setCardHeight(h);
-          }}
-          style={[
-            styles.card,
-            { maxWidth, maxHeight: stableMaxHeight },
-            animatedCardStyle,
-          ]}
-        >
-          <View style={styles.headerWrap}>{header}</View>
-          <KeyboardAwareScrollView
-            fillAvailableSpace={false}
-            avoidKeyboardPadding={false}
-            lockScrollWhenKeyboardClosed
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.bodyContent}
-          >
-            {children}
-          </KeyboardAwareScrollView>
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-};
-
-const FallbackKeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = ({
+export const KeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerProps> = ({
   visible,
   onRequestClose,
   header,
@@ -170,18 +73,18 @@ const FallbackKeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerP
       ? Math.max(insets.top, StatusBar.currentHeight ?? 0)
       : insets.top;
 
-  const isAndroid = Platform.OS === 'android';
   const topMargin = statusBarInset + 16;
   const bottomMargin = Math.max(insets.bottom + 16, 16);
 
   // Stable fixed maxHeight so the modal never stretches/resizes while moving
   const stableMaxHeight = Math.min(Math.round(windowHeight * 0.56), 460);
 
-  // On Android, <Modal> already resizes natively above the keyboard; only apply translateY on iOS
+  // Shift card upward smoothly whenever the keyboard overlaps it (handles iOS + Android edge-to-edge;
+  // when Android resizes <Modal> natively, overlap evaluates to 0 so translateY stays 0).
   const overlap = computeOverlap(backdropBottomY, insets.bottom);
   let targetTranslateY = 0;
 
-  if (Platform.OS === 'ios' && isKeyboardVisible && overlap > 0 && cardHeight > 0) {
+  if (isKeyboardVisible && overlap > 0 && cardHeight > 0) {
     const centeredCardTop = (backdropBottomY - cardHeight) / 2;
     const centeredCardBottom = centeredCardTop + cardHeight;
     const desiredBottom = (keyboardTopY > 0 ? keyboardTopY : backdropBottomY - overlap) - 12;
@@ -228,8 +131,7 @@ const FallbackKeyboardAwareModalContainer: React.FC<KeyboardAwareModalContainerP
         style={[
           styles.backdrop,
           {
-            justifyContent: isAndroid && isKeyboardVisible ? 'flex-start' : 'center',
-            paddingTop: isAndroid && isKeyboardVisible ? topMargin + 16 : topMargin,
+            paddingTop: topMargin,
             paddingBottom: bottomMargin,
           },
         ]}

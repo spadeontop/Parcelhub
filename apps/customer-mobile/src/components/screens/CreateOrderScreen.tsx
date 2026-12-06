@@ -1,12 +1,13 @@
-import React, { type ComponentRef, useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Animated,
   Dimensions,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
 } from 'react-native';
+import {
+  KeyboardAwareScrollView,
+  type KeyboardScrollViewInstance,
+} from '../common/KeyboardAwareScrollView';
 import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
@@ -59,7 +60,7 @@ export const CreateOrderScreen: React.FC = () => {
   const { orderDraft, updateOrderDraft } = useOrderDraft();
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
 
-  const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const scrollViewRef = useRef<KeyboardScrollViewInstance | null>(null);
   const isMountedRef = useRef(true);
   const receiptShakeAnim = useRef(new Animated.Value(0)).current;
   const detailsShakeAnim = useRef(new Animated.Value(0)).current;
@@ -381,23 +382,17 @@ export const CreateOrderScreen: React.FC = () => {
 
       {/* Main Curved Sheet */}
       <View className="flex-1 bg-[#f8fafc] rounded-t-[32px] overflow-hidden">
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        <KeyboardAwareScrollView
+          scrollRef={scrollViewRef}
+          extraScrollPadding={36}
+          showsVerticalScrollIndicator={false}
+          className="flex-1"
+          contentContainerStyle={{
+            flexGrow: 1,
+            minHeight: INITIAL_HEIGHT - 140,
+            paddingBottom: 24,
+          }}
         >
-          {/* Scrollable Vertical (1) -> (2) Flow + Bottom Submit Section anchored at original bottom position */}
-          <ScrollView
-            ref={scrollViewRef}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-            className="flex-1"
-            contentContainerStyle={{
-              flexGrow: 1,
-              minHeight: INITIAL_HEIGHT - 140,
-              paddingBottom: 24,
-            }}
-          >
             <View className="px-4 pt-[14px] pb-3">
               {/* Step 1: Receipt Screenshot */}
             <CreateOrderStepRow
@@ -492,9 +487,6 @@ export const CreateOrderScreen: React.FC = () => {
                   if (trackingError) setTrackingError(null);
                   updateOrderDraft({ trackingId: text });
                 }}
-                onFocusTrackingId={() => {
-                  setTimeout(() => scrollViewRef.current?.scrollTo({ y: 140, animated: true }), 100);
-                }}
                 onLockedPress={highlightNeededReceipt}
               />
               </CreateOrderStepRow>
@@ -518,8 +510,7 @@ export const CreateOrderScreen: React.FC = () => {
                 themeColor={BRAND_BLUE}
               />
             </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
       </View>
     </View>
   );

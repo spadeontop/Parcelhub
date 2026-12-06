@@ -14,7 +14,6 @@ import { AuthSessionProvider } from '../context/AuthSessionContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
 import { ProofOfDeliveryModal } from '../components/modals/ProofOfDeliveryModal';
 import { Toast } from '../components/common/Toast';
-import { AppKeyboardProvider } from '../services/keyboardControllerBridge';
 import '../global.css';
 
 // Ensure splash screen can hide gracefully
@@ -68,21 +67,19 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider style={{ flex: 1 }}>
-      <AppKeyboardProvider>
-        <QueryClientProvider client={queryClient}>
-          <ToastProvider>
-            <NavigationAndUiProvider>
-              <OrderDraftProvider>
-                <AuthSessionProvider>
-                  <NotificationsProvider>
-                    <RootAppContent />
-                  </NotificationsProvider>
-                </AuthSessionProvider>
-              </OrderDraftProvider>
-            </NavigationAndUiProvider>
-          </ToastProvider>
-        </QueryClientProvider>
-      </AppKeyboardProvider>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <NavigationAndUiProvider>
+            <OrderDraftProvider>
+              <AuthSessionProvider>
+                <NotificationsProvider>
+                  <RootAppContent />
+                </NotificationsProvider>
+              </AuthSessionProvider>
+            </OrderDraftProvider>
+          </NavigationAndUiProvider>
+        </ToastProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

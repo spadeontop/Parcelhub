@@ -3,16 +3,14 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
   ActivityIndicator,
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { V1ApiError } from '../../services/apiClient';
 import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
 import { FormCardHeader } from '../common/FormCardHeader';
+import { KeyboardAwareModalContainer } from '../common/KeyboardAwareModalContainer';
 import { VerificationCodeInput } from '../common/VerificationCodeInput';
 import { FloatingInput } from '../common/FloatingInput';
 import { FieldError } from '../common/FieldError';
@@ -233,25 +231,20 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
     );
 
   return (
-    <Modal
-      transparent
-      animationType="fade"
+    <KeyboardAwareModalContainer
       visible={visible}
       onRequestClose={handleClose}
+      maxWidth={384}
+      header={
+        <FormCardHeader
+          step={stepNumber}
+          totalSteps={3}
+          title={headerTitle}
+          subtitle={headerSubtitle}
+        />
+      }
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 bg-black/60 justify-center items-center px-5"
-      >
-        <View className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-2xl overflow-hidden">
-          <FormCardHeader
-            step={stepNumber}
-            totalSteps={3}
-            title={headerTitle}
-            subtitle={headerSubtitle}
-          />
-
-          <StepTransition stepKey={step} direction={stepDirection}>
+      <StepTransition stepKey={step} direction={stepDirection}>
             {step === 'warning' ? (
               <View>
                 <View className="p-3 bg-red-50/80 border border-red-100 rounded-xl">
@@ -415,9 +408,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
                 {ACTION_LABELS.cancel}
               </Text>
             </TouchableOpacity>
-          </View>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </KeyboardAwareModalContainer>
   );
 };
