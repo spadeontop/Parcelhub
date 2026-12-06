@@ -31,7 +31,7 @@ import {
   ORDER_FALLBACKS,
   SECTION_TITLES,
 } from '../../constants/terminology';
-import type { SpotlightStep } from '../onboarding';
+import { TUTORIAL_MOCK_ORDERS, type SpotlightStep } from '../onboarding';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
@@ -99,9 +99,13 @@ export const HomeScreen: React.FC = () => {
   const { navigateTo, activeScreen } = useNavigationUi();
   const { showToast } = useToast();
   const { customer, refetchProfile } = useAuthSession();
-  const { showSpotlight, homeTriggerCount } = useSpotlight();
+  const { showSpotlight, homeTriggerCount, isTutorialMode } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
+
+  // Single data boundary for onboarding tutorial: swap in deterministic mock orders
+  // without mutating OrderContext or scattering tutorial checks across child components.
+  const displayOrders = isTutorialMode ? TUTORIAL_MOCK_ORDERS : orders;
 
   // Ref for measuring the lower-right + FAB when the onboarding spotlight triggers
   const fabRef = useRef<ComponentRef<typeof View>>(null);
@@ -114,7 +118,7 @@ export const HomeScreen: React.FC = () => {
   };
 
   const isBlacklisted = Boolean(customer?.blacklisted);
-  const isInitialLoading = isLoading && orders.length === 0;
+  const isInitialLoading = !isTutorialMode && isLoading && orders.length === 0;
 
   const {
     spotlightOrder,
@@ -128,7 +132,7 @@ export const HomeScreen: React.FC = () => {
     const awaiting: CustomerOrderSummary[] = [];
     let activeClaim: CustomerOrderSummary | null = null;
 
-    for (const order of orders) {
+    for (const order of displayOrders) {
       if (order.status === 'READY_TO_CLAIM') {
         ready.push(order);
         if (order.isClaimActive && !activeClaim) {
@@ -150,7 +154,7 @@ export const HomeScreen: React.FC = () => {
       ? active.filter((o) => o.id !== spotlight.id)
       : active;
     const otherActiveIds = new Set(otherActive.map((o) => o.id));
-    const history = orders.filter(
+    const history = displayOrders.filter(
       (o) => o.id !== spotlight?.id && !otherActiveIds.has(o.id)
     );
     const combined = [...otherActive, ...history];
@@ -168,7 +172,7 @@ export const HomeScreen: React.FC = () => {
       unpaidCount: unpaid.length,
       awaitingCount: awaiting.length,
     };
-  }, [orders]);
+  }, [displayOrders]);
 
   const openOrder = useCallback(
     (order: CustomerOrderSummary) => {
@@ -406,7 +410,7 @@ export const HomeScreen: React.FC = () => {
                         className="flex-row items-center gap-1"
                       >
                         <Text className="text-[12px] font-semibold text-[#2563eb]">
-                          See all ({orders.length})
+                          See all ({displayOrders.length})
                         </Text>
                         <Svg width={5} height={9} viewBox="0 0 6 10" fill="none">
                           <Path

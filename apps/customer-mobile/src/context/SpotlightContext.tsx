@@ -17,6 +17,8 @@ export interface ActiveSpotlightPayload {
   step: SpotlightStep;
   stepIndex?: number;
   totalSteps?: number;
+  /** When true (default), screens may swap in deterministic tutorial mock data. */
+  useMockData?: boolean;
   onNext?: () => void;
   onDismiss?: () => void;
 }
@@ -28,6 +30,8 @@ interface SpotlightContextValue {
   homeTriggerCount: number;
   triggerHomeSpotlight: () => void;
   isSpotlightActive: boolean;
+  /** True while a spotlight tour is active and requests deterministic tutorial mock data. */
+  isTutorialMode: boolean;
 }
 
 const SpotlightContext = createContext<SpotlightContextValue | null>(null);
@@ -64,6 +68,7 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
       homeTriggerCount,
       triggerHomeSpotlight,
       isSpotlightActive: active !== null,
+      isTutorialMode: active !== null && active.useMockData !== false,
     }),
     [active, hideSpotlight, homeTriggerCount, showSpotlight, triggerHomeSpotlight]
   );
