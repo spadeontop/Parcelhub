@@ -4,14 +4,25 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   BackHandler,
+  Platform,
   RefreshControl,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
 import { StatusBar } from 'expo-status-bar';
+import Svg, { Circle, Path } from 'react-native-svg';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useNotifications } from '../../context/NotificationsContext';
@@ -24,6 +35,7 @@ import {
 import { useCustomerOrderDetailQuery } from '../../query/useCustomerQueries';
 import { ArrowLeftIcon, DownloadIcon } from '../common/Icons';
 import { CARD_SHADOW } from '../common/cardStyles';
+import { MOTION_EASING } from '../common/motion';
 import { ReturnHomeLink } from '../orders/OrderDetailPrimitives';
 import { QrCodeFrame } from '../orders/QrCodeFrame';
 import {
@@ -31,6 +43,109 @@ import {
   PASS_COPY,
   SCREEN_TITLES,
 } from '../../constants/terminology';
+
+const AnimatedCheckPath = Animated.createAnimatedComponent(Path);
+const feedbackEase = Easing.bezier(0.25, 0.1, 0.25, 1);
+const MIN_SAVE_LOADING_MS = 650;
+
+function QrSaveButton({ saving, saved, onPress }: {
+  saving: boolean;
+  saved: boolean;
+  onPress: () => void;
+}) {
+  const idle = !saving && !saved;
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const collapse = useSharedValue(0);
+  const spin = useSharedValue(0);
+  const checkOffset = useSharedValue(24);
+
+  useEffect(() => {
+    collapse.set(withTiming(idle ? 0 : 1, { duration: 350, easing: MOTION_EASING.standard }));
+  }, [collapse, idle]);
+
+  useEffect(() => {
+    spin.set(saving ? withRepeat(withTiming(360, { duration: 700, easing: Easing.linear }), -1) : 0);
+    return () => cancelAnimation(spin);
+  }, [saving, spin]);
+
+  useEffect(() => {
+    checkOffset.set(saved
+      ? withDelay(80, withTiming(0, { duration: 350, easing: feedbackEase }))
+      : 24);
+    return () => cancelAnimation(checkOffset);
+  }, [saved, checkOffset]);
+
+  const buttonStyle = useAnimatedStyle(() => {
+    const progress = collapse.get();
+    return {
+      width: availableWidth > 0 ? availableWidth + (48 - availableWidth) * progress : '100%',
+      height: 52 - 4 * progress,
+      borderRadius: 12 + 12 * progress,
+      borderColor: withTiming(saved ? '#215cd400' : '#215cd426', { duration: 300, easing: feedbackEase }),
+      backgroundColor: withTiming(saved ? '#16a34a' : '#ffffff', {
+        duration: 300, easing: feedbackEase,
+      }),
+    };
+  });
+  const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: spin.get() + 'deg' }] }));
+  const checkProps = useAnimatedProps(() => ({ strokeDashoffset: checkOffset.get() }));
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={saved ? PASS_COPY.savedToGallery : saving ? PASS_COPY.savingToGallery : ACTION_LABELS.savePassToGallery}
+      accessibilityState={{ busy: saving, disabled: !idle }}
+      accessibilityLiveRegion="polite"
+      onPress={onPress}
+      onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)}
+      disabled={!idle}
+      className="min-h-[52px] w-full items-center justify-center"
+      style={idle ? {
+        shadowColor: '#215cd4',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 4,
+        elevation: 2,
+      } : undefined}
+    >
+      <Animated.View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="flex-row items-center justify-center gap-2.5 overflow-hidden border"
+        style={buttonStyle}
+      >
+        {saved ? (
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+            <AnimatedCheckPath
+              animatedProps={checkProps}
+              d="M5 13l4 4L19 7"
+              stroke="#ffffff"
+              strokeWidth={2.3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray={24}
+            />
+          </Svg>
+        ) : saving ? (
+          <Animated.View style={spinStyle}>
+            <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
+              <Circle cx={10} cy={10} r={9} stroke="#215cd426" strokeWidth={2} />
+              <Path d="M3.64 3.64a9 9 0 0 1 12.72 0" stroke="#215cd4" strokeWidth={2} />
+            </Svg>
+          </Animated.View>
+        ) : (
+          <>
+            <DownloadIcon size={16} color="#215cd4" strokeWidth={1.33} />
+            <Text className="shrink text-center text-sm font-semibold leading-5 text-[#1e1e1e]">
+              {ACTION_LABELS.savePassToGallery}
+            </Text>
+          </>
+        )}
+      </Animated.View>
+    </TouchableOpacity>
+  );
+}
 
 export const QrScreen: React.FC = () => {
   const { authToken } = useAuthSession();
@@ -52,8 +167,14 @@ export const QrScreen: React.FC = () => {
     refetchInterval: isRealtimeSubscribed ? false : QR_FALLBACK_POLL_INTERVAL_MS,
   });
   const [isSavingPass, setIsSavingPass] = useState(false);
+  const [savedQrValue, setSavedQrValue] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const saveInProgress = useRef(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
-  const qrSvgRef = useRef<any>(null);
+  const qrSvgRef = useRef<Svg | null>(null);
+  const setQrSvgRef = useCallback((svg: Svg | null) => {
+    qrSvgRef.current = svg;
+  }, []);
 
   // Handle hardware back on Android: return to previous screen
   useEffect(() => {
@@ -102,55 +223,56 @@ export const QrScreen: React.FC = () => {
   // Encode ticketCode if present (e.g. 941-53N), falling back to UUID order.id
   const qrValue = ticketCode || orderId || 'PARCELHUB-DEMO';
   // If ticketCode isn't loaded yet, show '...' rather than flashing the raw UUID
+  const passSaved = savedQrValue === qrValue;
   const displayTicket = ticketCode || (orderDetail ? orderId : '...');
 
   const handleSavePhoto = async () => {
-    if (isSavingPass) return;
+    if (saveInProgress.current || passSaved) return;
 
-    if (!qrSvgRef.current || typeof qrSvgRef.current.toDataURL !== 'function') {
-      showToast('QR code is still preparing. Please try again.');
+    if (Platform.OS === 'web') {
+      setSaveError(PASS_COPY.galleryUnavailable);
       return;
     }
 
-    setIsSavingPass(true);
-    showToast('Saving QR pass to gallery...');
+    if (!qrSvgRef.current || typeof qrSvgRef.current.toDataURL !== 'function') {
+      setSaveError(PASS_COPY.qrStillPreparing);
+      return;
+    }
 
+    saveInProgress.current = true;
+    const savingStartedAt = Date.now();
+    setIsSavingPass(true);
+    setSaveError(null);
     try {
       const permission = await MediaLibrary.requestPermissionsAsync();
       if (!permission.granted) {
-        showToast('Permission to access photo gallery was denied.');
-        setIsSavingPass(false);
+        setSaveError(PASS_COPY.galleryPermissionDenied);
         return;
       }
 
-      qrSvgRef.current.toDataURL(async (base64Data: string) => {
-        try {
-          const cleanBase64 = base64Data
-            .replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '')
-            .trim();
-          const filename = `${FileSystem.cacheDirectory}parcelhub_pass_${ticketCode || 'qr'}.png`;
+      const qrSvg = qrSvgRef.current;
+      if (!qrSvg) {
+        setSaveError(PASS_COPY.qrStillPreparing);
+        return;
+      }
 
-          await FileSystem.writeAsStringAsync(filename, cleanBase64, {
-            encoding: FileSystem.EncodingType.Base64,
-          });
-
-          // Save to device photo gallery (supports both modern Asset.create and legacy)
-          if ((MediaLibrary as any).Asset?.create) {
-            await (MediaLibrary as any).Asset.create(filename);
-          } else {
-            const legacy = await import('expo-media-library/legacy');
-            await legacy.saveToLibraryAsync(filename);
-          }
-
-          showToast('QR pass saved to photo gallery!');
-        } catch (innerErr: any) {
-          showToast(innerErr?.message || 'Failed to save QR pass to gallery.');
-        } finally {
-          setIsSavingPass(false);
-        }
+      const base64Data = await new Promise<string>((resolve) => qrSvg.toDataURL(resolve));
+      const cleanBase64 = base64Data.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '').trim();
+      if (!cleanBase64) throw new Error('QR image export returned no data');
+      const filename = `${FileSystem.cacheDirectory}parcelhub_pass_${ticketCode || 'qr'}.png`;
+      await FileSystem.writeAsStringAsync(filename, cleanBase64, {
+        encoding: FileSystem.EncodingType.Base64,
       });
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to save QR pass to gallery.');
+      await MediaLibrary.Asset.create(filename);
+      const remainingLoadingTime = MIN_SAVE_LOADING_MS - (Date.now() - savingStartedAt);
+      if (remainingLoadingTime > 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, remainingLoadingTime));
+      }
+      setSavedQrValue(qrValue);
+    } catch {
+      setSaveError(PASS_COPY.gallerySaveFailed);
+    } finally {
+      saveInProgress.current = false;
       setIsSavingPass(false);
     }
   };
@@ -300,9 +422,7 @@ export const QrScreen: React.FC = () => {
             <QrCodeFrame
               value={qrValue}
               overlayState={isOrderUpdated ? 'completed' : undefined}
-              getRef={(c) => {
-                qrSvgRef.current = c;
-              }}
+              getRef={setQrSvgRef}
             />
 
             {/* Explanatory Instructions */}
@@ -313,49 +433,16 @@ export const QrScreen: React.FC = () => {
 
           {/* Footer - Action Button Group */}
           <View style={{ marginTop: 24, gap: 12, width: '100%', alignItems: 'center' }}>
-            {/* Save Pass to Gallery Button */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={handleSavePhoto}
-              disabled={isSavingPass}
-              style={{
-                width: '100%',
-                paddingVertical: 15,
-                paddingHorizontal: 21,
-                backgroundColor: '#FFFFFF',
-                borderWidth: 1,
-                borderColor: 'rgba(33, 92, 212, 0.15)',
-                borderRadius: 12,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 10,
-                shadowColor: '#215CD4',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.06,
-                shadowRadius: 4,
-                elevation: 2,
-              }}
-            >
-              {isSavingPass ? (
-                <ActivityIndicator size="small" color="#215CD4" />
-              ) : (
-                <>
-                  <DownloadIcon size={16} color="#215CD4" strokeWidth={1.33} />
-                  <Text
-                    style={{
-                      fontWeight: '600',
-                      fontSize: 14,
-                      lineHeight: 20,
-                      color: '#1E1E1E',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {ACTION_LABELS.savePassToGallery}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
+            <QrSaveButton saving={isSavingPass} saved={passSaved} onPress={handleSavePhoto} />
+            {saveError && (
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                className="text-center text-[13px] font-medium leading-5 text-[#b91c1c]"
+              >
+                {saveError}
+              </Text>
+            )}
 
             {/* Return to Home Navigation Link */}
             <ReturnHomeLink onPress={() => navigateTo('home')} />
