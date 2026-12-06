@@ -81,8 +81,8 @@ function QrSaveButton({ saving, saved, onPress }: {
       width: availableWidth > 0 ? availableWidth + (48 - availableWidth) * progress : '100%',
       height: 52 - 4 * progress,
       borderRadius: 12 + 12 * progress,
-      borderColor: withTiming(idle ? '#215cd426' : '#215cd400', { duration: 300, easing: feedbackEase }),
-      backgroundColor: withTiming(saved ? '#16a34a' : saving ? '#18181b' : '#ffffff', {
+      borderColor: withTiming(saved ? '#215cd400' : '#215cd426', { duration: 300, easing: feedbackEase }),
+      backgroundColor: withTiming(saved ? '#16a34a' : '#ffffff', {
         duration: 300, easing: feedbackEase,
       }),
     };
@@ -130,8 +130,8 @@ function QrSaveButton({ saving, saved, onPress }: {
         ) : saving ? (
           <Animated.View style={spinStyle}>
             <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
-              <Circle cx={10} cy={10} r={9} stroke="#ffffff40" strokeWidth={2} />
-              <Path d="M3.64 3.64a9 9 0 0 1 12.72 0" stroke="#ffffff" strokeWidth={2} />
+              <Circle cx={10} cy={10} r={9} stroke="#215cd426" strokeWidth={2} />
+              <Path d="M3.64 3.64a9 9 0 0 1 12.72 0" stroke="#215cd4" strokeWidth={2} />
             </Svg>
           </Animated.View>
         ) : (
