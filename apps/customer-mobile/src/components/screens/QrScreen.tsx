@@ -294,8 +294,6 @@ export const QrScreen: React.FC = () => {
         <QrPassGalleryImage
           key={qrValue}
           captureRef={galleryImageRef}
-          title={isPickupPass ? SCREEN_TITLES.readyToClaim : passTitle}
-          subtitle={isPickupPass ? SCREEN_TITLES.pickupPassSubtitle : PASS_COPY.readyToScan}
           ticketCode={ticketCode || orderId}
           qrValue={qrValue}
           productName={galleryOrder.productName || ORDER_FALLBACKS.untitledOrder}

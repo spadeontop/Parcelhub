@@ -1,17 +1,15 @@
 import type { Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import ViewShot, { type ViewShotRef } from 'react-native-view-shot';
-import { PASS_COPY, SECTION_TITLES } from '../../constants/terminology';
+import { HUB_INFO, PASS_COPY, SECTION_TITLES } from '../../constants/terminology';
 import { formatPeso } from '../../utils/currency';
 import { CARD_SHADOW } from '../common/cardStyles';
-import { AppHeader } from '../layout/AppHeader';
+import { ParcelHubLogoSvg } from '../common/Icons';
 import { OrderAmountRow, OrderProductBlock, OrderSectionCard } from './OrderDetailPrimitives';
 import { QrCodeFrame } from './QrCodeFrame';
 
 interface QrPassGalleryImageProps {
   captureRef: Ref<ViewShotRef>;
-  title: string;
-  subtitle: string;
   ticketCode: string;
   qrValue: string;
   productName?: string;
@@ -21,8 +19,6 @@ interface QrPassGalleryImageProps {
 
 export function QrPassGalleryImage({
   captureRef,
-  title,
-  subtitle,
   ticketCode,
   qrValue,
   productName,
@@ -41,7 +37,12 @@ export function QrPassGalleryImage({
         options={{ format: 'png', result: 'tmpfile', fileName: 'parcelhub_pass', useRenderInContext: true }}
         style={styles.canvas}
       >
-        <AppHeader title={title} subtitle={subtitle} centerTitle />
+        <View className="flex-row items-center justify-center gap-3 px-5 py-6">
+          <ParcelHubLogoSvg size={40} />
+          <Text className="shrink text-center text-[20px] font-bold leading-[26px] tracking-tight text-white">
+            {HUB_INFO.brandName}
+          </Text>
+        </View>
         <View className="rounded-t-[24px] bg-[#f1f5f9] px-4 pb-3 pt-4">
           <View
             className="mb-3.5 w-full items-center rounded-[20px] border border-[#edf2f7] bg-white p-5"
