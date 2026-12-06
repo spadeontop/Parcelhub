@@ -73,7 +73,7 @@ export const NotificationsScreen: React.FC = () => {
               style={CARD_SHADOW}
             >
               {/* Card Header */}
-              <View className="flex-row items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#f1f5f9]">
+              <View className="min-h-[52px] flex-row items-center justify-between gap-3 border-b border-[#f1f5f9] px-5 py-[3px]">
                 <Text className="text-[11px] font-bold tracking-wider text-[#64748b] uppercase">
                   INBOX
                 </Text>
@@ -83,9 +83,9 @@ export const NotificationsScreen: React.FC = () => {
                     accessibilityRole="button"
                     activeOpacity={0.7}
                     onPress={markAllNotificationsAsRead}
-                    className="py-1"
+                    className="min-h-[44px] shrink justify-center"
                   >
-                    <Text className="text-[11px] font-semibold text-[#2563eb]">
+                    <Text className="text-right text-xs font-semibold text-[#2563eb]">
                       Mark all as read
                     </Text>
                   </TouchableOpacity>
