@@ -33,7 +33,7 @@ interface SpotlightCalloutCardProps {
 }
 
 const HORIZONTAL_MARGIN = 20;
-const MAX_CARD_WIDTH = 308;
+const MAX_CARD_WIDTH = 304;
 const CARET_WIDTH = 18;
 const CARET_HEIGHT = 10;
 const GAP_ABOVE_SPOTLIGHT = 30;
@@ -89,7 +89,7 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   const isMultiStep = totalSteps > 1;
   const ctaLabel =
     step.ctaLabel ?? (isMultiStep && stepIndex < totalSteps - 1 ? 'Next' : 'Got It');
-  const helperText = step.helperText ?? 'Tap + to start now';
+  const helperText = step.helperText ?? 'Tap + to start';
 
   return (
     <Animated.View
@@ -112,38 +112,25 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
         {/* Outer shadow surface separated from inner overflow-hidden radius to prevent Android corner clipping */}
         <View style={styles.shadowShell}>
           <View style={styles.cardClip}>
-            {/* Body Section */}
+            {/* Pure Typography Body Section (no icons, no pills) */}
             <View style={styles.bodySection}>
-              <View style={styles.iconTile}>
-                <Svg width={17} height={17} viewBox="0 0 24 24" fill="none">
-                  <Path
-                    d="M12 5v14M5 12h14"
-                    stroke="#2563eb"
-                    strokeWidth={2.5}
-                    strokeLinecap="round"
-                  />
-                </Svg>
+              <View style={styles.titleRow}>
+                <Text style={styles.title}>{step.title}</Text>
+                {isMultiStep && (
+                  <Text style={styles.stepCounter}>
+                    {stepIndex + 1}/{totalSteps}
+                  </Text>
+                )}
               </View>
 
-              <View style={styles.copyColumn}>
-                <View style={styles.titleRow}>
-                  <Text style={styles.title}>{step.title}</Text>
-                  {isMultiStep && (
-                    <Text style={styles.stepCounter}>
-                      {stepIndex + 1}/{totalSteps}
-                    </Text>
-                  )}
-                </View>
-
-                <Text style={styles.description}>{step.description}</Text>
-              </View>
+              <Text style={styles.description}>{step.description}</Text>
             </View>
 
-            {/* Soft Tinted Action Footer Tray (flows seamlessly into the caret below) */}
+            {/* Soft Tinted Footer Tray with Subtle Dismiss CTA so the spotlighted + FAB stays the visual hero */}
             <View style={styles.footerTray}>
               {isMultiStep && onSkip ? (
                 <TouchableOpacity
-                  activeOpacity={0.7}
+                  activeOpacity={0.65}
                   onPress={onSkip}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   style={styles.skipButton}
@@ -157,11 +144,12 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
               )}
 
               <TouchableOpacity
-                activeOpacity={0.85}
+                activeOpacity={0.65}
                 onPress={onPrimaryAction}
-                style={styles.primaryButton}
+                hitSlop={{ top: 8, bottom: 8, left: 10, right: 10 }}
+                style={styles.subtleActionButton}
               >
-                <Text style={styles.primaryButtonText}>{ctaLabel}</Text>
+                <Text style={styles.subtleActionText}>{ctaLabel}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -217,28 +205,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   bodySection: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingTop: 16,
     paddingBottom: 14,
     backgroundColor: '#ffffff',
-  },
-  iconTile: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: '#eff6ff',
-    borderWidth: 1,
-    borderColor: '#dbeafe',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-    flexShrink: 0,
-  },
-  copyColumn: {
-    flex: 1,
   },
   titleRow: {
     flexDirection: 'row',
@@ -260,52 +230,51 @@ const styles = StyleSheet.create({
     color: '#94a3b8',
   },
   description: {
-    marginTop: 4,
+    marginTop: 5,
     fontFamily: 'GoogleSans-Regular',
-    fontSize: 12.5,
+    fontSize: 13,
     color: '#64748b',
-    lineHeight: 18.5,
+    lineHeight: 19,
   },
   footerTray: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     backgroundColor: '#f8fafc',
     borderTopWidth: 1,
     borderTopColor: '#eef2f6',
   },
   helperText: {
     flex: 1,
-    fontFamily: 'GoogleSans-Medium',
+    fontFamily: 'GoogleSans-Regular',
     fontSize: 12,
-    color: '#64748b',
+    color: '#94a3b8',
   },
   skipButton: {
-    paddingVertical: 5,
-    paddingHorizontal: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
   },
   skipText: {
-    fontFamily: 'GoogleSans-SemiBold',
+    fontFamily: 'GoogleSans-Medium',
     fontSize: 12.5,
-    color: '#64748b',
+    color: '#94a3b8',
   },
-  primaryButton: {
+  subtleActionButton: {
     flexShrink: 0,
-    minWidth: 76,
-    height: 34,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: '#2563eb',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: '#eef2f6',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryButtonText: {
-    fontFamily: 'GoogleSans-Bold',
+  subtleActionText: {
+    fontFamily: 'GoogleSans-SemiBold',
     fontSize: 12.5,
-    color: '#ffffff',
+    color: '#334155',
     includeFontPadding: false,
   },
   caretWrap: {
