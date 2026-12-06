@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { AuthBrandHeader } from './AuthBrandHeader';
 import { ScreenTransition, type ScreenTransitionMode } from '../common/ScreenTransition';
@@ -26,22 +26,25 @@ export const AuthFlowShell: React.FC<AuthFlowShellProps> = ({
 }) => {
   const { resetNavigationTo } = useNavigationUi();
 
-  const [registerHeader, setRegisterHeader] = useState<AuthHeaderConfig>({
-    subtitle: 'Create your account',
-    onBack: () => {
-      Keyboard.dismiss();
-      resetNavigationTo('login');
-    },
+  const [registerSubtitle, setRegisterSubtitle] = useState<string>('Create your account');
+  const registerOnBackRef = useRef<(() => void) | undefined>(() => {
+    Keyboard.dismiss();
+    resetNavigationTo('login');
   });
 
   const handleRegisterHeaderChange = useCallback((config: AuthHeaderConfig) => {
-    setRegisterHeader(config);
+    registerOnBackRef.current = config.onBack;
+    setRegisterSubtitle((prev) => (prev === config.subtitle ? prev : config.subtitle));
+  }, []);
+
+  const handleRegisterBack = useCallback(() => {
+    registerOnBackRef.current?.();
   }, []);
 
   const headerSubtitle =
-    activeScreen === 'register' ? registerHeader.subtitle : HUB_INFO.portalSubtitle;
+    activeScreen === 'register' ? registerSubtitle : HUB_INFO.portalSubtitle;
   const headerOnBack =
-    activeScreen === 'register' ? registerHeader.onBack : undefined;
+    activeScreen === 'register' ? handleRegisterBack : undefined;
 
   return (
     <View className="flex-1 bg-[#2563eb]">

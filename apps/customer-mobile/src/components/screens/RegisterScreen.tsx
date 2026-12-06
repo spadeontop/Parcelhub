@@ -1,12 +1,14 @@
-import React, { type ComponentRef, useCallback, useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   Keyboard,
-  KeyboardAvoidingView,
-  ScrollView,
   useWindowDimensions,
 } from 'react-native';
+import {
+  KeyboardAwareScrollView,
+  type KeyboardScrollViewInstance,
+} from '../common/KeyboardAwareScrollView';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
@@ -59,8 +61,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const stepDirection: SlideDirection = currentStep >= prevStepRef.current ? 'forward' : 'backward';
   prevStepRef.current = currentStep;
 
-  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
-  const isKeyboardVisible = useRef(false);
+  const scrollRef = useRef<KeyboardScrollViewInstance | null>(null);
   const lastNameInputRef = useRef<FloatingInputHandle | null>(null);
   const middleInitialInputRef = useRef<FloatingInputHandle | null>(null);
   const phoneInputRef = useRef<FloatingInputHandle | null>(null);
@@ -68,11 +69,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const confirmPasswordInputRef = useRef<FloatingInputHandle | null>(null);
 
   useEffect(() => {
-    const showSub = Keyboard.addListener('keyboardDidShow', () => {
-      isKeyboardVisible.current = true;
-    });
     const hideSub = Keyboard.addListener('keyboardDidHide', () => {
-      isKeyboardVisible.current = false;
       scrollRef.current?.scrollTo({ y: 0, animated: true });
       lastNameInputRef.current?.blur();
       middleInitialInputRef.current?.blur();
@@ -82,7 +79,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       Keyboard.dismiss();
     });
     return () => {
-      showSub.remove();
       hideSub.remove();
     };
   }, []);
@@ -579,10 +575,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                         setPassword(val);
                         if (passwordError) setPasswordError('');
                       }}
-                      onFocus={() => {
-                        const delay = isKeyboardVisible.current ? 100 : 300;
-                        setTimeout(() => scrollRef.current?.scrollTo({ y: 120, animated: true }), delay);
-                      }}
                       secureTextEntry
                       error={passwordError}
                       returnKeyType="next"
@@ -599,10 +591,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                       onChangeText={(val) => {
                         setConfirmPassword(val);
                         if (confirmPasswordError) setConfirmPasswordError('');
-                      }}
-                      onFocus={() => {
-                        const delay = isKeyboardVisible.current ? 100 : 300;
-                        setTimeout(() => scrollRef.current?.scrollTo({ y: 200, animated: true }), delay);
                       }}
                       secureTextEntry
                       error={confirmPasswordError}
@@ -729,12 +717,12 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
   if (embedded) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          ref={scrollRef}
+      <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
+        <KeyboardAwareScrollView
+          scrollRef={scrollRef}
+          lockScrollWhenKeyboardClosed
+          extraScrollPadding={36}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={true}
           style={{ flex: 1, backgroundColor: '#ffffff' }}
           contentContainerStyle={{
             flexGrow: 1,
@@ -745,45 +733,43 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           }}
         >
           {sheetBody}
-        </ScrollView>
+        </KeyboardAwareScrollView>
         {policyModal}
-      </KeyboardAvoidingView>
+      </View>
     );
   }
 
   return (
     <View className="flex-1 bg-[#2563eb]">
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={true}
-          style={{ flex: 1, backgroundColor: '#ffffff' }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 24, backgroundColor: '#ffffff' }}
-        >
-          {/* Header */}
-          <View className="bg-[#2563eb]">
-            <AuthBrandHeader
-              title={HUB_INFO.brandName}
-              subtitle={headerSubtitle}
-              onBack={handleHeaderBack}
-            />
-            <View className="bg-white rounded-t-[28px] h-7" />
-          </View>
+      <KeyboardAwareScrollView
+        scrollRef={scrollRef}
+        lockScrollWhenKeyboardClosed
+        extraScrollPadding={36}
+        showsVerticalScrollIndicator={false}
+        style={{ flex: 1, backgroundColor: '#ffffff' }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24, backgroundColor: '#ffffff' }}
+      >
+        {/* Header */}
+        <View className="bg-[#2563eb]">
+          <AuthBrandHeader
+            title={HUB_INFO.brandName}
+            subtitle={headerSubtitle}
+            onBack={handleHeaderBack}
+          />
+          <View className="bg-white rounded-t-[28px] h-7" />
+        </View>
 
-          {/* Main sheet with curved top transition (locked at rest, scrolls when keyboard opens) */}
-          <View
-            className="flex-1 bg-white px-4"
-            style={{
-              paddingTop: isCompact ? 0 : 4,
-              paddingBottom: isCompact ? 20 : 36,
-            }}
-          >
-            {sheetBody}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        {/* Main sheet with curved top transition (locked at rest, scrolls when keyboard opens) */}
+        <View
+          className="flex-1 bg-white px-4"
+          style={{
+            paddingTop: isCompact ? 0 : 4,
+            paddingBottom: isCompact ? 20 : 36,
+          }}
+        >
+          {sheetBody}
+        </View>
+      </KeyboardAwareScrollView>
 
       {policyModal}
     </View>
