@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
+  BackHandler,
   View,
   Animated,
   Dimensions,
@@ -54,7 +55,7 @@ function runHorizontalShake(anim: Animated.Value) {
 }
 
 export const CreateOrderScreen: React.FC = () => {
-  const { navigateTo, goBack } = useNavigationUi();
+  const { activeScreen, navigateTo } = useNavigationUi();
   const { showToast } = useToast();
   const { customer } = useAuthSession();
   const { orderDraft, updateOrderDraft } = useOrderDraft();
@@ -83,6 +84,20 @@ export const CreateOrderScreen: React.FC = () => {
   const [receiptFeedback, setReceiptFeedback] = useState<string | null>(null);
   const [detailsHighlight, setDetailsHighlight] = useState(false);
   const [detailsFeedback, setDetailsFeedback] = useState<string | null>(null);
+
+  const handleBack = useCallback(() => {
+    navigateTo('home');
+  }, [navigateTo]);
+
+  useEffect(() => {
+    if (activeScreen !== 'create_order') return;
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [activeScreen, handleBack]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -376,7 +391,7 @@ export const CreateOrderScreen: React.FC = () => {
         showBackButton
         centerTitle
         backgroundColor={BRAND_BLUE}
-        onBack={goBack}
+        onBack={handleBack}
         onHelp={() => navigateTo('faq')}
       />
 
