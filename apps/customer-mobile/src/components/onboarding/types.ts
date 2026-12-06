@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export type TutorialPartId =
   | 'home'
   | 'create_order'
@@ -30,6 +32,8 @@ export interface SpotlightStep {
   padding?: number;
   /** Starting spotlight radius as a multiplier of screen height/width before shrinking in. */
   startRadiusFactor?: number;
+  /** Optional rich visual/interactive content rendered inside the callout body below the description. */
+  renderContent?: () => ReactNode;
   /** Called if the user taps directly on the spotlighted target itself. */
   onTargetPress?: () => void;
 }

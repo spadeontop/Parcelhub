@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { ComponentRef, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   BackHandler,
   View,
@@ -15,6 +15,7 @@ import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { useToast } from '../../context/ToastContext';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useOrderDraft } from '../../context/OrderDraftContext';
+import { useSpotlight } from '../../context/SpotlightContext';
 import { useCustomerOrderActions } from '../../hooks/useCustomerOrders';
 import { compressCustomerScreenshot } from '../../utils/imageCompression';
 import { ScreenshotSourceApp } from '../../types/api';
@@ -38,6 +39,11 @@ import {
   SCREEN_TITLES,
   SESSION_EXPIRED_ERROR,
 } from '../../constants/terminology';
+import {
+  ReceiptScreenshotGuidePreview,
+  type SpotlightTargetRect,
+  type SpotlightTourEntry,
+} from '../onboarding';
 
 const BRAND_BLUE = '#215cd4';
 const INITIAL_HEIGHT = Dimensions.get('window').height;
@@ -59,9 +65,12 @@ export const CreateOrderScreen: React.FC = () => {
   const { showToast } = useToast();
   const { customer } = useAuthSession();
   const { orderDraft, updateOrderDraft } = useOrderDraft();
+  const { startTour } = useSpotlight();
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
 
   const scrollViewRef = useRef<KeyboardScrollViewInstance | null>(null);
+  const receiptCardRef = useRef<ComponentRef<typeof View>>(null);
+  const detailsCardRef = useRef<ComponentRef<typeof View>>(null);
   const isMountedRef = useRef(true);
   const receiptShakeAnim = useRef(new Animated.Value(0)).current;
   const detailsShakeAnim = useRef(new Animated.Value(0)).current;
@@ -380,6 +389,72 @@ export const CreateOrderScreen: React.FC = () => {
     !isScanning &&
     Boolean(orderDraft.imageUrl);
 
+  const measureTargetRef = useCallback(
+    (
+      ref: React.RefObject<ComponentRef<typeof View> | null>
+    ): Promise<SpotlightTargetRect | null> =>
+      new Promise((resolve) => {
+        const node = ref.current;
+        if (!node) {
+          resolve(null);
+          return;
+        }
+        node.measureInWindow((x, y, width, height) => {
+          if (width > 0 && height > 0) {
+            resolve({ x, y, width, height });
+          } else {
+            resolve(null);
+          }
+        });
+      }),
+    []
+  );
+
+  const createOrderTourEntries = useMemo<readonly SpotlightTourEntry[]>(
+    () => [
+      {
+        step: {
+          id: 'create-order-receipt',
+          title: 'Upload a Clear Receipt Screenshot',
+          description: `Your screenshot must clearly show the courier ${FIELD_LABELS.trackingNumber} so we can scan and verify your order.`,
+          shape: 'ellipse',
+          placement: 'below',
+          padding: 8,
+          startRadiusFactor: 0.48,
+          renderContent: () => <ReceiptScreenshotGuidePreview />,
+        },
+        measure: () => measureTargetRef(receiptCardRef),
+      },
+      {
+        step: {
+          id: 'create-order-details',
+          title: 'Review Order Details',
+          description: `Once scanned, check your ${FIELD_LABELS.itemName}, ${FIELD_LABELS.recipientName}, and ${FIELD_LABELS.orderTotal}—or mark ${FIELD_LABELS.alreadyPaid}—then confirm and create your order.`,
+          ctaLabel: 'Got It',
+          shape: 'ellipse',
+          placement: 'above',
+          padding: 8,
+        },
+        measure: () => measureTargetRef(detailsCardRef),
+      },
+    ],
+    [measureTargetRef]
+  );
+
+  // Trigger the independent New Order tutorial when entering CreateOrderScreen (test mode)
+  useEffect(() => {
+    if (activeScreen !== 'create_order') return;
+    const timer = setTimeout(() => {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+      startTour({
+        partId: 'create_order',
+        entries: createOrderTourEntries,
+        useMockData: false,
+      });
+    }, 260);
+    return () => clearTimeout(timer);
+  }, [activeScreen, createOrderTourEntries, startTour]);
+
   return (
     <View className="flex-1 bg-[#215cd4]">
       <StatusBar style="light" />
@@ -418,20 +493,22 @@ export const CreateOrderScreen: React.FC = () => {
               bottomLineColor={connectorColor}
               contentPaddingBottom={10}
             >
-              <CreateOrderReceiptCard
-                previewSourceUri={previewSourceUri}
-                isOrderReady={isOrderReady}
-                isPicking={isPicking}
-                isScanning={isScanning}
-                isSubmitting={isSubmitting}
-                canRetry={canRetryScan}
-                missingTrackingApp={missingTrackingApp}
-                isHighlighted={receiptHighlight}
-                feedbackMessage={receiptFeedback}
-                shakeAnim={receiptShakeAnim}
-                onUploadPress={handleUploadPress}
-                onRetryScan={handleRetryScan}
-              />
+              <View ref={receiptCardRef} collapsable={false}>
+                <CreateOrderReceiptCard
+                  previewSourceUri={previewSourceUri}
+                  isOrderReady={isOrderReady}
+                  isPicking={isPicking}
+                  isScanning={isScanning}
+                  isSubmitting={isSubmitting}
+                  canRetry={canRetryScan}
+                  missingTrackingApp={missingTrackingApp}
+                  isHighlighted={receiptHighlight}
+                  feedbackMessage={receiptFeedback}
+                  shakeAnim={receiptShakeAnim}
+                  onUploadPress={handleUploadPress}
+                  onRetryScan={handleRetryScan}
+                />
+              </View>
             </CreateOrderStepRow>
 
             {/* Step 2: Order Details */}
@@ -441,7 +518,8 @@ export const CreateOrderScreen: React.FC = () => {
               isError={detailsHighlight}
               topLineColor={connectorColor}
             >
-              <CreateOrderDetailsCard
+              <View ref={detailsCardRef} collapsable={false}>
+                <CreateOrderDetailsCard
                 isActive={isDetailsActive}
                 isScanning={isScanning}
                 isHighlighted={detailsHighlight}
@@ -504,6 +582,7 @@ export const CreateOrderScreen: React.FC = () => {
                 }}
                 onLockedPress={highlightNeededReceipt}
               />
+              </View>
               </CreateOrderStepRow>
             </View>
 

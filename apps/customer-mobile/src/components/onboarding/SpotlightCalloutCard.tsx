@@ -172,6 +172,8 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
               </View>
 
               <Text style={styles.description}>{step.description}</Text>
+
+              {step.renderContent ? step.renderContent() : null}
             </View>
 
             {/* Soft Tinted Footer Tray with Borderless Primary Blue Action */}

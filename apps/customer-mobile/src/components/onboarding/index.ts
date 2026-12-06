@@ -1,4 +1,5 @@
 export { AnimatedSpotlightOverlay } from './AnimatedSpotlightOverlay';
+export { ReceiptScreenshotGuidePreview } from './ReceiptScreenshotGuidePreview';
 export { SpotlightCalloutCard } from './SpotlightCalloutCard';
 export { TUTORIAL_MOCK_ORDERS } from './tutorialMockData';
 export type {
