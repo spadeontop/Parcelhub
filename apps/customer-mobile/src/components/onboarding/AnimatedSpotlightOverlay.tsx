@@ -24,7 +24,13 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, {
+  Defs,
+  LinearGradient,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
 import { MOTION_EASING } from '../common/motion';
 import { SpotlightCalloutCard } from './SpotlightCalloutCard';
 import { SpotlightStep, SpotlightTargetRect } from './types';
@@ -44,7 +50,7 @@ const BASE_TILE_SIZE = 200;
 const BASE_HALF = BASE_TILE_SIZE / 2; // 100
 const CIRCLE_CLEAR_RADIUS = BASE_HALF * 0.31; // 31.0
 const ELLIPSE_CLEAR_RADIUS = BASE_HALF * 0.54; // 54.0
-const RECT_CLEAR_RADIUS = BASE_HALF * 0.72; // 72.0 (clear inner rounded-rect is 72% of tile; crisp 16% feather band)
+const RECT_CLEAR_RADIUS = BASE_HALF * 0.64; // 64.0 (clear inner box 36..164; smooth 24px gradient feather + 12px solid margin)
 const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.93; // 93.0 (safely inside 88%..100% solid outer ring)
 
 const StaticFeatheredTile = React.memo(() => (
@@ -80,66 +86,53 @@ const StaticFeatheredTile = React.memo(() => (
 ));
 
 /**
- * Builds an evenodd SVG path with an outer 200x200 square and an inner rounded-rect cutout.
- */
-function buildRoundedRectCutoutPath(inset: number, radius: number): string {
-  const x = inset;
-  const y = inset;
-  const w = BASE_TILE_SIZE - inset * 2;
-  const h = BASE_TILE_SIZE - inset * 2;
-  const r = Math.min(radius, w / 2, h / 2);
-  const outer = `M 0 0 H ${BASE_TILE_SIZE} V ${BASE_TILE_SIZE} H 0 Z`;
-  const inner = [
-    `M ${x + r} ${y}`,
-    `H ${x + w - r}`,
-    `A ${r} ${r} 0 0 1 ${x + w} ${y + r}`,
-    `V ${y + h - r}`,
-    `A ${r} ${r} 0 0 1 ${x + w - r} ${y + h}`,
-    `H ${x + r}`,
-    `A ${r} ${r} 0 0 1 ${x} ${y + h - r}`,
-    `V ${y + r}`,
-    `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
-    'Z',
-  ].join(' ');
-  return `${outer} ${inner}`;
-}
-
-/**
  * Static 200x200 feathered rounded-rectangle spotlight tile rasterized ONCE (never redrawn
- * per frame). Single continuous SVG with a 100% solid outer ring (0..12px) so the 4 solid
- * curtains overlap seamlessly with ZERO seams or tic-tac-toe lines.
+ * per frame). Uses 4 native continuous LinearGradients (one per side) inside a single SVG:
+ * - Outer 0..12px (0%..12%): 100% solid SCRIM_HEX seam margin overlapped by the 4 curtains
+ * - 12..36px: pixel-smooth continuous gradient (zero banding, zero FPS cost)
+ * - Corners: Porter-Duff alpha composition `1 - (1-a)(1-b)` naturally forms smooth rounded corners
+ * - Inner 36..164px (64%): 100% transparent clear core for the rectangular card
  */
-const RECT_FEATHER_BANDS: ReadonlyArray<{ d: string; opacity: number }> = (() => {
-  const BAND_COUNT = 14;
-  const INNER_INSET = 28; // 72% clear inner core
-  const OUTER_INSET = 11; // 100% solid outer seam margin from 0..11px
-  const bands: Array<{ d: string; opacity: number }> = [];
-
-  for (let i = 0; i < BAND_COUNT; i += 1) {
-    const t = i / (BAND_COUNT - 1); // 0 = innermost clear edge, 1 = outermost solid edge
-    const inset = INNER_INSET - (INNER_INSET - OUTER_INSET) * t;
-    const radius = 12 + (1 - t) * 4;
-    // Incremental band alpha so cumulative opacity smoothly follows an S-curve to 1.0
-    const layerOpacity = i === BAND_COUNT - 1 ? 1 : 0.14 + t * 0.12;
-    bands.push({
-      d: buildRoundedRectCutoutPath(inset, radius),
-      opacity: layerOpacity,
-    });
-  }
-  return bands;
-})();
-
 const StaticFeatheredRectTile = React.memo(() => (
   <Svg width={BASE_TILE_SIZE} height={BASE_TILE_SIZE} viewBox="0 0 200 200">
-    {RECT_FEATHER_BANDS.map((band, idx) => (
-      <Path
-        key={idx}
-        d={band.d}
-        fill={SCRIM_HEX}
-        fillRule="evenodd"
-        fillOpacity={band.opacity}
-      />
-    ))}
+    <Defs>
+      <LinearGradient id="rectGradTop" x1="0%" y1="0%" x2="0%" y2="100%">
+        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="33%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="48%" stopColor={SCRIM_HEX} stopOpacity="0.82" />
+        <Stop offset="66%" stopColor={SCRIM_HEX} stopOpacity="0.45" />
+        <Stop offset="84%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
+        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="0" />
+      </LinearGradient>
+      <LinearGradient id="rectGradBottom" x1="0%" y1="100%" x2="0%" y2="0%">
+        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="33%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="48%" stopColor={SCRIM_HEX} stopOpacity="0.82" />
+        <Stop offset="66%" stopColor={SCRIM_HEX} stopOpacity="0.45" />
+        <Stop offset="84%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
+        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="0" />
+      </LinearGradient>
+      <LinearGradient id="rectGradLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="33%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="48%" stopColor={SCRIM_HEX} stopOpacity="0.82" />
+        <Stop offset="66%" stopColor={SCRIM_HEX} stopOpacity="0.45" />
+        <Stop offset="84%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
+        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="0" />
+      </LinearGradient>
+      <LinearGradient id="rectGradRight" x1="100%" y1="0%" x2="0%" y2="0%">
+        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="33%" stopColor={SCRIM_HEX} stopOpacity="1" />
+        <Stop offset="48%" stopColor={SCRIM_HEX} stopOpacity="0.82" />
+        <Stop offset="66%" stopColor={SCRIM_HEX} stopOpacity="0.45" />
+        <Stop offset="84%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
+        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="0" />
+      </LinearGradient>
+    </Defs>
+    <Rect x="0" y="0" width={BASE_TILE_SIZE} height={36} fill="url(#rectGradTop)" />
+    <Rect x="0" y={BASE_TILE_SIZE - 36} width={BASE_TILE_SIZE} height={36} fill="url(#rectGradBottom)" />
+    <Rect x="0" y="0" width={36} height={BASE_TILE_SIZE} fill="url(#rectGradLeft)" />
+    <Rect x={BASE_TILE_SIZE - 36} y="0" width={36} height={BASE_TILE_SIZE} fill="url(#rectGradRight)" />
   </Svg>
 ));
 
@@ -375,54 +368,73 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
           easing: MOTION_EASING.easeOut,
         });
 
-        // 2. Contract wide feathered beam smoothly onto target, then soft breath
-        tileScaleX.value = withSequence(
-          withDelay(
+        // 2. Contract wide feathered beam smoothly onto target.
+        // Only apply subtle idle breath to circular targets (FABs); keep rectangular cards rock-steady.
+        const shouldPulse = step.shape !== 'rect';
+        if (shouldPulse) {
+          tileScaleX.value = withSequence(
+            withDelay(
+              40,
+              withTiming(nextScaleX, {
+                duration: 620,
+                easing: FOCUS_EASING,
+              })
+            ),
+            withRepeat(
+              withSequence(
+                withTiming(nextScaleX * 1.045, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                }),
+                withTiming(nextScaleX, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                })
+              ),
+              -1,
+              false
+            )
+          );
+
+          tileScaleY.value = withSequence(
+            withDelay(
+              40,
+              withTiming(nextScaleY, {
+                duration: 620,
+                easing: FOCUS_EASING,
+              })
+            ),
+            withRepeat(
+              withSequence(
+                withTiming(nextScaleY * 1.045, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                }),
+                withTiming(nextScaleY, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                })
+              ),
+              -1,
+              false
+            )
+          );
+        } else {
+          tileScaleX.value = withDelay(
             40,
             withTiming(nextScaleX, {
-              duration: 620,
+              duration: 520,
               easing: FOCUS_EASING,
             })
-          ),
-          withRepeat(
-            withSequence(
-              withTiming(nextScaleX * 1.045, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              }),
-              withTiming(nextScaleX, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              })
-            ),
-            -1,
-            false
-          )
-        );
-
-        tileScaleY.value = withSequence(
-          withDelay(
+          );
+          tileScaleY.value = withDelay(
             40,
             withTiming(nextScaleY, {
-              duration: 620,
+              duration: 520,
               easing: FOCUS_EASING,
             })
-          ),
-          withRepeat(
-            withSequence(
-              withTiming(nextScaleY * 1.045, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              }),
-              withTiming(nextScaleY, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              })
-            ),
-            -1,
-            false
-          )
-        );
+          );
+        }
 
         // 3. Reveal speech bubble cleanly as the spotlight locks on
         cardProgress.value = withDelay(
@@ -445,47 +457,59 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
           easing: FOCUS_EASING,
         });
 
-        tileScaleX.value = withSequence(
-          withTiming(nextScaleX, {
-            duration: 420,
-            easing: FOCUS_EASING,
-          }),
-          withRepeat(
-            withSequence(
-              withTiming(nextScaleX * 1.045, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              }),
-              withTiming(nextScaleX, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              })
-            ),
-            -1,
-            false
-          )
-        );
+        const shouldPulse = step.shape !== 'rect';
+        if (shouldPulse) {
+          tileScaleX.value = withSequence(
+            withTiming(nextScaleX, {
+              duration: 420,
+              easing: FOCUS_EASING,
+            }),
+            withRepeat(
+              withSequence(
+                withTiming(nextScaleX * 1.045, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                }),
+                withTiming(nextScaleX, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                })
+              ),
+              -1,
+              false
+            )
+          );
 
-        tileScaleY.value = withSequence(
-          withTiming(nextScaleY, {
+          tileScaleY.value = withSequence(
+            withTiming(nextScaleY, {
+              duration: 420,
+              easing: FOCUS_EASING,
+            }),
+            withRepeat(
+              withSequence(
+                withTiming(nextScaleY * 1.045, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                }),
+                withTiming(nextScaleY, {
+                  duration: 1400,
+                  easing: MOTION_EASING.easeInOut,
+                })
+              ),
+              -1,
+              false
+            )
+          );
+        } else {
+          tileScaleX.value = withTiming(nextScaleX, {
             duration: 420,
             easing: FOCUS_EASING,
-          }),
-          withRepeat(
-            withSequence(
-              withTiming(nextScaleY * 1.045, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              }),
-              withTiming(nextScaleY, {
-                duration: 1400,
-                easing: MOTION_EASING.easeInOut,
-              })
-            ),
-            -1,
-            false
-          )
-        );
+          });
+          tileScaleY.value = withTiming(nextScaleY, {
+            duration: 420,
+            easing: FOCUS_EASING,
+          });
+        }
 
         cardProgress.value = withDelay(
           260,
