@@ -9,6 +9,7 @@ const V1_PUSH_ENABLED_KEY = 'parcelhub_v1_push_notifications_enabled';
 const V1_REGISTRATION_DRAFT_KEY = 'parcelhub_v1_registration_draft';
 const V1_LAST_RECIPIENT_NAME_KEY = 'parcelhub_v1_last_recipient_name';
 const V1_READ_NOTIFICATIONS_PREFIX = 'parcelhub_v1_read_notifications.';
+const V1_SEEN_TUTORIALS_PREFIX = 'parcelhub_v1_seen_tutorials.';
 
 export type RegistrationDraft = {
   currentStep: 1 | 2 | 3;
@@ -58,6 +59,20 @@ const storageAdapter = {
 };
 
 let readNotificationWriteQueue = Promise.resolve();
+let seenTutorialWriteQueue = Promise.resolve();
+
+async function loadSeenTutorialParts(customerId: string): Promise<string[]> {
+  const raw = await storageAdapter.getItem(V1_SEEN_TUTORIALS_PREFIX + customerId);
+  if (!raw) return [];
+  try {
+    const parts: unknown = JSON.parse(raw);
+    return Array.isArray(parts)
+      ? parts.filter((part): part is string => typeof part === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 async function loadReadNotificationIds(customerId: string): Promise<string[]> {
   const raw = await storageAdapter.getItem(V1_READ_NOTIFICATIONS_PREFIX + customerId);
@@ -89,6 +104,32 @@ export const v1Storage = {
       }
     });
     return readNotificationWriteQueue;
+  },
+
+  async getSeenTutorials(customerId: string): Promise<string[]> {
+    await seenTutorialWriteQueue;
+    return loadSeenTutorialParts(customerId);
+  },
+
+  markTutorialSeen(customerId: string, partId: string): Promise<void> {
+    seenTutorialWriteQueue = seenTutorialWriteQueue.then(async () => {
+      const stored = new Set(await loadSeenTutorialParts(customerId));
+      if (!stored.has(partId)) {
+        stored.add(partId);
+        await storageAdapter.setItem(
+          V1_SEEN_TUTORIALS_PREFIX + customerId,
+          JSON.stringify([...stored])
+        );
+      }
+    });
+    return seenTutorialWriteQueue;
+  },
+
+  clearSeenTutorials(customerId: string): Promise<void> {
+    seenTutorialWriteQueue = seenTutorialWriteQueue.then(async () => {
+      await storageAdapter.deleteItem(V1_SEEN_TUTORIALS_PREFIX + customerId);
+    });
+    return seenTutorialWriteQueue;
   },
 
   async getPreAuthToken(): Promise<JWTToken | null> {
