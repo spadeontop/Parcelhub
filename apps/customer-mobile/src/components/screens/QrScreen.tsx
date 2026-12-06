@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  StyleSheet,
   BackHandler,
   Platform,
   RefreshControl,
@@ -47,26 +46,20 @@ import {
 
 const AnimatedCheckPath = Animated.createAnimatedComponent(Path);
 const feedbackEase = Easing.bezier(0.25, 0.1, 0.25, 1);
-const saveButtonStyles = StyleSheet.create({
-  layer: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 21,
-  },
-});
-
 function QrSaveButton({ saving, saved, onPress }: {
   saving: boolean;
   saved: boolean;
   onPress: () => void;
 }) {
   const idle = !saving && !saved;
-  const pressed = useSharedValue(false);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const collapse = useSharedValue(0);
   const spin = useSharedValue(0);
-  const checkOffset = useSharedValue(22);
+  const checkOffset = useSharedValue(24);
+
+  useEffect(() => {
+    collapse.set(withTiming(idle ? 0 : 1, { duration: 350, easing: MOTION_EASING.standard }));
+  }, [collapse, idle]);
 
   useEffect(() => {
     spin.set(saving ? withRepeat(withTiming(360, { duration: 700, easing: Easing.linear }), -1) : 0);
@@ -75,48 +68,37 @@ function QrSaveButton({ saving, saved, onPress }: {
 
   useEffect(() => {
     checkOffset.set(saved
-      ? withDelay(100, withTiming(0, { duration: 360, easing: MOTION_EASING.standard }))
-      : 22);
+      ? withDelay(80, withTiming(0, { duration: 350, easing: feedbackEase }))
+      : 24);
     return () => cancelAnimation(checkOffset);
   }, [saved, checkOffset]);
 
-  const buttonStyle = useAnimatedStyle(() => ({
-    backgroundColor: withTiming(saved ? '#16a34a' : saving ? '#18181b' : '#ffffff', {
-      duration: 320, easing: MOTION_EASING.standard,
-    }),
-    transform: [{
-      scale: withTiming(idle && pressed.get() ? 0.98 : 1, {
-        duration: 140, easing: MOTION_EASING.standard,
+  const buttonStyle = useAnimatedStyle(() => {
+    const progress = collapse.get();
+    return {
+      width: availableWidth > 0 ? availableWidth + (48 - availableWidth) * progress : '100%',
+      height: 52 - 4 * progress,
+      borderRadius: 12 + 12 * progress,
+      borderColor: withTiming(idle ? '#215cd426' : '#215cd400', { duration: 300, easing: feedbackEase }),
+      backgroundColor: withTiming(saved ? '#16a34a' : saving ? '#18181b' : '#ffffff', {
+        duration: 300, easing: feedbackEase,
       }),
-    }],
-  }));
-  const idleStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(idle ? 1 : 0, { duration: 220, easing: feedbackEase }),
-    transform: [{ translateY: withTiming(idle ? 0 : -10, { duration: 280, easing: MOTION_EASING.standard }) }],
-  }));
-  const loadingStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(saving ? 1 : 0, { duration: 220, easing: feedbackEase }),
-    transform: [{ translateY: withTiming(saving ? 0 : 10, { duration: 280, easing: MOTION_EASING.standard }) }],
-  }));
-  const successStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(saved ? 1 : 0, { duration: 220, easing: feedbackEase }),
-    transform: [{ scale: withTiming(saved ? 1 : 0.9, { duration: 280, easing: MOTION_EASING.standard }) }],
-  }));
+    };
+  });
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: spin.get() + 'deg' }] }));
   const checkProps = useAnimatedProps(() => ({ strokeDashoffset: checkOffset.get() }));
 
   return (
     <TouchableOpacity
-      activeOpacity={1}
+      activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityLabel={saved ? PASS_COPY.savedToGallery : saving ? PASS_COPY.savingToGallery : ACTION_LABELS.savePassToGallery}
       accessibilityState={{ busy: saving, disabled: !idle }}
       accessibilityLiveRegion="polite"
       onPress={onPress}
-      onPressIn={() => pressed.set(true)}
-      onPressOut={() => pressed.set(false)}
+      onLayout={(event) => setAvailableWidth(event.nativeEvent.layout.width)}
       disabled={!idle}
-      className="w-full"
+      className="min-h-[52px] w-full items-center justify-center"
       style={idle ? {
         shadowColor: '#215cd4',
         shadowOffset: { width: 0, height: 2 },
@@ -128,45 +110,36 @@ function QrSaveButton({ saving, saved, onPress }: {
       <Animated.View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
-        className="overflow-hidden rounded-xl border border-[#215cd426] px-[21px] py-[15px]"
+        className="flex-row items-center justify-center gap-2.5 overflow-hidden border"
         style={buttonStyle}
       >
-        <Text className="text-center text-sm font-semibold leading-5 opacity-0">
-          {ACTION_LABELS.savePassToGallery}
-        </Text>
-        <Animated.View pointerEvents="none" style={[saveButtonStyles.layer, idleStyle]}>
-          <DownloadIcon size={16} color="#215cd4" strokeWidth={1.33} />
-          <Text className="shrink text-center text-sm font-semibold leading-5 text-[#1e1e1e]">
-            {ACTION_LABELS.savePassToGallery}
-          </Text>
-        </Animated.View>
-        <Animated.View pointerEvents="none" style={[saveButtonStyles.layer, loadingStyle]}>
-          <Animated.View style={spinStyle}>
-            <Svg width={18} height={18} viewBox="0 0 18 18" fill="none">
-              <Circle cx={9} cy={9} r={8} stroke="#ffffff40" strokeWidth={2} />
-              <Path d="M3.34 3.34a8 8 0 0 1 11.32 0" stroke="#ffffff" strokeWidth={2} />
-            </Svg>
-          </Animated.View>
-          <Text className="text-center text-[14.5px] font-semibold leading-5 text-white">
-            {PASS_COPY.savingToGallery}
-          </Text>
-        </Animated.View>
-        <Animated.View pointerEvents="none" style={[saveButtonStyles.layer, successStyle]}>
-          <Svg width={18} height={18} viewBox="0 0 20 20" fill="none">
+        {saved ? (
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
             <AnimatedCheckPath
               animatedProps={checkProps}
-              d="M4.5 10.5L8.2 14.2L15.8 6.5"
+              d="M5 13l4 4L19 7"
               stroke="#ffffff"
-              strokeWidth={2.25}
+              strokeWidth={2.3}
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeDasharray={22}
+              strokeDasharray={24}
             />
           </Svg>
-          <Text className="text-center text-[14.5px] font-semibold leading-5 text-white">
-            {PASS_COPY.savedToGallery}
-          </Text>
-        </Animated.View>
+        ) : saving ? (
+          <Animated.View style={spinStyle}>
+            <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
+              <Circle cx={10} cy={10} r={9} stroke="#ffffff40" strokeWidth={2} />
+              <Path d="M3.64 3.64a9 9 0 0 1 12.72 0" stroke="#ffffff" strokeWidth={2} />
+            </Svg>
+          </Animated.View>
+        ) : (
+          <>
+            <DownloadIcon size={16} color="#215cd4" strokeWidth={1.33} />
+            <Text className="shrink text-center text-sm font-semibold leading-5 text-[#1e1e1e]">
+              {ACTION_LABELS.savePassToGallery}
+            </Text>
+          </>
+        )}
       </Animated.View>
     </TouchableOpacity>
   );
