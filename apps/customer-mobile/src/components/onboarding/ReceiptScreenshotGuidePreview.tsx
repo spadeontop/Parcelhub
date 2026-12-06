@@ -1,6 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { FIELD_LABELS } from '../../constants/terminology';
+import { MOTION_EASING } from '../common/motion';
 
 export type ReceiptGuideProvider = 'shopee' | 'tiktok' | 'lazada';
 
@@ -41,8 +48,8 @@ interface ReceiptScreenshotGuidePreviewProps {
 
 /**
  * Full-width zoomed receipt screenshot preview with synced Shopee / TikTok / Lazada toggle.
- * Both Bad and Good image layers stay mounted and swap purely via zIndex/opacity so
- * switching steps never triggers layout reflow or image remount flicker.
+ * Both Bad and Good image layers stay mounted and crossfade via zIndex/opacity while the
+ * frame border smoothly transitions between red (#ef4444) and emerald (#10b981).
  */
 export const ReceiptScreenshotGuidePreview: React.FC<
   ReceiptScreenshotGuidePreviewProps
@@ -50,14 +57,39 @@ export const ReceiptScreenshotGuidePreview: React.FC<
   const [provider, setProvider] =
     useState<ReceiptGuideProvider>(sharedGuideProvider);
 
+  const isGood = variant === 'good';
+  const goodProgress = useSharedValue(isGood ? 1 : 0);
+
+  useEffect(() => {
+    goodProgress.value = withTiming(isGood ? 1 : 0, {
+      duration: 240,
+      easing: MOTION_EASING.standard,
+    });
+  }, [goodProgress, isGood]);
+
   const handleSelectProvider = (next: ReceiptGuideProvider) => {
     sharedGuideProvider = next;
     setProvider(next);
   };
 
+  const animatedFrameStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(
+      goodProgress.value,
+      [0, 1],
+      ['#ef4444', '#10b981']
+    ),
+  }));
+
+  const animatedGoodLayerStyle = useAnimatedStyle(() => ({
+    opacity: goodProgress.value,
+  }));
+
+  const animatedBadLayerStyle = useAnimatedStyle(() => ({
+    opacity: 1 - goodProgress.value,
+  }));
+
   const activeGuide =
     PROVIDER_GUIDES.find((g) => g.key === provider) ?? PROVIDER_GUIDES[0];
-  const isGood = variant === 'good';
 
   return (
     <View style={styles.container}>
@@ -83,23 +115,23 @@ export const ReceiptScreenshotGuidePreview: React.FC<
         })}
       </View>
 
-      {/* Stacked Bad + Good Image Layers (switched via zIndex/opacity, zero remount) */}
-      <View style={styles.imageStack}>
-        <View
+      {/* Stacked Bad + Good Image Layers with Smooth Border Color Transition */}
+      <Animated.View style={[styles.imageFrame, animatedFrameStyle]}>
+        <Animated.View
           style={[
-            styles.mockBox,
-            styles.badBox,
-            { zIndex: isGood ? 1 : 2, opacity: isGood ? 0 : 1 },
+            styles.mockLayer,
+            { zIndex: isGood ? 1 : 2 },
+            animatedBadLayerStyle,
           ]}
         />
-        <View
+        <Animated.View
           style={[
-            styles.mockBox,
-            styles.goodBox,
-            { zIndex: isGood ? 2 : 1, opacity: isGood ? 1 : 0 },
+            styles.mockLayer,
+            { zIndex: isGood ? 2 : 1 },
+            animatedGoodLayerStyle,
           ]}
         />
-      </View>
+      </Animated.View>
 
       {/* Label + Concise Description directly below the image (constant height) */}
       <View style={styles.captionBlock}>
@@ -149,27 +181,23 @@ const styles = StyleSheet.create({
     fontFamily: 'GoogleSans-Bold',
     color: '#0f172a',
   },
-  imageStack: {
+  imageFrame: {
     position: 'relative',
     width: '100%',
     height: 176,
     marginTop: 10,
+    borderRadius: 12,
+    borderWidth: 1.75,
+    backgroundColor: '#000000',
+    overflow: 'hidden',
   },
-  mockBox: {
+  mockLayer: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: 12,
     backgroundColor: '#000000',
-    borderWidth: 1.5,
-  },
-  goodBox: {
-    borderColor: '#10b981',
-  },
-  badBox: {
-    borderColor: '#ef4444',
   },
   captionBlock: {
     marginTop: 8,

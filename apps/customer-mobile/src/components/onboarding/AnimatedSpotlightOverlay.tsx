@@ -30,7 +30,7 @@ import { SpotlightCalloutCard } from './SpotlightCalloutCard';
 import { SpotlightStep, SpotlightTargetRect } from './types';
 
 const SCRIM_HEX = '#0f172a';
-const SCRIM_TARGET_OPACITY = 0.78;
+const SCRIM_TARGET_OPACITY = 0.82;
 const FOCUS_EASING = Easing.bezier(0.16, 1, 0.3, 1);
 
 /**
@@ -43,7 +43,7 @@ const FOCUS_EASING = Easing.bezier(0.16, 1, 0.3, 1);
 const BASE_TILE_SIZE = 200;
 const BASE_HALF = BASE_TILE_SIZE / 2; // 100
 const CIRCLE_CLEAR_RADIUS = BASE_HALF * 0.31; // 31.0
-const ELLIPSE_CLEAR_RADIUS = BASE_HALF * 0.44; // 44.0 (softly frames wide cards without over-exposing neighbors)
+const ELLIPSE_CLEAR_RADIUS = BASE_HALF * 0.54; // 54.0 (tight, emphasized focus around wide cards)
 const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.93; // 93.0 (safely inside 88%..100% solid ring)
 
 const StaticFeatheredTile = React.memo(() => (
@@ -264,8 +264,19 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       isClosingRef.current = false;
       setIsRendered(true);
 
-      // Same target card (e.g. Bad -> Good screenshot step): keep bubble & spotlight rock-solid in place
+      // Same target card (e.g. Bad -> Good screenshot step): keep bubble steady,
+      // but smoothly ease spotlight size/position if the underlying card resized.
       if (isSameTarget) {
+        focusCx.value = withTiming(nextCx, { duration: 240, easing: FOCUS_EASING });
+        focusCy.value = withTiming(nextCy, { duration: 240, easing: FOCUS_EASING });
+        tileScaleX.value = withTiming(nextScaleX, {
+          duration: 240,
+          easing: FOCUS_EASING,
+        });
+        tileScaleY.value = withTiming(nextScaleY, {
+          duration: 240,
+          easing: FOCUS_EASING,
+        });
         return;
       }
 

@@ -6,10 +6,12 @@ import {
   View,
 } from 'react-native';
 import Animated, {
+  LinearTransition,
   SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+import { MOTION_EASING } from '../common/motion';
 import { SpotlightStep } from './types';
 
 interface SpotlightCalloutCardProps {
@@ -46,6 +48,10 @@ const GAP_ELLIPSE = 18;
 const BLEED_X = 14;
 const BLEED_TOP = 18;
 const BLEED_BOTTOM = 18;
+
+const CARD_LAYOUT_TRANSITION = LinearTransition.duration(220).easing(
+  MOTION_EASING.standard
+);
 
 export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   step,
@@ -162,8 +168,8 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
         )}
 
         {/* Outer shadow surface separated from inner overflow-hidden radius to prevent Android corner clipping */}
-        <View style={styles.shadowShell}>
-          <View style={styles.cardClip}>
+        <Animated.View layout={CARD_LAYOUT_TRANSITION} style={styles.shadowShell}>
+          <Animated.View layout={CARD_LAYOUT_TRANSITION} style={styles.cardClip}>
             {/* Pure Typography Body Section (no icons, no pills) */}
             <View style={styles.bodySection}>
               <View style={styles.titleRow}>
@@ -219,8 +225,8 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
-        </View>
+          </Animated.View>
+        </Animated.View>
 
         {/* Downward SVG Caret matched to footerTray (#f8fafc) when placed above target */}
         {resolvedPlacement === 'above' && (
