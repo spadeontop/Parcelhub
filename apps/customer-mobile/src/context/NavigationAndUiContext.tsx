@@ -8,7 +8,7 @@ import React, {
   useEffect,
   ReactNode,
 } from 'react';
-import { BackHandler } from 'react-native';
+import { Animated, BackHandler, Text, View } from 'react-native';
 import { TransactionFilter } from '../types/api';
 
 export type ScreenId =
@@ -99,6 +99,9 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   activeScreenRef.current = activeScreen;
 
   const lastHomeBackPressRef = useRef<number>(0);
+  const exitPromptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showExitPrompt, setShowExitPrompt] = useState<boolean>(false);
+  const exitPromptOpacity = useRef(new Animated.Value(0)).current;
 
   const selectedOrderIdRef = useRef<string | null>(selectedOrderId);
   selectedOrderIdRef.current = selectedOrderId;
@@ -231,11 +234,28 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   }, []);
 
   useEffect(() => {
+    const clearExitPrompt = () => {
+      if (exitPromptTimerRef.current) {
+        clearTimeout(exitPromptTimerRef.current);
+        exitPromptTimerRef.current = null;
+      }
+      Animated.timing(exitPromptOpacity, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) {
+          setShowExitPrompt(false);
+        }
+      });
+    };
+
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       const current = activeScreenRef.current;
 
       if (current === 'transactions' || current === 'notifications' || current === 'profile') {
         lastHomeBackPressRef.current = 0;
+        clearExitPrompt();
         resetNavigationTo('home');
         return true;
       }
@@ -244,17 +264,34 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
         const now = Date.now();
         if (now - lastHomeBackPressRef.current <= 2000) {
           lastHomeBackPressRef.current = 0;
+          clearExitPrompt();
           BackHandler.exitApp();
           return true;
         }
         lastHomeBackPressRef.current = now;
+        setShowExitPrompt(true);
+        Animated.timing(exitPromptOpacity, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }).start();
+        if (exitPromptTimerRef.current) {
+          clearTimeout(exitPromptTimerRef.current);
+        }
+        exitPromptTimerRef.current = setTimeout(() => {
+          exitPromptTimerRef.current = null;
+          clearExitPrompt();
+        }, 2000);
         return true;
       }
 
       return false;
     });
 
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      clearExitPrompt();
+    };
   }, [resetNavigationTo]);
 
   const resetNavigationState = useCallback(() => {
@@ -309,7 +346,36 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   );
 
   return (
-    <NavigationAndUiContext.Provider value={value}>{children}</NavigationAndUiContext.Provider>
+    <NavigationAndUiContext.Provider value={value}>
+      {children}
+      {showExitPrompt && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: 84,
+            left: 0,
+            right: 0,
+            alignItems: 'center',
+            zIndex: 100,
+            opacity: exitPromptOpacity,
+          }}
+        >
+          <View
+            style={{
+              backgroundColor: 'rgba(15, 23, 42, 0.85)',
+              paddingHorizontal: 14,
+              paddingVertical: 7,
+              borderRadius: 999,
+            }}
+          >
+            <Text style={{ color: '#f8fafc', fontSize: 12, fontWeight: '500' }}>
+              Press back again to exit
+            </Text>
+          </View>
+        </Animated.View>
+      )}
+    </NavigationAndUiContext.Provider>
   );
 };
 
