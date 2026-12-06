@@ -1,9 +1,10 @@
 name: Build Mobile APK
 
 # Triggered either:
-#   1. On-demand via the GitHub Actions tab ("Run workflow" button) — supports targeting
-#      any branch (default: dev), test/prerelease/production modes, R8/ABI/cache presets,
-#      auto-numbered prerelease labels, and comma-separated env overrides.
+#   1. On-demand via the GitHub Actions tab ("Run workflow" button) — builds the
+#      searchable "Use workflow from" branch (with an optional branch/ref override),
+#      test/prerelease/production modes, R8/ABI/cache presets, auto-numbered
+#      prerelease labels, and comma-separated env overrides.
 #   2. Automatically when you push a version tag: `customer-v*` or `staff-v*`.
 #
 # Customer and Staff apps maintain completely independent versions & tags:
@@ -12,6 +13,11 @@ name: Build Mobile APK
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: 'Branch or ref override (leave blank to use "Use workflow from" above)'
+        required: false
+        type: string
+        default: ''
       app:
         description: 'Mobile app to build'
         required: true
@@ -21,11 +27,6 @@ on:
           - customer
           - staff
           - both
-      branch:
-        description: 'Branch or git ref to build (default: dev)'
-        required: true
-        type: string
-        default: 'dev'
       release_mode:
         description: 'test = Artifact only | prerelease = GitHub Pre-release | production = Public Release'
         required: true
@@ -141,9 +142,9 @@ jobs:
             SKIP_TYPECHECK="false"
           else
             TARGET_APP="${INPUT_APP:-customer}"
-            TARGET_REF="$(printf '%s' "${INPUT_BRANCH:-dev}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            TARGET_REF="$(printf '%s' "${INPUT_BRANCH:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
             if [ -z "$TARGET_REF" ]; then
-              TARGET_REF="dev"
+              TARGET_REF="${REF_NAME:-dev}"
             fi
             RELEASE_MODE="${INPUT_RELEASE_MODE:-test}"
             if [ "$RELEASE_MODE" = "test" ]; then
