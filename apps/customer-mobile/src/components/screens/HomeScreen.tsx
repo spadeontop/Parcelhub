@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -30,6 +30,11 @@ import {
   ORDER_FALLBACKS,
   SECTION_TITLES,
 } from '../../constants/terminology';
+import {
+  AnimatedSpotlightOverlay,
+  type SpotlightStep,
+  type SpotlightTargetRect,
+} from '../onboarding';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
@@ -94,11 +99,17 @@ const MovingTruckIcon: React.FC<{
 );
 
 export const HomeScreen: React.FC = () => {
-  const { navigateTo } = useNavigationUi();
+  const { navigateTo, activeScreen } = useNavigationUi();
   const { showToast } = useToast();
-  const { customer, refetchProfile } = useAuthSession();
+  const { customer, refetchProfile, authToken, sessionStatus } = useAuthSession();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
+
+  // Iterative test trigger: always fires the animated spotlight once per login/MPIN session
+  const fabRef = useRef<View>(null);
+  const triggeredForTokenRef = useRef<string | null>(null);
+  const [fabSpotlightRect, setFabSpotlightRect] = useState<SpotlightTargetRect | null>(null);
+  const [isSpotlightVisible, setIsSpotlightVisible] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -180,7 +191,7 @@ export const HomeScreen: React.FC = () => {
     [navigateTo]
   );
 
-  const handleCreateOrder = () => {
+  const handleCreateOrder = useCallback(() => {
     if (isBlacklisted) {
       showToast(
         customer?.blacklistReason ||
@@ -189,7 +200,57 @@ export const HomeScreen: React.FC = () => {
       return;
     }
     navigateTo('create_order');
-  };
+  }, [customer?.blacklistReason, isBlacklisted, navigateTo, showToast]);
+
+  // Hardcoded test trigger: re-arm on sign-out/MPIN-lock, fire once Home settles after login/MPIN
+  useEffect(() => {
+    if (sessionStatus !== 'authenticated' || !authToken) {
+      triggeredForTokenRef.current = null;
+      setIsSpotlightVisible(false);
+      return;
+    }
+
+    if (
+      activeScreen !== 'home' ||
+      isInitialLoading ||
+      triggeredForTokenRef.current === authToken
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        fabRef.current?.measureInWindow((x, y, width, height) => {
+          if (cancelled || width <= 0 || height <= 0) return;
+          triggeredForTokenRef.current = authToken;
+          setFabSpotlightRect({ x, y, width, height });
+          setIsSpotlightVisible(true);
+        });
+      });
+    }, 280);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeScreen, authToken, isInitialLoading, sessionStatus]);
+
+  const createOrderSpotlightStep = useMemo<SpotlightStep>(
+    () => ({
+      id: 'home-create-order-fab',
+      badge: 'Quick Tip',
+      title: 'Create a New Order',
+      description:
+        'Tap the + button anytime to upload your delivery receipt and start tracking an incoming parcel.',
+      ctaLabel: 'Got It',
+      padding: 10,
+      startRadiusFactor: 0.44,
+      onTargetPress: handleCreateOrder,
+    }),
+    [handleCreateOrder]
+  );
 
   const summaryBuckets: ReadonlyArray<{
     filter: TransactionFilter;
@@ -470,34 +531,49 @@ export const HomeScreen: React.FC = () => {
           {isInitialLoading ? (
             <HomeFabSkeleton />
           ) : (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={handleCreateOrder}
-              accessibilityLabel={ACTION_LABELS.newOrder}
-              className="absolute w-14 h-14 rounded-full bg-[#2563eb] items-center justify-center"
-              style={[
-                HOME_FAB_SHADOW,
-                {
-                  right: 20,
-                  bottom: 88,
-                  zIndex: 60,
-                  opacity: isBlacklisted ? 0.5 : 1,
-                },
-              ]}
+            <View
+              ref={fabRef}
+              collapsable={false}
+              style={{
+                position: 'absolute',
+                right: 20,
+                bottom: 88,
+                zIndex: 60,
+              }}
             >
-              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 5v14M5 12h14"
-                  stroke="#ffffff"
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                />
-              </Svg>
-            </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handleCreateOrder}
+                accessibilityLabel={ACTION_LABELS.newOrder}
+                className="w-14 h-14 rounded-full bg-[#2563eb] items-center justify-center"
+                style={[
+                  HOME_FAB_SHADOW,
+                  {
+                    opacity: isBlacklisted ? 0.5 : 1,
+                  },
+                ]}
+              >
+                <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M12 5v14M5 12h14"
+                    stroke="#ffffff"
+                    strokeWidth={2.5}
+                    strokeLinecap="round"
+                  />
+                </Svg>
+              </TouchableOpacity>
+            </View>
           )}
         </SkeletonGroup>
 
       </View>
+
+      <AnimatedSpotlightOverlay
+        visible={isSpotlightVisible}
+        targetRect={fabSpotlightRect}
+        step={createOrderSpotlightStep}
+        onDismiss={() => setIsSpotlightVisible(false)}
+      />
     </View>
   );
 };
