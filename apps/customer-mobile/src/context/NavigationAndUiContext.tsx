@@ -99,10 +99,8 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   const activeScreenRef = useRef<ScreenId>(activeScreen);
   activeScreenRef.current = activeScreen;
 
-  const lastHomeBackPressRef = useRef<number>(0);
-  const exitPromptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showExitPrompt, setShowExitPrompt] = useState<boolean>(false);
-  const exitPromptOpacity = useRef(new Animated.Value(0)).current;
+  const [exitPromptOpacity] = useState(() => new Animated.Value(0));
 
   const selectedOrderIdRef = useRef<string | null>(selectedOrderId);
   selectedOrderIdRef.current = selectedOrderId;
@@ -235,10 +233,17 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   }, []);
 
   useEffect(() => {
+    const canExit =
+      activeScreen === 'home' || activeScreen === 'login' || activeScreen === 'mpin_login';
+    if (!canExit && !TOP_LEVEL_SCREENS.includes(activeScreen)) return;
+
+    let lastBackPress = 0;
+    let exitPromptTimer: ReturnType<typeof setTimeout> | null = null;
     const clearExitPrompt = () => {
-      if (exitPromptTimerRef.current) {
-        clearTimeout(exitPromptTimerRef.current);
-        exitPromptTimerRef.current = null;
+      lastBackPress = 0;
+      if (exitPromptTimer) {
+        clearTimeout(exitPromptTimer);
+        exitPromptTimer = null;
       }
       Animated.timing(exitPromptOpacity, {
         toValue: 0,
@@ -252,48 +257,34 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
     };
 
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      const current = activeScreenRef.current;
-
-      if (current === 'transactions' || current === 'notifications' || current === 'profile') {
-        lastHomeBackPressRef.current = 0;
-        clearExitPrompt();
+      if (!canExit) {
         resetNavigationTo('home');
         return true;
       }
 
-      if (current === 'home' || current === 'login') {
-        const now = Date.now();
-        if (now - lastHomeBackPressRef.current <= 2000) {
-          lastHomeBackPressRef.current = 0;
-          clearExitPrompt();
-          BackHandler.exitApp();
-          return true;
-        }
-        lastHomeBackPressRef.current = now;
-        setShowExitPrompt(true);
-        Animated.timing(exitPromptOpacity, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: true,
-        }).start();
-        if (exitPromptTimerRef.current) {
-          clearTimeout(exitPromptTimerRef.current);
-        }
-        exitPromptTimerRef.current = setTimeout(() => {
-          exitPromptTimerRef.current = null;
-          clearExitPrompt();
-        }, 2000);
+      const now = Date.now();
+      if (exitPromptTimer && now - lastBackPress <= 2000) {
+        clearExitPrompt();
+        BackHandler.exitApp();
         return true;
       }
-
-      return false;
+      lastBackPress = now;
+      setShowExitPrompt(true);
+      Animated.timing(exitPromptOpacity, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: true,
+      }).start();
+      if (exitPromptTimer) clearTimeout(exitPromptTimer);
+      exitPromptTimer = setTimeout(clearExitPrompt, 2000);
+      return true;
     });
 
     return () => {
       subscription.remove();
-      clearExitPrompt();
+      if (exitPromptTimer) clearExitPrompt();
     };
-  }, [resetNavigationTo]);
+  }, [activeScreen, exitPromptOpacity, resetNavigationTo]);
 
   const resetNavigationState = useCallback(() => {
     setSelectedOrderId(null);
