@@ -56,8 +56,25 @@ export const useCreateOrderTutorialDemo = (
       return;
     }
 
-    if (activeStepId === 'create-order-receipt') {
-      // Phase 0: Start from empty upload card
+    if (activeStepId === 'create-order-receipt-bad') {
+      // Step 1 (Bad example): keep upload card in clean empty state
+      setState({
+        isActive: true,
+        previewSourceUri: null,
+        isScanning: false,
+        isOrderReady: false,
+        isDetailsActive: false,
+        product: '',
+        recipient: '',
+        totalAmount: '',
+        trackingId: '',
+        isTrackingIdLocked: false,
+      });
+      return;
+    }
+
+    if (activeStepId === 'create-order-receipt-good') {
+      // Step 2 (Good example): empty -> attach mock thumbnail -> scanning spinner -> ready
       setState({
         isActive: true,
         previewSourceUri: null,
@@ -80,7 +97,7 @@ export const useCreateOrderTutorialDemo = (
           isOrderReady: false,
           isDetailsActive: false,
         }));
-      }, 750);
+      }, 650);
 
       // Phase 2: Finish scan & unlock Step 2
       const readyTimer = setTimeout(() => {
@@ -91,7 +108,7 @@ export const useCreateOrderTutorialDemo = (
           isOrderReady: true,
           isDetailsActive: true,
         }));
-      }, 2150);
+      }, 2000);
 
       return () => {
         clearTimeout(attachTimer);

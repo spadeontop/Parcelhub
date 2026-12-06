@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FIELD_LABELS } from '../../constants/terminology';
 
-type ProviderKey = 'shopee' | 'tiktok' | 'lazada';
+export type ReceiptGuideProvider = 'shopee' | 'tiktok' | 'lazada';
+
+// Keeps provider choice synced across Step 1 (Bad) and Step 2 (Good) without stale overlay closures.
+let sharedGuideProvider: ReceiptGuideProvider = 'shopee';
 
 interface ProviderGuide {
-  key: ProviderKey;
+  key: ReceiptGuideProvider;
   label: string;
   pathHint: string;
   goodCaption: string;
@@ -17,86 +20,94 @@ const PROVIDER_GUIDES: readonly ProviderGuide[] = [
     key: 'shopee',
     label: 'Shopee',
     pathHint: 'Me → To Receive → Order → Shipping Information',
-    goodCaption: `Shows ${FIELD_LABELS.trackingNumber}`,
-    badCaption: 'Order list only',
+    goodCaption: `Courier ${FIELD_LABELS.trackingNumber} clearly visible`,
+    badCaption: 'Order list or checkout summary only',
   },
   {
     key: 'tiktok',
     label: 'TikTok',
     pathHint: 'Profile → Your Orders → Order → Shipping details',
-    goodCaption: `Shows ${FIELD_LABELS.trackingNumber}`,
-    badCaption: 'Summary page only',
+    goodCaption: `Courier ${FIELD_LABELS.trackingNumber} clearly visible`,
+    badCaption: 'Order summary without shipping details',
   },
   {
     key: 'lazada',
     label: 'Lazada',
     pathHint: 'Account → To Receive → Order → Track Package',
-    goodCaption: `Shows ${FIELD_LABELS.trackingNumber}`,
-    badCaption: 'Checkout view only',
+    goodCaption: `Courier ${FIELD_LABELS.trackingNumber} clearly visible`,
+    badCaption: 'Order overview without Track Package view',
   },
 ];
 
+interface ReceiptScreenshotGuidePreviewProps {
+  variant: 'bad' | 'good';
+}
+
 /**
- * Interactive Good vs. Bad zoomed receipt screenshot preview with provider toggle
- * (Shopee, TikTok, Lazada) for the New Order onboarding tutorial.
- * Uses blank black placeholder boxes ready to be swapped with real cropped screenshots.
+ * Full-width zoomed receipt screenshot preview with synced Shopee / TikTok / Lazada toggle.
+ * Shown as two consecutive steps (Bad first, then Good) so users always see both even when
+ * tapping Next rapidly. Uses a blank black placeholder box ready for real cropped screenshots.
  */
-export const ReceiptScreenshotGuidePreview: React.FC = () => {
-  const [selectedProvider, setSelectedProvider] = useState<ProviderKey>('shopee');
+export const ReceiptScreenshotGuidePreview: React.FC<
+  ReceiptScreenshotGuidePreviewProps
+> = ({ variant }) => {
+  const [provider, setProvider] =
+    useState<ReceiptGuideProvider>(sharedGuideProvider);
+
+  const handleSelectProvider = (next: ReceiptGuideProvider) => {
+    sharedGuideProvider = next;
+    setProvider(next);
+  };
+
   const activeGuide =
-    PROVIDER_GUIDES.find((g) => g.key === selectedProvider) ?? PROVIDER_GUIDES[0];
+    PROVIDER_GUIDES.find((g) => g.key === provider) ?? PROVIDER_GUIDES[0];
+  const isGood = variant === 'good';
 
   return (
     <View style={styles.container}>
       {/* Provider Segmented Toggle */}
       <View style={styles.toggleTrack}>
-        {PROVIDER_GUIDES.map((provider) => {
-          const isActive = provider.key === selectedProvider;
+        {PROVIDER_GUIDES.map((item) => {
+          const isActive = item.key === provider;
           return (
             <TouchableOpacity
-              key={provider.key}
+              key={item.key}
               activeOpacity={0.75}
-              onPress={() => setSelectedProvider(provider.key)}
+              onPress={() => handleSelectProvider(item.key)}
               style={[styles.togglePill, isActive && styles.togglePillActive]}
             >
               <Text
                 style={[styles.toggleText, isActive && styles.toggleTextActive]}
                 numberOfLines={1}
               >
-                {provider.label}
+                {item.label}
               </Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      {/* Side-by-Side Zoomed Screenshot Comparison (Good vs. Bad Mock Boxes) */}
-      <View style={styles.compareRow}>
-        <View style={styles.sampleCol}>
-          <View style={styles.badgeRow}>
-            <Text style={styles.goodLabel}>Good</Text>
-          </View>
-          <View style={[styles.mockBox, styles.goodBox]} />
+      {/* Full-Width Zoomed Screenshot Sample */}
+      <View style={styles.sampleSection}>
+        <View style={styles.headerRow}>
+          <Text style={isGood ? styles.goodLabel : styles.badLabel}>
+            {isGood ? 'Good Example' : 'Bad Example'}
+          </Text>
           <Text style={styles.captionText} numberOfLines={1}>
-            {activeGuide.goodCaption}
+            {isGood ? activeGuide.goodCaption : activeGuide.badCaption}
           </Text>
         </View>
 
-        <View style={styles.sampleCol}>
-          <View style={styles.badgeRow}>
-            <Text style={styles.badLabel}>Bad</Text>
-          </View>
-          <View style={[styles.mockBox, styles.badBox]} />
-          <Text style={styles.captionText} numberOfLines={1}>
-            {activeGuide.badCaption}
+        <View
+          style={[styles.mockBox, isGood ? styles.goodBox : styles.badBox]}
+        />
+
+        {isGood && (
+          <Text style={styles.pathHint} numberOfLines={2}>
+            {activeGuide.pathHint}
           </Text>
-        </View>
+        )}
       </View>
-
-      {/* Provider Navigation Path Hint */}
-      <Text style={styles.pathHint} numberOfLines={2}>
-        {activeGuide.pathHint}
-      </Text>
     </View>
   );
 };
@@ -136,31 +147,39 @@ const styles = StyleSheet.create({
     fontFamily: 'GoogleSans-Bold',
     color: '#0f172a',
   },
-  compareRow: {
-    flexDirection: 'row',
-    gap: 10,
+  sampleSection: {
     marginTop: 10,
   },
-  sampleCol: {
-    flex: 1,
-  },
-  badgeRow: {
-    marginBottom: 4,
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 6,
   },
   goodLabel: {
     fontFamily: 'GoogleSans-Bold',
     fontSize: 11.5,
     color: '#059669',
+    flexShrink: 0,
   },
   badLabel: {
     fontFamily: 'GoogleSans-Bold',
     fontSize: 11.5,
     color: '#dc2626',
+    flexShrink: 0,
+  },
+  captionText: {
+    flex: 1,
+    textAlign: 'right',
+    fontFamily: 'GoogleSans-Regular',
+    fontSize: 11,
+    color: '#64748b',
   },
   mockBox: {
     width: '100%',
-    height: 82,
-    borderRadius: 10,
+    height: 124,
+    borderRadius: 12,
     backgroundColor: '#000000',
     borderWidth: 1.5,
   },
@@ -169,12 +188,6 @@ const styles = StyleSheet.create({
   },
   badBox: {
     borderColor: '#ef4444',
-  },
-  captionText: {
-    marginTop: 5,
-    fontFamily: 'GoogleSans-Regular',
-    fontSize: 11,
-    color: '#64748b',
   },
   pathHint: {
     marginTop: 8,

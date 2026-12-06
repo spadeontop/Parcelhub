@@ -416,14 +416,30 @@ export const CreateOrderScreen: React.FC = () => {
     () => [
       {
         step: {
-          id: 'create-order-receipt',
-          title: 'Upload Receipt Screenshot',
-          description: `Screenshot must clearly show the courier ${FIELD_LABELS.trackingNumber}.`,
+          id: 'create-order-receipt-bad',
+          title: 'Avoid This Screenshot',
+          description: `Screenshots without the courier ${FIELD_LABELS.trackingNumber} cannot be scanned.`,
           shape: 'ellipse',
           placement: 'below',
           padding: 8,
           startRadiusFactor: 0.48,
-          renderContent: () => <ReceiptScreenshotGuidePreview />,
+          renderContent: () => (
+            <ReceiptScreenshotGuidePreview key="bad" variant="bad" />
+          ),
+        },
+        measure: () => measureTargetRef(receiptCardRef),
+      },
+      {
+        step: {
+          id: 'create-order-receipt-good',
+          title: 'Use This Screenshot',
+          description: `Open shipping details so the courier ${FIELD_LABELS.trackingNumber} is clearly visible.`,
+          shape: 'ellipse',
+          placement: 'below',
+          padding: 8,
+          renderContent: () => (
+            <ReceiptScreenshotGuidePreview key="good" variant="good" />
+          ),
         },
         measure: () => measureTargetRef(receiptCardRef),
       },
@@ -444,18 +460,21 @@ export const CreateOrderScreen: React.FC = () => {
   );
 
   // Trigger the independent New Order tutorial when entering CreateOrderScreen (test mode)
+  const createOrderTourEntriesRef = useRef(createOrderTourEntries);
+  createOrderTourEntriesRef.current = createOrderTourEntries;
+
   useEffect(() => {
     if (activeScreen !== 'create_order') return;
     const timer = setTimeout(() => {
       scrollViewRef.current?.scrollTo({ y: 0, animated: false });
       startTour({
         partId: 'create_order',
-        entries: createOrderTourEntries,
+        entries: createOrderTourEntriesRef.current,
         useMockData: false,
       });
     }, 260);
     return () => clearTimeout(timer);
-  }, [activeScreen, createOrderTourEntries, startTour]);
+  }, [activeScreen, startTour]);
 
   // Single display-state boundary for the New Order tutorial demo (zero mutation of real orderDraft)
   const displayPreviewSourceUri = tutorialDemo.isActive
