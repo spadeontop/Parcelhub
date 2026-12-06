@@ -24,13 +24,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, {
-  Defs,
-  LinearGradient,
-  RadialGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { MOTION_EASING } from '../common/motion';
 import { SpotlightCalloutCard } from './SpotlightCalloutCard';
 import { SpotlightStep, SpotlightTargetRect } from './types';
@@ -50,9 +44,8 @@ const BASE_TILE_SIZE = 200;
 const BASE_HALF = BASE_TILE_SIZE / 2; // 100
 const CIRCLE_CLEAR_RADIUS = BASE_HALF * 0.31; // 31.0
 const ELLIPSE_CLEAR_RADIUS = BASE_HALF * 0.54; // 54.0
-const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.93; // 93.0 (safely inside 88%..100% solid ring)
-const RECT_FEATHER = 30; // Crisp 30px soft feather around rectangular cards
-const RECT_EDGE_UNIT = 100; // Base unit scaled smoothly along card width/height on GPU
+const RECT_CLEAR_RADIUS = BASE_HALF * 0.72; // 72.0 (clear inner rounded-rect is 72% of tile; crisp 16% feather band)
+const CURTAIN_ANCHOR_HALF = BASE_HALF * 0.93; // 93.0 (safely inside 88%..100% solid outer ring)
 
 const StaticFeatheredTile = React.memo(() => (
   <Svg width={BASE_TILE_SIZE} height={BASE_TILE_SIZE} viewBox="0 0 200 200">
@@ -87,85 +80,66 @@ const StaticFeatheredTile = React.memo(() => (
 ));
 
 /**
- * Static 100x30 / 30x100 linear feather strips & 30x30 corner radial tiles for
- * rectangular card spotlights (`shape: 'rect'`). Rasterized ONCE, animated purely on GPU.
+ * Builds an evenodd SVG path with an outer 200x200 square and an inner rounded-rect cutout.
  */
-const RectFeatherEdgeTop = React.memo(() => (
-  <Svg width={RECT_EDGE_UNIT} height={RECT_FEATHER} viewBox={`0 0 ${RECT_EDGE_UNIT} ${RECT_FEATHER}`}>
-    <Defs>
-      <LinearGradient id="rectFeatherTop" x1="0%" y1="100%" x2="0%" y2="0%">
-        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="0" />
-        <Stop offset="25%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
-        <Stop offset="58%" stopColor={SCRIM_HEX} stopOpacity="0.56" />
-        <Stop offset="85%" stopColor={SCRIM_HEX} stopOpacity="0.92" />
-        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="1" />
-      </LinearGradient>
-    </Defs>
-    <Rect x="0" y="0" width={RECT_EDGE_UNIT} height={RECT_FEATHER} fill="url(#rectFeatherTop)" />
-  </Svg>
-));
+function buildRoundedRectCutoutPath(inset: number, radius: number): string {
+  const x = inset;
+  const y = inset;
+  const w = BASE_TILE_SIZE - inset * 2;
+  const h = BASE_TILE_SIZE - inset * 2;
+  const r = Math.min(radius, w / 2, h / 2);
+  const outer = `M 0 0 H ${BASE_TILE_SIZE} V ${BASE_TILE_SIZE} H 0 Z`;
+  const inner = [
+    `M ${x + r} ${y}`,
+    `H ${x + w - r}`,
+    `A ${r} ${r} 0 0 1 ${x + w} ${y + r}`,
+    `V ${y + h - r}`,
+    `A ${r} ${r} 0 0 1 ${x + w - r} ${y + h}`,
+    `H ${x + r}`,
+    `A ${r} ${r} 0 0 1 ${x} ${y + h - r}`,
+    `V ${y + r}`,
+    `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
+    'Z',
+  ].join(' ');
+  return `${outer} ${inner}`;
+}
 
-const RectFeatherEdgeBottom = React.memo(() => (
-  <Svg width={RECT_EDGE_UNIT} height={RECT_FEATHER} viewBox={`0 0 ${RECT_EDGE_UNIT} ${RECT_FEATHER}`}>
-    <Defs>
-      <LinearGradient id="rectFeatherBottom" x1="0%" y1="0%" x2="0%" y2="100%">
-        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="0" />
-        <Stop offset="25%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
-        <Stop offset="58%" stopColor={SCRIM_HEX} stopOpacity="0.56" />
-        <Stop offset="85%" stopColor={SCRIM_HEX} stopOpacity="0.92" />
-        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="1" />
-      </LinearGradient>
-    </Defs>
-    <Rect x="0" y="0" width={RECT_EDGE_UNIT} height={RECT_FEATHER} fill="url(#rectFeatherBottom)" />
-  </Svg>
-));
+/**
+ * Static 200x200 feathered rounded-rectangle spotlight tile rasterized ONCE (never redrawn
+ * per frame). Single continuous SVG with a 100% solid outer ring (0..12px) so the 4 solid
+ * curtains overlap seamlessly with ZERO seams or tic-tac-toe lines.
+ */
+const RECT_FEATHER_BANDS: ReadonlyArray<{ d: string; opacity: number }> = (() => {
+  const BAND_COUNT = 14;
+  const INNER_INSET = 28; // 72% clear inner core
+  const OUTER_INSET = 11; // 100% solid outer seam margin from 0..11px
+  const bands: Array<{ d: string; opacity: number }> = [];
 
-const RectFeatherEdgeLeft = React.memo(() => (
-  <Svg width={RECT_FEATHER} height={RECT_EDGE_UNIT} viewBox={`0 0 ${RECT_FEATHER} ${RECT_EDGE_UNIT}`}>
-    <Defs>
-      <LinearGradient id="rectFeatherLeft" x1="100%" y1="0%" x2="0%" y2="0%">
-        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="0" />
-        <Stop offset="25%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
-        <Stop offset="58%" stopColor={SCRIM_HEX} stopOpacity="0.56" />
-        <Stop offset="85%" stopColor={SCRIM_HEX} stopOpacity="0.92" />
-        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="1" />
-      </LinearGradient>
-    </Defs>
-    <Rect x="0" y="0" width={RECT_FEATHER} height={RECT_EDGE_UNIT} fill="url(#rectFeatherLeft)" />
-  </Svg>
-));
+  for (let i = 0; i < BAND_COUNT; i += 1) {
+    const t = i / (BAND_COUNT - 1); // 0 = innermost clear edge, 1 = outermost solid edge
+    const inset = INNER_INSET - (INNER_INSET - OUTER_INSET) * t;
+    const radius = 12 + (1 - t) * 4;
+    // Incremental band alpha so cumulative opacity smoothly follows an S-curve to 1.0
+    const layerOpacity = i === BAND_COUNT - 1 ? 1 : 0.14 + t * 0.12;
+    bands.push({
+      d: buildRoundedRectCutoutPath(inset, radius),
+      opacity: layerOpacity,
+    });
+  }
+  return bands;
+})();
 
-const RectFeatherEdgeRight = React.memo(() => (
-  <Svg width={RECT_FEATHER} height={RECT_EDGE_UNIT} viewBox={`0 0 ${RECT_FEATHER} ${RECT_EDGE_UNIT}`}>
-    <Defs>
-      <LinearGradient id="rectFeatherRight" x1="0%" y1="0%" x2="100%" y2="0%">
-        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="0" />
-        <Stop offset="25%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
-        <Stop offset="58%" stopColor={SCRIM_HEX} stopOpacity="0.56" />
-        <Stop offset="85%" stopColor={SCRIM_HEX} stopOpacity="0.92" />
-        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="1" />
-      </LinearGradient>
-    </Defs>
-    <Rect x="0" y="0" width={RECT_FEATHER} height={RECT_EDGE_UNIT} fill="url(#rectFeatherRight)" />
-  </Svg>
-));
-
-const RectFeatherCorner = React.memo<{
-  id: string;
-  cx: string;
-  cy: string;
-}>(({ id, cx, cy }) => (
-  <Svg width={RECT_FEATHER} height={RECT_FEATHER} viewBox={`0 0 ${RECT_FEATHER} ${RECT_FEATHER}`}>
-    <Defs>
-      <RadialGradient id={id} cx={cx} cy={cy} r="100%" fx={cx} fy={cy}>
-        <Stop offset="0%" stopColor={SCRIM_HEX} stopOpacity="0" />
-        <Stop offset="25%" stopColor={SCRIM_HEX} stopOpacity="0.12" />
-        <Stop offset="58%" stopColor={SCRIM_HEX} stopOpacity="0.56" />
-        <Stop offset="85%" stopColor={SCRIM_HEX} stopOpacity="0.92" />
-        <Stop offset="100%" stopColor={SCRIM_HEX} stopOpacity="1" />
-      </RadialGradient>
-    </Defs>
-    <Rect x="0" y="0" width={RECT_FEATHER} height={RECT_FEATHER} fill={`url(#${id})`} />
+const StaticFeatheredRectTile = React.memo(() => (
+  <Svg width={BASE_TILE_SIZE} height={BASE_TILE_SIZE} viewBox="0 0 200 200">
+    {RECT_FEATHER_BANDS.map((band, idx) => (
+      <Path
+        key={idx}
+        d={band.d}
+        fill={SCRIM_HEX}
+        fillRule="evenodd"
+        fillOpacity={band.opacity}
+      />
+    ))}
   </Svg>
 ));
 
@@ -238,23 +212,23 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       : Math.max(displayRect.width, displayRect.height) / 2 + padding
     : 32;
 
-  const clearRefRadius = isEllipse ? ELLIPSE_CLEAR_RADIUS : CIRCLE_CLEAR_RADIUS;
-  const targetScaleX = isRect
-    ? targetRadiusX / (RECT_EDGE_UNIT / 2)
-    : targetRadiusX / clearRefRadius;
-  const targetScaleY = isRect
-    ? targetRadiusY / (RECT_EDGE_UNIT / 2)
-    : targetRadiusY / clearRefRadius;
+  const clearRefRadius = isRect
+    ? RECT_CLEAR_RADIUS
+    : isEllipse
+      ? ELLIPSE_CLEAR_RADIUS
+      : CIRCLE_CLEAR_RADIUS;
+  const targetScaleX = targetRadiusX / clearRefRadius;
+  const targetScaleY = targetRadiusY / clearRefRadius;
 
   const startRadius = Math.min(
     Math.max(canvasWidth, canvasHeight) * (displayStep?.startRadiusFactor ?? 0.36),
     310
   );
   const startScaleX = isRect
-    ? targetScaleX * 1.32
+    ? targetScaleX * 1.35
     : Math.max(targetScaleX * 2.2, startRadius / BASE_HALF);
   const startScaleY = isRect
-    ? targetScaleY * 1.32
+    ? targetScaleY * 1.35
     : Math.max(targetScaleY * 2.2, startRadius / BASE_HALF);
 
   // Exact same-window delta: eliminates Android status-bar / safe-area vertical offset.
@@ -667,127 +641,6 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     ],
   }));
 
-  // Rect-mode GPU animated styles (halfW = 50 * tileScaleX, halfH = 50 * tileScaleY)
-  const rectTopCurtainStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY:
-          focusCy.value - (RECT_EDGE_UNIT / 2) * tileScaleY.value - RECT_FEATHER - canvasHeight + 1,
-      },
-    ],
-  }));
-
-  const rectBottomCurtainStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY:
-          focusCy.value + (RECT_EDGE_UNIT / 2) * tileScaleY.value + RECT_FEATHER - 1,
-      },
-    ],
-  }));
-
-  const rectLeftCurtainStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          focusCx.value - (RECT_EDGE_UNIT / 2) * tileScaleX.value - RECT_FEATHER - canvasWidth + 1,
-      },
-    ],
-  }));
-
-  const rectRightCurtainStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          focusCx.value + (RECT_EDGE_UNIT / 2) * tileScaleX.value + RECT_FEATHER - 1,
-      },
-    ],
-  }));
-
-  const rectTopEdgeStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: focusCx.value },
-      {
-        translateY:
-          focusCy.value - (RECT_EDGE_UNIT / 2) * tileScaleY.value - RECT_FEATHER / 2,
-      },
-      { scaleX: tileScaleX.value },
-    ],
-  }));
-
-  const rectBottomEdgeStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: focusCx.value },
-      {
-        translateY:
-          focusCy.value + (RECT_EDGE_UNIT / 2) * tileScaleY.value + RECT_FEATHER / 2,
-      },
-      { scaleX: tileScaleX.value },
-    ],
-  }));
-
-  const rectLeftEdgeStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          focusCx.value - (RECT_EDGE_UNIT / 2) * tileScaleX.value - RECT_FEATHER / 2,
-      },
-      { translateY: focusCy.value },
-      { scaleY: tileScaleY.value },
-    ],
-  }));
-
-  const rectRightEdgeStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          focusCx.value + (RECT_EDGE_UNIT / 2) * tileScaleX.value + RECT_FEATHER / 2,
-      },
-      { translateY: focusCy.value },
-      { scaleY: tileScaleY.value },
-    ],
-  }));
-
-  const rectCornerTLStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          focusCx.value - (RECT_EDGE_UNIT / 2) * tileScaleX.value - RECT_FEATHER,
-      },
-      {
-        translateY:
-          focusCy.value - (RECT_EDGE_UNIT / 2) * tileScaleY.value - RECT_FEATHER,
-      },
-    ],
-  }));
-
-  const rectCornerTRStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: focusCx.value + (RECT_EDGE_UNIT / 2) * tileScaleX.value },
-      {
-        translateY:
-          focusCy.value - (RECT_EDGE_UNIT / 2) * tileScaleY.value - RECT_FEATHER,
-      },
-    ],
-  }));
-
-  const rectCornerBLStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          focusCx.value - (RECT_EDGE_UNIT / 2) * tileScaleX.value - RECT_FEATHER,
-      },
-      { translateY: focusCy.value + (RECT_EDGE_UNIT / 2) * tileScaleY.value },
-    ],
-  }));
-
-  const rectCornerBRStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: focusCx.value + (RECT_EDGE_UNIT / 2) * tileScaleX.value },
-      { translateY: focusCy.value + (RECT_EDGE_UNIT / 2) * tileScaleY.value },
-    ],
-  }));
-
   if (!isRendered || !displayRect || !displayStep) {
     return null;
   }
@@ -803,170 +656,82 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
       onLayout={handleOverlayLayout}
       style={styles.root}
     >
-      {/* GPU-Composited Feathered Spotlight Scrim */}
+      {/* GPU-Composited Feathered Spotlight Scrim (1 static seamless tile + 4 solid curtains) */}
       <Animated.View
         pointerEvents="none"
         needsOffscreenAlphaCompositing
         renderToHardwareTextureAndroid
         style={[styles.scrimGroup, animatedScrimGroupStyle]}
       >
-        {isRect ? (
-          <>
-            {/* 4 Solid outer curtains hugging the feathered card perimeter */}
-            <Animated.View
-              style={[
-                styles.curtain,
-                { left: 0, top: 0, width: canvasWidth, height: canvasHeight },
-                rectTopCurtainStyle,
-              ]}
-            />
-            <Animated.View
-              style={[
-                styles.curtain,
-                { left: 0, top: 0, width: canvasWidth, height: canvasHeight },
-                rectBottomCurtainStyle,
-              ]}
-            />
-            <Animated.View
-              style={[
-                styles.curtain,
-                { left: 0, top: 0, width: canvasWidth, height: canvasHeight },
-                rectLeftCurtainStyle,
-              ]}
-            />
-            <Animated.View
-              style={[
-                styles.curtain,
-                { left: 0, top: 0, width: canvasWidth, height: canvasHeight },
-                rectRightCurtainStyle,
-              ]}
-            />
+        {/* Top solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              left: 0,
+              top: 0,
+              width: canvasWidth,
+              height: canvasHeight,
+            },
+            topCurtainStyle,
+          ]}
+        />
 
-            {/* 4 Feathered linear edges around the rectangular card */}
-            <Animated.View
-              style={[
-                styles.rectEdgeH,
-                { left: -RECT_EDGE_UNIT / 2, top: -RECT_FEATHER / 2 },
-                rectTopEdgeStyle,
-              ]}
-            >
-              <RectFeatherEdgeTop />
-            </Animated.View>
-            <Animated.View
-              style={[
-                styles.rectEdgeH,
-                { left: -RECT_EDGE_UNIT / 2, top: -RECT_FEATHER / 2 },
-                rectBottomEdgeStyle,
-              ]}
-            >
-              <RectFeatherEdgeBottom />
-            </Animated.View>
-            <Animated.View
-              style={[
-                styles.rectEdgeV,
-                { left: -RECT_FEATHER / 2, top: -RECT_EDGE_UNIT / 2 },
-                rectLeftEdgeStyle,
-              ]}
-            >
-              <RectFeatherEdgeLeft />
-            </Animated.View>
-            <Animated.View
-              style={[
-                styles.rectEdgeV,
-                { left: -RECT_FEATHER / 2, top: -RECT_EDGE_UNIT / 2 },
-                rectRightEdgeStyle,
-              ]}
-            >
-              <RectFeatherEdgeRight />
-            </Animated.View>
+        {/* Bottom solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              left: 0,
+              top: 0,
+              width: canvasWidth,
+              height: canvasHeight,
+            },
+            bottomCurtainStyle,
+          ]}
+        />
 
-            {/* 4 Seamless radial corner tiles */}
-            <Animated.View style={[styles.rectCorner, rectCornerTLStyle]}>
-              <RectFeatherCorner id="rectCornerTL" cx="100%" cy="100%" />
-            </Animated.View>
-            <Animated.View style={[styles.rectCorner, rectCornerTRStyle]}>
-              <RectFeatherCorner id="rectCornerTR" cx="0%" cy="100%" />
-            </Animated.View>
-            <Animated.View style={[styles.rectCorner, rectCornerBLStyle]}>
-              <RectFeatherCorner id="rectCornerBL" cx="100%" cy="0%" />
-            </Animated.View>
-            <Animated.View style={[styles.rectCorner, rectCornerBRStyle]}>
-              <RectFeatherCorner id="rectCornerBR" cx="0%" cy="0%" />
-            </Animated.View>
-          </>
-        ) : (
-          <>
-            {/* Top solid curtain */}
-            <Animated.View
-              style={[
-                styles.curtain,
-                {
-                  left: 0,
-                  top: 0,
-                  width: canvasWidth,
-                  height: canvasHeight,
-                },
-                topCurtainStyle,
-              ]}
-            />
+        {/* Left solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              left: 0,
+              top: 0,
+              width: canvasWidth,
+              height: canvasHeight,
+            },
+            leftCurtainStyle,
+          ]}
+        />
 
-            {/* Bottom solid curtain */}
-            <Animated.View
-              style={[
-                styles.curtain,
-                {
-                  left: 0,
-                  top: 0,
-                  width: canvasWidth,
-                  height: canvasHeight,
-                },
-                bottomCurtainStyle,
-              ]}
-            />
+        {/* Right solid curtain */}
+        <Animated.View
+          style={[
+            styles.curtain,
+            {
+              left: 0,
+              top: 0,
+              width: canvasWidth,
+              height: canvasHeight,
+            },
+            rightCurtainStyle,
+          ]}
+        />
 
-            {/* Left solid curtain */}
-            <Animated.View
-              style={[
-                styles.curtain,
-                {
-                  left: 0,
-                  top: 0,
-                  width: canvasWidth,
-                  height: canvasHeight,
-                },
-                leftCurtainStyle,
-              ]}
-            />
-
-            {/* Right solid curtain */}
-            <Animated.View
-              style={[
-                styles.curtain,
-                {
-                  left: 0,
-                  top: 0,
-                  width: canvasWidth,
-                  height: canvasHeight,
-                },
-                rightCurtainStyle,
-              ]}
-            />
-
-            {/* Center static feathered radial gradient tile translated & scaled smoothly on GPU */}
-            <Animated.View
-              style={[
-                styles.tile,
-                {
-                  left: -BASE_HALF,
-                  top: -BASE_HALF,
-                },
-                animatedTileStyle,
-              ]}
-            >
-              <StaticFeatheredTile />
-            </Animated.View>
-          </>
-        )}
+        {/* Center static feathered tile (rounded-rect for cards, radial circle for buttons) */}
+        <Animated.View
+          style={[
+            styles.tile,
+            {
+              left: -BASE_HALF,
+              top: -BASE_HALF,
+            },
+            animatedTileStyle,
+          ]}
+        >
+          {isRect ? <StaticFeatheredRectTile /> : <StaticFeatheredTile />}
+        </Animated.View>
       </Animated.View>
 
       {/* Tap anywhere on the darkened scrim to advance to next step (or dismiss on final step) */}
@@ -1046,23 +811,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: BASE_TILE_SIZE,
     height: BASE_TILE_SIZE,
-  },
-  rectEdgeH: {
-    position: 'absolute',
-    width: RECT_EDGE_UNIT,
-    height: RECT_FEATHER,
-  },
-  rectEdgeV: {
-    position: 'absolute',
-    width: RECT_FEATHER,
-    height: RECT_EDGE_UNIT,
-  },
-  rectCorner: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: RECT_FEATHER,
-    height: RECT_FEATHER,
   },
   targetHitZone: {
     position: 'absolute',

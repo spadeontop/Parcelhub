@@ -532,16 +532,16 @@ export const CreateOrderScreen: React.FC = () => {
           }}
         >
             <View className="px-4 pt-[14px] pb-3">
-              {/* Step 1: Receipt Screenshot */}
-            <CreateOrderStepRow
-              stepNumber={1}
-              isDone={displayIsOrderReady}
-              isActive={!displayIsOrderReady}
-              isError={receiptHighlight}
-              bottomLineColor={displayConnectorColor}
-              contentPaddingBottom={10}
-            >
-              <View ref={receiptCardRef} collapsable={false}>
+              {/* Step 1: Receipt Screenshot (wrap entire step row including left step badge for dead-center spotlight) */}
+            <View ref={receiptCardRef} collapsable={false}>
+              <CreateOrderStepRow
+                stepNumber={1}
+                isDone={displayIsOrderReady}
+                isActive={!displayIsOrderReady}
+                isError={receiptHighlight}
+                bottomLineColor={displayConnectorColor}
+                contentPaddingBottom={10}
+              >
                 <CreateOrderReceiptCard
                   previewSourceUri={displayPreviewSourceUri}
                   isOrderReady={displayIsOrderReady}
@@ -556,17 +556,17 @@ export const CreateOrderScreen: React.FC = () => {
                   onUploadPress={handleUploadPress}
                   onRetryScan={handleRetryScan}
                 />
-              </View>
-            </CreateOrderStepRow>
+              </CreateOrderStepRow>
+            </View>
 
-            {/* Step 2: Order Details */}
-            <CreateOrderStepRow
-              stepNumber={2}
-              isActive={displayIsDetailsActive}
-              isError={detailsHighlight}
-              topLineColor={displayConnectorColor}
-            >
-              <View ref={detailsCardRef} collapsable={false}>
+            {/* Step 2: Order Details (wrap entire step row including left step badge for dead-center spotlight) */}
+            <View ref={detailsCardRef} collapsable={false}>
+              <CreateOrderStepRow
+                stepNumber={2}
+                isActive={displayIsDetailsActive}
+                isError={detailsHighlight}
+                topLineColor={displayConnectorColor}
+              >
                 <CreateOrderDetailsCard
                 isActive={displayIsDetailsActive}
                 isScanning={displayIsScanning}
@@ -630,8 +630,8 @@ export const CreateOrderScreen: React.FC = () => {
                 }}
                 onLockedPress={highlightNeededReceipt}
               />
-              </View>
               </CreateOrderStepRow>
+            </View>
             </View>
 
             {/* Bottom Action Area pinned to original bottom via fixed minHeight (never jumps with keyboard) */}
