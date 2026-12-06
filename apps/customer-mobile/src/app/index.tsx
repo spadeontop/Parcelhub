@@ -166,9 +166,8 @@ export default function IndexPage() {
               </View>
             );
           })}
+          {isTabScreen && <BottomNav activeTab={activeTab} />}
         </View>
-
-        {isTabScreen && <BottomNav activeTab={activeTab} />}
 
         {isSheetActive && (
           <View
