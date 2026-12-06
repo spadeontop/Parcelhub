@@ -15,9 +15,8 @@ import {
   OrderDateGroupCard,
 } from '../orders/OrderDateGroupCard';
 import { TransactionsScreenSkeleton } from '../orders/TransactionsScreenSkeleton';
-import { useAuthSession } from '../../context/AuthSessionContext';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
-import { useToast } from '../../context/ToastContext';
+import { useAddOrder } from '../../hooks/useAddOrder';
 import { useInfiniteCustomerOrders } from '../../hooks/useCustomerOrders';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 import { getOrderDateGroupMeta } from '../../utils/date';
@@ -45,8 +44,7 @@ export const TransactionsScreen: React.FC = () => {
     transactionFilter,
     setTransactionFilter,
   } = useNavigationUi();
-  const { customer } = useAuthSession();
-  const { showToast } = useToast();
+  const { openAddOrder, isBlacklisted } = useAddOrder();
   const {
     orders,
     totalOrders,
@@ -58,8 +56,6 @@ export const TransactionsScreen: React.FC = () => {
     refetch,
   } = useInfiniteCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
-
-  const isBlacklisted = Boolean(customer?.blacklisted);
 
   const filteredOrders = useMemo(
     () =>
@@ -106,17 +102,6 @@ export const TransactionsScreen: React.FC = () => {
     },
     [navigateTo]
   );
-
-  const handleCreateOrder = useCallback(() => {
-    if (isBlacklisted) {
-      showToast(
-        customer?.blacklistReason ||
-          'Your account is currently suspended from creating new orders.'
-      );
-      return;
-    }
-    navigateTo('create_order');
-  }, [customer?.blacklistReason, isBlacklisted, navigateTo, showToast]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -232,8 +217,8 @@ export const TransactionsScreen: React.FC = () => {
                 }
                 title="No orders yet"
                 description="Your orders and parcel pickup history will appear here."
-                actionLabel={ACTION_LABELS.newOrder}
-                onAction={handleCreateOrder}
+                actionLabel={ACTION_LABELS.addOrder}
+                onAction={openAddOrder}
                 actionOpacity={isBlacklisted ? 0.5 : 1}
               />
             }

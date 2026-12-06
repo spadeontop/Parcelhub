@@ -8,24 +8,20 @@ import {
 } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
-import { useToast } from '../../context/ToastContext';
+import { useAddOrder } from '../../hooks/useAddOrder';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useCustomerOrders } from '../../hooks/useCustomerOrders';
 import { AppHeader } from '../layout/AppHeader';
 import { ActiveParcelCard } from '../home/ActiveParcelCard';
 import { SkeletonGroup } from '../common/Skeleton';
-import {
-  HomeFabSkeleton,
-  HomeScreenSkeleton,
-} from '../home/HomeScreenSkeleton';
-import { HOME_CARD_SHADOW, HOME_FAB_SHADOW } from '../home/homeStyles';
+import { HomeScreenSkeleton } from '../home/HomeScreenSkeleton';
+import { HOME_CARD_SHADOW } from '../home/homeStyles';
 import { formatOrderDate } from '../../utils/date';
 import {
   getStatusPillStyles,
   getStatusShortLabel,
 } from '../../utils/statusHelpers';
 import {
-  ACTION_LABELS,
   HUB_INFO,
   ORDER_FALLBACKS,
   SECTION_TITLES,
@@ -95,7 +91,7 @@ const MovingTruckIcon: React.FC<{
 
 export const HomeScreen: React.FC = () => {
   const { navigateTo } = useNavigationUi();
-  const { showToast } = useToast();
+  const { openAddOrder, isBlacklisted } = useAddOrder();
   const { customer, refetchProfile } = useAuthSession();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
@@ -106,7 +102,6 @@ export const HomeScreen: React.FC = () => {
     setRefreshing(false);
   };
 
-  const isBlacklisted = Boolean(customer?.blacklisted);
   const isInitialLoading = isLoading && orders.length === 0;
 
   const {
@@ -179,17 +174,6 @@ export const HomeScreen: React.FC = () => {
     },
     [navigateTo]
   );
-
-  const handleCreateOrder = () => {
-    if (isBlacklisted) {
-      showToast(
-        customer?.blacklistReason ||
-          'Your account is currently suspended from creating new orders.'
-      );
-      return;
-    }
-    navigateTo('create_order');
-  };
 
   const summaryBuckets: ReadonlyArray<{
     filter: TransactionFilter;
@@ -264,7 +248,7 @@ export const HomeScreen: React.FC = () => {
           <ScrollView
             showsVerticalScrollIndicator={false}
             className="flex-1 px-5"
-            contentContainerStyle={{ paddingTop: 20, paddingBottom: 156 }}
+            contentContainerStyle={{ paddingTop: 20, paddingBottom: 112 }}
             refreshControl={
               !isInitialLoading ? (
                 <RefreshControl
@@ -295,7 +279,7 @@ export const HomeScreen: React.FC = () => {
                   isLoading={false}
                   isBlacklisted={isBlacklisted}
                   onPressOrder={openOrder}
-                  onCreateOrder={handleCreateOrder}
+                  onCreateOrder={openAddOrder}
                 />
 
                 {/* Unified Minimalist Parcel Status Bar */}
@@ -466,35 +450,6 @@ export const HomeScreen: React.FC = () => {
             )}
           </ScrollView>
 
-          {/* Lower-Right Thumb FAB for New Order */}
-          {isInitialLoading ? (
-            <HomeFabSkeleton />
-          ) : (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={handleCreateOrder}
-              accessibilityLabel={ACTION_LABELS.newOrder}
-              className="absolute w-14 h-14 rounded-full bg-[#2563eb] items-center justify-center"
-              style={[
-                HOME_FAB_SHADOW,
-                {
-                  right: 20,
-                  bottom: 88,
-                  zIndex: 60,
-                  opacity: isBlacklisted ? 0.5 : 1,
-                },
-              ]}
-            >
-              <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M12 5v14M5 12h14"
-                  stroke="#ffffff"
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                />
-              </Svg>
-            </TouchableOpacity>
-          )}
         </SkeletonGroup>
 
       </View>

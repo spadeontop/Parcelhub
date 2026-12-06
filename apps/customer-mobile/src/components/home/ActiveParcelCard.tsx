@@ -114,7 +114,7 @@ export const ActiveParcelCard: React.FC<ActiveParcelCardProps> = ({
   const progressStages = isPrepaid ? PREPAID_PROGRESS_STAGES : PROGRESS_STAGES;
 
   const ctaLabel = !order
-    ? ACTION_LABELS.newOrderPlus
+    ? ACTION_LABELS.addOrder
     : getStatusCtaLabel(order.status, {
         isClaimActive: order.isClaimActive,
         isPrepaid,
