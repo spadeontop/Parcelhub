@@ -13,8 +13,8 @@ const tabStyle: ViewStyle = {
   alignItems: 'center',
   justifyContent: 'flex-end',
   alignSelf: 'stretch',
-  minHeight: 44,
-  gap: 4,
+  minHeight: 40,
+  gap: 3,
 };
 
 const supportsBoxShadow = Platform.OS !== 'android' || Platform.Version >= 28;
@@ -77,32 +77,32 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
         >
           {/* Filled Home Icon when active, Outline when inactive */}
           {activeTab === 'home' ? (
-            <Svg width={24} height={24} viewBox="0 0 20 20" fill="none">
+            <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
               <Path
                 d="M10.707 2.293C10.3165 1.90262 9.6835 1.90262 9.293 2.293L2.293 9.293C1.91403 9.68538 1.91945 10.3091 2.30518 10.6948C2.69092 11.0806 3.31462 11.086 3.707 10.707L4 10.414V17C4 17.5519 4.44808 18 5 18H7C7.55192 18 8 17.5519 8 17V15C8 14.4481 8.44808 14 9 14H11C11.5519 14 12 14.4481 12 15V17C12 17.5519 12.4481 18 13 18H15C15.5519 18 16 17.5519 16 17V10.414L16.293 10.707C16.6854 11.086 17.3091 11.0806 17.6948 10.6948C18.0806 10.3091 18.086 9.68538 17.707 9.293L10.707 2.293V2.293"
                 fill="#1d61f2"
               />
             </Svg>
           ) : (
-            <Svg width={24} height={24} viewBox="0 0 20 20" fill="none">
+            <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
               <Path
                 d="M3 8.5L10 3L17 8.5V16C17 16.5523 16.5523 17 16 17H4C3.44772 17 3 16.5523 3 16V8.5Z"
                 stroke="#8e95a2"
-                strokeWidth={1.38}
+                strokeWidth={1.55}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
               <Path
                 d="M8 17V11H12V17"
                 stroke="#8e95a2"
-                strokeWidth={1.38}
+                strokeWidth={1.55}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </Svg>
           )}
           <Text
-            className={`text-[11px] leading-[14px] ${
+            className={`text-[9.5px] leading-[12px] ${
               activeTab === 'home'
                 ? 'font-bold text-[#1d61f2]'
                 : 'font-medium text-[#8e95a2]'
@@ -121,17 +121,17 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
           style={tabStyle}
           accessibilityLabel={NAV_LABELS.orders}
         >
-          <Svg width={24} height={24} viewBox="0 0 20 20" fill="none">
+          <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
             <Path
               d="M7.5 4.16667H5.83333C4.91286 4.16667 4.16667 4.91286 4.16667 5.83333V15.8333C4.16667 16.7538 4.91286 17.5 5.83333 17.5H14.1667C15.0871 17.5 15.8333 16.7538 15.8333 15.8333V5.83333C15.8333 4.91286 15.0871 4.16667 14.1667 4.16667H12.5M7.5 4.16667C7.5 5.08714 8.24619 5.83333 9.16667 5.83333H10.8333C11.7538 5.83333 12.5 5.08714 12.5 4.16667M7.5 4.16667C7.5 3.24619 8.24619 2.5 9.16667 2.5H10.8333C11.7538 2.5 12.5 3.24619 12.5 4.16667"
-              strokeWidth={1.38}
+              strokeWidth={1.55}
               strokeLinecap="round"
               strokeLinejoin="round"
               stroke={activeTab === 'transactions' ? '#1d61f2' : '#8e95a2'}
             />
           </Svg>
           <Text
-            className={`text-[11px] leading-[14px] ${
+            className={`text-[9.5px] leading-[12px] ${
               activeTab === 'transactions'
                 ? 'font-bold text-[#1d61f2]'
                 : 'font-medium text-[#8e95a2]'
@@ -171,10 +171,10 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
           accessibilityLabel={NAV_LABELS.alerts}
         >
           <View className="relative">
-            <Svg width={24} height={24} viewBox="0 0 20 20" fill="none">
+            <Svg width={20} height={20} viewBox="0 0 20 20" fill="none">
               <Path
                 d="M12.5 14.1667H16.6667L15.4958 12.9958C15.1783 12.6782 14.9999 12.2475 15 11.7983V9.16667C15.0003 7.04725 13.6647 5.15777 11.6667 4.45083V4.16667C11.6667 3.24681 10.9199 2.5 10 2.5C9.08014 2.5 8.33333 3.24681 8.33333 4.16667V4.45083C6.39167 5.1375 5 6.99 5 9.16667V11.7992C5 12.2475 4.82167 12.6783 4.50417 12.9958L3.33333 14.1667H7.5M12.5 14.1667V15C12.5 16.3798 11.3798 17.5 10 17.5C8.62021 17.5 7.5 16.3798 7.5 15V14.1667M12.5 14.1667H7.5"
-                strokeWidth={1.38}
+                strokeWidth={1.55}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 stroke={activeTab === 'notifications' ? '#1d61f2' : '#8e95a2'}
@@ -183,11 +183,11 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
 
             {/* Notification Badge Dot (matching Figma 8px #f43f5e dot) */}
             {unreadCount > 0 && (
-              <View className="absolute -top-[1px] -right-[2px] w-[8px] h-[8px] rounded-full bg-[#f43f5e] border border-white" />
+              <View className="absolute -top-[1px] -right-[2px] w-[7px] h-[7px] rounded-full bg-[#f43f5e] border border-white" />
             )}
           </View>
           <Text
-            className={`text-[11px] leading-[14px] ${
+            className={`text-[9.5px] leading-[12px] ${
               activeTab === 'notifications'
                 ? 'font-bold text-[#1d61f2]'
                 : 'font-medium text-[#8e95a2]'
@@ -207,7 +207,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
           accessibilityLabel={NAV_LABELS.profile}
         >
           <View
-            className="w-[22px] h-[22px] rounded-full items-center justify-center my-px"
+            className="w-[19px] h-[19px] rounded-full items-center justify-center my-px"
             style={{
               backgroundColor:
                 activeTab === 'profile' ? '#1d61f2' : 'transparent',
@@ -217,7 +217,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             }}
           >
             <Text
-              className="text-[9px] font-bold tracking-tight"
+              className="text-[8.5px] font-bold tracking-tight"
               style={{
                 color: activeTab === 'profile' ? '#ffffff' : '#64748b',
                 includeFontPadding: false,
@@ -228,7 +228,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
             </Text>
           </View>
           <Text
-            className={`text-[11px] leading-[14px] ${
+            className={`text-[9.5px] leading-[12px] ${
               activeTab === 'profile'
                 ? 'font-bold text-[#1d61f2]'
                 : 'font-medium text-[#8e95a2]'
