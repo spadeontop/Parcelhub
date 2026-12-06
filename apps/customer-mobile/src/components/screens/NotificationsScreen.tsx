@@ -18,7 +18,7 @@ export const NotificationsScreen: React.FC = () => {
   const { navigateTo } = useNavigationUi();
   const { notifications, openNotification, markAllNotificationsAsRead } = useNotifications();
   const isEmpty = notifications.length === 0;
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const hasUnread = notifications.some((notification) => notification.unread);
 
   return (
     <View className="flex-1 bg-[#2563eb]">
@@ -78,35 +78,17 @@ export const NotificationsScreen: React.FC = () => {
                   INBOX
                 </Text>
 
-                <View className="flex-row items-center gap-2">
-                  {unreadCount > 0 ? (
-                    <>
-                      <View className="flex-row items-center px-2.5 py-1 rounded-full bg-[#eff6ff] border border-[#dbeafe]">
-                        <View className="w-1.5 h-1.5 rounded-full bg-[#2563eb] mr-1.5" />
-                        <Text className="text-[11px] font-bold text-[#2563eb]">
-                          {unreadCount} unread
-                        </Text>
-                      </View>
-
-                      <TouchableOpacity
-                        activeOpacity={0.7}
-                        onPress={markAllNotificationsAsRead}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 active:bg-slate-200"
-                      >
-                        <Text className="text-[11px] font-semibold text-[#2563eb]">
-                          Mark all as read
-                        </Text>
-                      </TouchableOpacity>
-                    </>
-                  ) : (
-                    <View className="flex-row items-center px-2.5 py-1 rounded-full bg-[#eff6ff] border border-[#dbeafe]">
-                      <View className="w-1.5 h-1.5 rounded-full bg-[#2563eb] mr-1.5" />
-                      <Text className="text-[11px] font-bold text-[#2563eb]">
-                        All caught up
-                      </Text>
-                    </View>
-                  )}
-                </View>
+                {hasUnread && (
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={markAllNotificationsAsRead}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 active:bg-slate-200"
+                  >
+                    <Text className="text-[11px] font-semibold text-[#2563eb]">
+                      Mark all as read
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
 
               {notifications.map((item, idx) => {
