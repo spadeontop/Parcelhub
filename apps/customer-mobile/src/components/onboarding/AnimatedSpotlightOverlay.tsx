@@ -105,6 +105,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     width: windowDims.width,
     height: windowDims.height,
   });
+  const [hasMeasuredOverlay, setHasMeasuredOverlay] = useState(false);
   const [isRendered, setIsRendered] = useState(false);
   const isClosingRef = useRef(false);
   const wasVisibleRef = useRef(false);
@@ -163,6 +164,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
           ? prev
           : { x: nextX, y: nextY, width, height }
       );
+      setHasMeasuredOverlay(true);
     });
   }, []);
 
@@ -218,10 +220,10 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
 
       // 3. Reveal speech bubble cleanly as the spotlight locks on
       cardProgress.value = withDelay(
-        450,
+        460,
         withTiming(1, {
-          duration: 260,
-          easing: MOTION_EASING.gcash,
+          duration: 280,
+          easing: MOTION_EASING.standard,
         })
       );
     } else {
@@ -437,20 +439,22 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         ]}
       />
 
-      {/* Introduction Speech Bubble */}
-      <SpotlightCalloutCard
-        step={displayStep}
-        containerWidth={canvasWidth}
-        containerHeight={canvasHeight}
-        targetCx={localCx}
-        targetCy={localCy}
-        targetRadius={targetRadius}
-        progress={cardProgress}
-        stepIndex={stepIndex}
-        totalSteps={totalSteps}
-        onPrimaryAction={handlePrimaryAction}
-        onSkip={() => runDismissAnimation()}
-      />
+      {/* Introduction Speech Bubble (mounted once overlay bounds are measured to avoid position jump) */}
+      {hasMeasuredOverlay && (
+        <SpotlightCalloutCard
+          step={displayStep}
+          containerWidth={canvasWidth}
+          containerHeight={canvasHeight}
+          targetCx={localCx}
+          targetCy={localCy}
+          targetRadius={targetRadius}
+          progress={cardProgress}
+          stepIndex={stepIndex}
+          totalSteps={totalSteps}
+          onPrimaryAction={handlePrimaryAction}
+          onSkip={() => runDismissAnimation()}
+        />
+      )}
     </View>
   );
 };

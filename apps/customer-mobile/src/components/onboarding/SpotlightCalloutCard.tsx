@@ -9,6 +9,7 @@ import Animated, {
   SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { SpotlightStep } from './types';
 
 interface SpotlightCalloutCardProps {
@@ -33,8 +34,9 @@ interface SpotlightCalloutCardProps {
 
 const HORIZONTAL_MARGIN = 20;
 const MAX_CARD_WIDTH = 304;
-const CARET_SIZE = 12;
-const GAP_ABOVE_SPOTLIGHT = 28;
+const CARET_WIDTH = 18;
+const CARET_HEIGHT = 10;
+const GAP_ABOVE_SPOTLIGHT = 30;
 
 export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   step,
@@ -58,10 +60,10 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
     Math.min(idealLeft, containerWidth - HORIZONTAL_MARGIN - cardWidth)
   );
 
-  // Point the downward caret directly at the center of the spotlighted button.
+  // Point the downward SVG caret directly at the center of the spotlighted button.
   const caretLeft = Math.max(
     24,
-    Math.min(targetCx - clampedLeft - CARET_SIZE / 2, cardWidth - 24 - CARET_SIZE)
+    Math.min(targetCx - clampedLeft - CARET_WIDTH / 2, cardWidth - 24 - CARET_WIDTH)
   );
 
   // Position cleanly above the spotlighted button + feathered inner halo.
@@ -70,14 +72,12 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
     containerHeight - (targetCy - targetRadius - GAP_ABOVE_SPOTLIGHT)
   );
 
+  // Pure opacity + vertical glide (no scale shimmer on text/borders during Android fade)
   const animatedCardStyle = useAnimatedStyle(() => {
     const p = progress.value;
     return {
       opacity: p,
-      transform: [
-        { translateY: (1 - p) * 12 },
-        { scale: 0.95 + p * 0.05 },
-      ],
+      transform: [{ translateY: (1 - p) * 10 }],
     };
   });
 
@@ -89,6 +89,8 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   return (
     <Animated.View
       pointerEvents="box-none"
+      needsOffscreenAlphaCompositing
+      renderToHardwareTextureAndroid
       style={[
         styles.wrapper,
         {
@@ -100,7 +102,7 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
       ]}
     >
       <View style={styles.card}>
-        {/* Header Row: Clean ParcelHub Typography (No Pill / Dot) */}
+        {/* Header Row: Clean ParcelHub Typography */}
         <View style={styles.headerRow}>
           <Text style={styles.title}>{step.title}</Text>
           {isMultiStep && (
@@ -139,16 +141,26 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
         </View>
       </View>
 
-      {/* Downward Caret Aimed at the Spotlighted Button */}
+      {/* Flush SVG Caret (zero overlap with card body -> zero bleed-through during fade) */}
       <View
         pointerEvents="none"
         style={[
-          styles.caret,
+          styles.caretWrap,
           {
             left: caretLeft,
           },
         ]}
-      />
+      >
+        <Svg width={CARET_WIDTH} height={CARET_HEIGHT} viewBox="0 0 18 10">
+          <Path d="M0 0 L9 9 L18 0 Z" fill="#ffffff" />
+          <Path
+            d="M0.7 0 L9 8.3 L17.3 0"
+            fill="none"
+            stroke="#e2e8f0"
+            strokeWidth={1}
+          />
+        </Svg>
+      </View>
     </Animated.View>
   );
 };
@@ -165,12 +177,12 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 16,
     borderWidth: 1,
-    borderColor: '#edf2f7',
+    borderColor: '#e2e8f0',
     shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    elevation: 14,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    elevation: 6,
   },
   headerRow: {
     flexDirection: 'row',
@@ -232,11 +244,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#2563eb',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#2563eb',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 2,
   },
   primaryButtonText: {
     fontFamily: 'GoogleSans-Bold',
@@ -244,15 +251,10 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     includeFontPadding: false,
   },
-  caret: {
+  caretWrap: {
     position: 'absolute',
-    bottom: -(CARET_SIZE / 2),
-    width: CARET_SIZE,
-    height: CARET_SIZE,
-    backgroundColor: '#ffffff',
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#edf2f7',
-    transform: [{ rotate: '45deg' }],
+    bottom: -(CARET_HEIGHT - 1),
+    width: CARET_WIDTH,
+    height: CARET_HEIGHT,
   },
 });
