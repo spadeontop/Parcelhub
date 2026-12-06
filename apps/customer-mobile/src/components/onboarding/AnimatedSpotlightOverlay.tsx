@@ -112,6 +112,12 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
   const isClosingRef = useRef(false);
   const wasVisibleRef = useRef(false);
   const lastStepIdRef = useRef<string | null>(null);
+  const lastTargetRef = useRef<{
+    cx: number;
+    cy: number;
+    scaleX: number;
+    scaleY: number;
+  } | null>(null);
 
   // Keep a snapshot of the last active step/rect so exit animations render smoothly.
   const activeStepRef = useRef<SpotlightStep | null>(step);
@@ -231,10 +237,30 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
         return;
       }
 
+      const prevTarget = lastTargetRef.current;
+      const isSameTarget =
+        !isInitialOpen &&
+        prevTarget !== null &&
+        Math.abs(nextCx - prevTarget.cx) < 6 &&
+        Math.abs(nextCy - prevTarget.cy) < 6 &&
+        Math.abs(nextScaleX - prevTarget.scaleX) < 0.1 &&
+        Math.abs(nextScaleY - prevTarget.scaleY) < 0.1;
+
       wasVisibleRef.current = true;
       lastStepIdRef.current = step.id;
+      lastTargetRef.current = {
+        cx: nextCx,
+        cy: nextCy,
+        scaleX: nextScaleX,
+        scaleY: nextScaleY,
+      };
       isClosingRef.current = false;
       setIsRendered(true);
+
+      // Same target card (e.g. Bad -> Good screenshot step): keep bubble & spotlight rock-solid in place
+      if (isSameTarget) {
+        return;
+      }
 
       cancelAnimation(tileScaleX);
       cancelAnimation(tileScaleY);
@@ -380,6 +406,7 @@ export const AnimatedSpotlightOverlay: React.FC<AnimatedSpotlightOverlayProps> =
     } else {
       wasVisibleRef.current = false;
       lastStepIdRef.current = null;
+      lastTargetRef.current = null;
       if (!isClosingRef.current) {
         setIsRendered(false);
       }

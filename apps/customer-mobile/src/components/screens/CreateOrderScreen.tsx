@@ -423,8 +423,9 @@ export const CreateOrderScreen: React.FC = () => {
           placement: 'below',
           padding: 8,
           startRadiusFactor: 0.48,
+          wide: true,
           renderContent: () => (
-            <ReceiptScreenshotGuidePreview key="bad" variant="bad" />
+            <ReceiptScreenshotGuidePreview key="receipt-guide" variant="bad" />
           ),
         },
         measure: () => measureTargetRef(receiptCardRef),
@@ -437,8 +438,9 @@ export const CreateOrderScreen: React.FC = () => {
           shape: 'ellipse',
           placement: 'below',
           padding: 8,
+          wide: true,
           renderContent: () => (
-            <ReceiptScreenshotGuidePreview key="good" variant="good" />
+            <ReceiptScreenshotGuidePreview key="receipt-guide" variant="good" />
           ),
         },
         measure: () => measureTargetRef(receiptCardRef),

@@ -34,7 +34,9 @@ interface SpotlightCalloutCardProps {
 }
 
 const HORIZONTAL_MARGIN = 20;
+const WIDE_HORIZONTAL_MARGIN = 12;
 const MAX_CARD_WIDTH = 308;
+const MAX_WIDE_CARD_WIDTH = 420;
 const CARET_WIDTH = 18;
 const CARET_HEIGHT = 10;
 const GAP_CIRCLE = 30;
@@ -59,7 +61,9 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   onPrev,
   onSkip,
 }) => {
-  const cardWidth = Math.min(MAX_CARD_WIDTH, containerWidth - HORIZONTAL_MARGIN * 2);
+  const horizontalMargin = step.wide ? WIDE_HORIZONTAL_MARGIN : HORIZONTAL_MARGIN;
+  const maxCardWidth = step.wide ? MAX_WIDE_CARD_WIDTH : MAX_CARD_WIDTH;
+  const cardWidth = Math.min(maxCardWidth, containerWidth - horizontalMargin * 2);
 
   // Resolve above vs below placement automatically based on target's vertical position
   const resolvedPlacement: 'above' | 'below' =
@@ -72,8 +76,8 @@ export const SpotlightCalloutCard: React.FC<SpotlightCalloutCardProps> = ({
   // Center card under/over target while clamping cleanly within horizontal screen margins
   const idealLeft = targetCx - cardWidth / 2;
   const clampedLeft = Math.max(
-    HORIZONTAL_MARGIN,
-    Math.min(idealLeft, containerWidth - HORIZONTAL_MARGIN - cardWidth)
+    horizontalMargin,
+    Math.min(idealLeft, containerWidth - horizontalMargin - cardWidth)
   );
 
   // Point the SVG caret directly at the center of the spotlighted target

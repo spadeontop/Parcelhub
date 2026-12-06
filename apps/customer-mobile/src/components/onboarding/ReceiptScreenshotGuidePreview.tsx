@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   mockBox: {
     width: '100%',
-    height: 124,
+    height: 176,
     borderRadius: 12,
     backgroundColor: '#000000',
     borderWidth: 1.5,

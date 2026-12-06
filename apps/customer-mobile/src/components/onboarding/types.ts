@@ -34,6 +34,8 @@ export interface SpotlightStep {
   startRadiusFactor?: number;
   /** Optional rich visual/interactive content rendered inside the callout body below the description. */
   renderContent?: () => ReactNode;
+  /** Expands the callout card closer to full screen width for visual/screenshot steps. */
+  wide?: boolean;
   /** Called if the user taps directly on the spotlighted target itself. */
   onTargetPress?: () => void;
 }
