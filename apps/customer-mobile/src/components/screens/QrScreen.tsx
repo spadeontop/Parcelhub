@@ -46,6 +46,8 @@ import {
 
 const AnimatedCheckPath = Animated.createAnimatedComponent(Path);
 const feedbackEase = Easing.bezier(0.25, 0.1, 0.25, 1);
+const MIN_SAVE_LOADING_MS = 650;
+
 function QrSaveButton({ saving, saved, onPress }: {
   saving: boolean;
   saved: boolean;
@@ -238,6 +240,7 @@ export const QrScreen: React.FC = () => {
     }
 
     saveInProgress.current = true;
+    const savingStartedAt = Date.now();
     setIsSavingPass(true);
     setSaveError(null);
     try {
@@ -261,6 +264,10 @@ export const QrScreen: React.FC = () => {
         encoding: FileSystem.EncodingType.Base64,
       });
       await MediaLibrary.Asset.create(filename);
+      const remainingLoadingTime = MIN_SAVE_LOADING_MS - (Date.now() - savingStartedAt);
+      if (remainingLoadingTime > 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, remainingLoadingTime));
+      }
       setSavedQrValue(qrValue);
     } catch {
       setSaveError(PASS_COPY.gallerySaveFailed);
