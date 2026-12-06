@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import {
+  BackHandler,
   View,
   Text,
   Keyboard,
@@ -414,7 +415,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         ? 'Almost there — secure your account'
         : 'Verify your email';
 
-  const handleHeaderBack = useCallback(() => {
+  const handleBack = useCallback(() => {
     if (currentStep === 1) {
       handleBackToLogin();
     } else {
@@ -424,12 +425,20 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   }, [currentStep, handleBackToLogin]);
 
   useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [handleBack]);
+
+  useEffect(() => {
     if (!onHeaderChange) return;
     onHeaderChange({
       subtitle: headerSubtitle,
-      onBack: handleHeaderBack,
+      onBack: handleBack,
     });
-  }, [headerSubtitle, handleHeaderBack, onHeaderChange]);
+  }, [headerSubtitle, handleBack, onHeaderChange]);
 
   const sheetBody = (
     <>
@@ -639,7 +648,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                     <AuthButton
                       label={ACTION_LABELS.backToSignIn}
                       variant="secondary"
-                      onPress={handleBackToLogin}
+                      onPress={handleBack}
                     />
                   </>
                 ) : currentStep === 2 ? (
@@ -675,7 +684,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                     <AuthButton
                       label="Back"
                       variant="secondary"
-                      onPress={() => { Keyboard.dismiss(); setCurrentStep(1); }}
+                      onPress={handleBack}
                     />
                   </>
                 ) : (
@@ -754,7 +763,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           <AuthBrandHeader
             title={HUB_INFO.brandName}
             subtitle={headerSubtitle}
-            onBack={handleHeaderBack}
+            onBack={handleBack}
           />
           <View className="bg-white rounded-t-[28px] h-7" />
         </View>
