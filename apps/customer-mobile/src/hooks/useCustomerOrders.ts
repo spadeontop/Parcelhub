@@ -58,6 +58,11 @@ export const useCustomerOrders = () => {
           },
           staleTime: 0,
         });
+        if (!query) {
+          void queryClient.invalidateQueries({
+            queryKey: customerQueryKeys.ordersInfinite(),
+          });
+        }
       } catch {
         // 401 is handled centrally by apiClient unauthorizedHandler
       }
@@ -129,6 +134,7 @@ function getCleanRecipientName(value?: string | null): string | null {
  */
 export const useCustomerOrderActions = () => {
   const { authToken, customer } = useAuthSession();
+  const queryClient = useQueryClient();
   const {
     setActiveScreen,
     setSelectedOrderId,
@@ -221,6 +227,9 @@ export const useCustomerOrderActions = () => {
         }
         showToast(res.statusMessage || 'Order created successfully.');
         clearOrderDraft();
+        void queryClient.invalidateQueries({
+          queryKey: customerQueryKeys.orders(),
+        });
         setActiveScreen('payment_verification');
         return res;
       } catch (err: any) {
@@ -236,6 +245,9 @@ export const useCustomerOrderActions = () => {
             setSelectedOrderTicketCode(ticketCode);
           }
           clearOrderDraft();
+          void queryClient.invalidateQueries({
+            queryKey: customerQueryKeys.orders(),
+          });
           setActiveScreen('payment_verification');
         }
         throw err;
@@ -243,6 +255,7 @@ export const useCustomerOrderActions = () => {
     },
     [
       authToken,
+      queryClient,
       orderDraft.orderId,
       orderDraft.ticketCode,
       showToast,
