@@ -77,9 +77,12 @@ interface SpotlightContextValue {
   /** Queued tutorial part requested for manual replay (including across screens). */
   pendingReplayPartId: TutorialPartId | null;
   /** Requests a manual replay of a screen tutorial once that screen is visible. */
-  requestTourReplay: (partId: TutorialPartId) => void;
-  /** Clears a queued replay request for the matching partId. */
-  clearPendingReplay: (partId: TutorialPartId) => void;
+  requestTourReplay: (
+    partId: TutorialPartId,
+    options?: { onComplete?: () => void }
+  ) => void;
+  /** Clears a queued replay request for the matching partId and returns its completion callback, if any. */
+  clearPendingReplay: (partId: TutorialPartId) => (() => void) | undefined;
 }
 
 const SpotlightContext = createContext<SpotlightContextValue | null>(null);
@@ -99,8 +102,17 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
   const [pendingReplayPartId, setPendingReplayPartId] =
     useState<TutorialPartId | null>(null);
   const replayExpiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingReplayRef = useRef<{
+    partId: TutorialPartId;
+    onComplete?: () => void;
+  } | null>(null);
 
   const clearPendingReplay = useCallback((partId: TutorialPartId) => {
+    let consumedOnComplete: (() => void) | undefined;
+    if (pendingReplayRef.current?.partId === partId) {
+      consumedOnComplete = pendingReplayRef.current.onComplete;
+      pendingReplayRef.current = null;
+    }
     setPendingReplayPartId((current) => {
       if (current !== partId) return current;
       if (replayExpiryTimerRef.current) {
@@ -109,19 +121,30 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
       }
       return null;
     });
+    return consumedOnComplete;
   }, []);
 
-  const requestTourReplay = useCallback((partId: TutorialPartId) => {
-    if (replayExpiryTimerRef.current) {
-      clearTimeout(replayExpiryTimerRef.current);
-    }
-    setPendingReplayPartId(partId);
-    // Auto-expire unconsumed requests so navigating away never triggers a stale tour later
-    replayExpiryTimerRef.current = setTimeout(() => {
-      replayExpiryTimerRef.current = null;
-      setPendingReplayPartId((current) => (current === partId ? null : current));
-    }, 2500);
-  }, []);
+  const requestTourReplay = useCallback(
+    (partId: TutorialPartId, options?: { onComplete?: () => void }) => {
+      if (replayExpiryTimerRef.current) {
+        clearTimeout(replayExpiryTimerRef.current);
+      }
+      pendingReplayRef.current = {
+        partId,
+        onComplete: options?.onComplete,
+      };
+      setPendingReplayPartId(partId);
+      // Auto-expire unconsumed requests so navigating away never triggers a stale tour later
+      replayExpiryTimerRef.current = setTimeout(() => {
+        replayExpiryTimerRef.current = null;
+        if (pendingReplayRef.current?.partId === partId) {
+          pendingReplayRef.current = null;
+        }
+        setPendingReplayPartId((current) => (current === partId ? null : current));
+      }, 2500);
+    },
+    []
+  );
 
   const sessionIdRef = useRef(0);
   const tourSessionRef = useRef<ActiveTourSession | null>(null);

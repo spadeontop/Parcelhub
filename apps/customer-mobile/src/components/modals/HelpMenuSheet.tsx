@@ -208,24 +208,38 @@ const HelpMenuSheetModal: React.FC<HelpMenuSheetModalProps> = ({
     });
   }, [backdropProgress, isOpen, onExited, sheetSlideY]);
 
-  const isOnHome = activeScreen === 'home';
-  const isOnCreateOrder = activeScreen === 'create_order';
+  const [displayScreen, setDisplayScreen] = useState(activeScreen);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDisplayScreen(activeScreen);
+    }
+  }, [activeScreen, isOpen]);
+
+  const isOnHome = displayScreen === 'home';
+  const isOnCreateOrder = displayScreen === 'create_order';
 
   const handleReplayHomeTour = () => {
+    const originScreen = activeScreen;
     onClose();
-    requestTourReplay('home');
+    requestTourReplay('home', {
+      onComplete: !isOnHome ? () => navigateTo(originScreen) : undefined,
+    });
     if (!isOnHome) {
       navigateTo('home');
     }
   };
 
   const handleReplayCreateOrderTour = () => {
+    const originScreen = activeScreen;
     onClose();
     if (isBlacklisted) {
       openAddOrder();
       return;
     }
-    requestTourReplay('create_order');
+    requestTourReplay('create_order', {
+      onComplete: !isOnCreateOrder ? () => navigateTo(originScreen) : undefined,
+    });
     if (!isOnCreateOrder) {
       openAddOrder();
     }
@@ -305,7 +319,6 @@ const HelpMenuSheetModal: React.FC<HelpMenuSheetModalProps> = ({
           </Text>
         </View>
 
-        <Text style={styles.sectionLabel}>INTERACTIVE GUIDES</Text>
         <HelpCard ribbonLabel={hasCurrentPageRibbon ? 'CURRENT' : undefined}>
           {guideRows.map((row, index) => (
             <HelpActionRowItem
@@ -415,16 +428,6 @@ const styles = StyleSheet.create({
     fontFamily: 'GoogleSans-Regular',
     color: '#64748b',
     marginTop: 2,
-  },
-  sectionLabel: {
-    fontSize: 11.5,
-    fontFamily: 'GoogleSans-Bold',
-    fontWeight: '700',
-    color: '#64748b',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-    paddingHorizontal: 4,
   },
   cardShadowShell: {
     borderRadius: 20,
