@@ -66,7 +66,7 @@ function runHorizontalShake(anim: Animated.Value) {
 }
 
 export const CreateOrderScreen: React.FC = () => {
-  const { activeScreen, navigateTo } = useNavigationUi();
+  const { activeScreen, navigateTo, goBack } = useNavigationUi();
   const { showToast } = useToast();
   const { customer } = useAuthSession();
   const { orderDraft, updateOrderDraft } = useOrderDraft();
@@ -102,8 +102,8 @@ export const CreateOrderScreen: React.FC = () => {
   const [detailsFeedback, setDetailsFeedback] = useState<string | null>(null);
 
   const handleBack = useCallback(() => {
-    navigateTo('home');
-  }, [navigateTo]);
+    goBack();
+  }, [goBack]);
 
   useEffect(() => {
     if (activeScreen !== 'create_order') return;
