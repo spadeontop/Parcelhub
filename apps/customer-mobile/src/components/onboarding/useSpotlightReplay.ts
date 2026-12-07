@@ -45,12 +45,13 @@ export function useSpotlightReplay({
     }
 
     const timer = setTimeout(() => {
-      clearPendingReplay(partId);
+      const onComplete = clearPendingReplay(partId);
       onBeforeStartRef.current?.();
       startTour({
         partId,
         entries: entriesRef.current,
         useMockData,
+        onComplete,
       });
     }, delayMs);
 
