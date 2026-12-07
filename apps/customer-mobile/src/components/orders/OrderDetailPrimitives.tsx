@@ -182,14 +182,16 @@ export const OrderAmountRow: React.FC<OrderAmountRowProps> = ({
 
 interface ReturnHomeLinkProps {
   readonly onPress: () => void;
+  readonly label?: string;
   readonly disabled?: boolean;
 }
 
 /**
- * Unified understated secondary Return to Home action across all order detail & pass views.
+ * Unified understated secondary Return to Home / Back action across all order detail & pass views.
  */
 export const ReturnHomeLink: React.FC<ReturnHomeLinkProps> = ({
   onPress,
+  label = ACTION_LABELS.returnToHome,
   disabled = false,
 }) => (
   <TouchableOpacity
@@ -199,7 +201,7 @@ export const ReturnHomeLink: React.FC<ReturnHomeLinkProps> = ({
     className="items-center justify-center py-2"
   >
     <Text className="text-[12.5px] font-semibold text-[#475569] text-center">
-      {ACTION_LABELS.returnToHome}
+      {label}
     </Text>
   </TouchableOpacity>
 );

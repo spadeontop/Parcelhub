@@ -153,12 +153,17 @@ function QrSaveButton({ saving, saved, onPress }: {
 export const QrScreen: React.FC = () => {
   const { authToken } = useAuthSession();
   const {
+    previousScreen,
     selectedOrderId,
     selectedOrderTicketCode,
     selectedOrderIsPrepaid,
     navigateTo,
     goBack,
   } = useNavigationUi();
+  const shouldReturnToPrevious =
+    previousScreen !== null &&
+    previousScreen !== 'home' &&
+    previousScreen !== 'payment_verification';
   const { showToast } = useToast();
   const { isRealtimeSubscribed } = useNotifications();
   const { orders } = useCustomerOrders();
@@ -452,8 +457,17 @@ export const QrScreen: React.FC = () => {
                 </Text>
               )}
 
-              {/* Return to Home Navigation Link */}
-              <ReturnHomeLink onPress={() => navigateTo('home')} />
+              {/* Return to Previous Screen / Home Navigation Link */}
+              <ReturnHomeLink
+                label={
+                  shouldReturnToPrevious
+                    ? ACTION_LABELS.back
+                    : ACTION_LABELS.returnToHome
+                }
+                onPress={
+                  shouldReturnToPrevious ? goBack : () => navigateTo('home')
+                }
+              />
             </View>
           </ScrollView>
         </View>

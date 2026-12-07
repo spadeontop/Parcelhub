@@ -135,6 +135,7 @@ export const ACTION_LABELS = {
   confirmCancellation: 'Confirm Cancellation',
   cancellingOrder: 'Cancelling Order...',
   keepOrder: 'Keep Order',
+  back: 'Back',
   returnToHome: 'Return to Home',
   // Auth & Modal actions
   signIn: 'Sign In',

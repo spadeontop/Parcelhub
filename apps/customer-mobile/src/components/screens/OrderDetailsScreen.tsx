@@ -598,10 +598,9 @@ export const OrderDetailsScreen: React.FC = () => {
     }
   }, [isRefreshingRelease, orderId, activateClaimWindow, showToast]);
 
-  const handleReturnHomeFromPass = useCallback(() => {
+  const handleReturnFromPass = useCallback(() => {
     handleCloseFocusedPass();
-    navigateTo('home');
-  }, [handleCloseFocusedPass, navigateTo]);
+  }, [handleCloseFocusedPass]);
 
   const handleCopyTracking = useCallback(async () => {
     if (!trackingNumber || trackingNumber === '—') return;
@@ -869,10 +868,7 @@ export const OrderDetailsScreen: React.FC = () => {
             passSlideAnim={refundPassSlideAnim}
             onRefresh={handlePullRefresh}
             onRefreshRefund={handleRefreshRefundWindow}
-            onReturnHome={() => {
-              handleCloseRefundPass();
-              navigateTo('home');
-            }}
+            onReturnHome={handleCloseRefundPass}
           />
         ) : isAwaitingCancelView ? (
           <CancelOrderView
@@ -909,7 +905,7 @@ export const OrderDetailsScreen: React.FC = () => {
             passSlideAnim={passSlideAnim}
             onRefresh={handlePullRefresh}
             onRefreshRelease={handleRefreshRelease}
-            onReturnHome={handleReturnHomeFromPass}
+            onReturnHome={handleReturnFromPass}
           />
         ) : isUnpaidCancelView ? (
           <Animated.View
