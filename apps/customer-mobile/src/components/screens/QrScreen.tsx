@@ -36,6 +36,7 @@ import { useCustomerOrderDetailQuery } from '../../query/useCustomerQueries';
 import { ArrowLeftIcon, DownloadIcon } from '../common/Icons';
 import { CARD_SHADOW } from '../common/cardStyles';
 import { MOTION_EASING } from '../common/motion';
+import { ShimmerBox, SkeletonGroup } from '../common/Skeleton';
 import { ReturnHomeLink } from '../orders/OrderDetailPrimitives';
 import { QrCodeFrame } from '../orders/QrCodeFrame';
 import { QrPassGalleryImage } from '../orders/QrPassGalleryImage';
@@ -169,6 +170,8 @@ export const QrScreen: React.FC = () => {
   const { orders } = useCustomerOrders();
   const {
     data: orderDetail,
+    isLoading: isOrderDetailLoading,
+    isFetching: isOrderDetailFetching,
     isPlaceholderData,
     refetch,
   } = useCustomerOrderDetailQuery(authToken, selectedOrderId, {
@@ -211,10 +214,16 @@ export const QrScreen: React.FC = () => {
     (!isPlaceholderData ? orderDetail?.status : undefined) ||
     (cachedSummary?.status && cachedSummary.status !== 'PENDING_INITIALIZATION'
       ? cachedSummary.status
-      : undefined);
+      : undefined) ||
+    (previousScreen === 'payment_verification' ? 'PAYMENT_REQUIRED' : undefined);
   const resolvedPrice = orderDetail?.price ?? cachedSummary?.price;
   const isPrepaid =
     resolvedPrice !== undefined ? resolvedPrice === 0 : selectedOrderIsPrepaid;
+  const isQrInitialLoading =
+    Boolean(selectedOrderId) &&
+    !ticketCode &&
+    !orderDetail &&
+    (isOrderDetailLoading || isOrderDetailFetching);
 
   const { isOrderUpdated } = useQrOrderUpdateListener({
     orderId,
@@ -401,6 +410,41 @@ export const QrScreen: React.FC = () => {
             overflow: 'hidden',
           }}
         >
+          {isQrInitialLoading ? (
+            <SkeletonGroup enabled>
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{
+                  flexGrow: 1,
+                  paddingHorizontal: 20,
+                  paddingTop: 20,
+                  paddingBottom: 32,
+                }}
+                accessibilityLabel="Loading QR pass"
+                accessibilityState={{ busy: true }}
+              >
+                <View
+                  className="bg-white border border-[#edf2f7] rounded-[20px] p-5 items-center"
+                  style={CARD_SHADOW}
+                >
+                  <View className="w-full pb-4 border-b border-[#f1f5f9] items-center">
+                    <ShimmerBox className="w-20 h-3 rounded-full" />
+                    <ShimmerBox className="w-28 h-5 rounded-md mt-2" />
+                  </View>
+                  <View className="my-5 p-4 rounded-[18px] bg-[#f8fafc] border border-[#f1f5f9]">
+                    <ShimmerBox className="w-[184px] h-[184px] rounded-[12px]" />
+                  </View>
+                  <ShimmerBox className="w-56 h-3 rounded-full" />
+                  <ShimmerBox className="w-40 h-3 rounded-full mt-1.5" />
+                </View>
+
+                <View style={{ marginTop: 24, gap: 12, width: '100%', alignItems: 'center' }}>
+                  <ShimmerBox className="w-full h-[52px] rounded-[12px]" />
+                  <ShimmerBox className="w-24 h-3.5 rounded-full my-2" />
+                </View>
+              </ScrollView>
+            </SkeletonGroup>
+          ) : (
           <ScrollView
             showsVerticalScrollIndicator={false}
             refreshControl={
@@ -470,6 +514,7 @@ export const QrScreen: React.FC = () => {
               />
             </View>
           </ScrollView>
+          )}
         </View>
       </View>
     </View>

@@ -225,6 +225,27 @@ export const useCustomerOrderActions = () => {
         if (ticketCode) {
           setSelectedOrderTicketCode(ticketCode);
         }
+        const confirmedDetail: CustomerOrderDetail = {
+          id: orderId,
+          ticketCode: ticketCode ?? null,
+          trackingId: orderData.trackingId,
+          productName: orderData.productName,
+          recipientName: orderData.recipientName,
+          price: orderData.price,
+          change: 0,
+          status: 'PAYMENT_REQUIRED',
+          statusTimeline: [
+            {
+              status: 'PAYMENT_REQUIRED',
+              timestamp: new Date().toISOString(),
+            },
+          ],
+          isClaimActive: false,
+        };
+        queryClient.setQueryData<CustomerOrderDetail>(
+          customerQueryKeys.orderDetail(orderId),
+          confirmedDetail
+        );
         showToast(res.statusMessage || 'Order created successfully.');
         clearOrderDraft();
         void queryClient.invalidateQueries({
