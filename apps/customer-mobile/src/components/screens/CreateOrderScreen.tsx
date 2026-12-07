@@ -28,6 +28,7 @@ import {
   validateRequiredText,
 } from '../../utils/orderValidation';
 import { AppHeader } from '../layout/AppHeader';
+import { openHelpSheet } from '../modals/helpSheetStore';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { CreateOrderStepRow } from '../orders/CreateOrderStepRow';
 import { CreateOrderReceiptCard } from '../orders/CreateOrderReceiptCard';
@@ -47,6 +48,7 @@ import {
   ReceiptScreenshotGuidePreview,
   resetReceiptGuideProvider,
   useCreateOrderTutorialDemo,
+  useSpotlightReplay,
   type SpotlightTourEntry,
 } from '../onboarding';
 
@@ -484,6 +486,18 @@ export const CreateOrderScreen: React.FC = () => {
     startFirstTimeTour,
   ]);
 
+  useSpotlightReplay({
+    partId: 'create_order',
+    isActiveScreen: activeScreen === 'create_order',
+    entriesRef: createOrderTourEntriesRef,
+    useMockData: false,
+    delayMs: 320,
+    onBeforeStart: () => {
+      resetReceiptGuideProvider();
+      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+    },
+  });
+
   // Single display-state boundary for the New Order tutorial demo (zero mutation of real orderDraft)
   const displayPreviewSource = tutorialDemo.isActive
     ? tutorialDemo.previewSource
@@ -519,7 +533,7 @@ export const CreateOrderScreen: React.FC = () => {
         centerTitle
         backgroundColor={BRAND_BLUE}
         onBack={handleBack}
-        onHelp={() => navigateTo('faq')}
+        onHelp={openHelpSheet}
       />
 
       {/* Main Curved Sheet */}

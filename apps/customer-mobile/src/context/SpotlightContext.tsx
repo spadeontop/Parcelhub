@@ -74,6 +74,12 @@ interface SpotlightContextValue {
   activePartId: TutorialPartId | null;
   /** Currently displayed spotlight step ID, if any. */
   activeStepId: string | null;
+  /** Queued tutorial part requested for manual replay (including across screens). */
+  pendingReplayPartId: TutorialPartId | null;
+  /** Requests a manual replay of a screen tutorial once that screen is visible. */
+  requestTourReplay: (partId: TutorialPartId) => void;
+  /** Clears a queued replay request for the matching partId. */
+  clearPendingReplay: (partId: TutorialPartId) => void;
 }
 
 const SpotlightContext = createContext<SpotlightContextValue | null>(null);
@@ -90,6 +96,32 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
 }) => {
   const [active, setActive] = useState<ActiveSpotlightPayload | null>(null);
   const [tourSession, setTourSession] = useState<ActiveTourSession | null>(null);
+  const [pendingReplayPartId, setPendingReplayPartId] =
+    useState<TutorialPartId | null>(null);
+  const replayExpiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingReplay = useCallback((partId: TutorialPartId) => {
+    setPendingReplayPartId((current) => {
+      if (current !== partId) return current;
+      if (replayExpiryTimerRef.current) {
+        clearTimeout(replayExpiryTimerRef.current);
+        replayExpiryTimerRef.current = null;
+      }
+      return null;
+    });
+  }, []);
+
+  const requestTourReplay = useCallback((partId: TutorialPartId) => {
+    if (replayExpiryTimerRef.current) {
+      clearTimeout(replayExpiryTimerRef.current);
+    }
+    setPendingReplayPartId(partId);
+    // Auto-expire unconsumed requests so navigating away never triggers a stale tour later
+    replayExpiryTimerRef.current = setTimeout(() => {
+      replayExpiryTimerRef.current = null;
+      setPendingReplayPartId((current) => (current === partId ? null : current));
+    }, 2500);
+  }, []);
 
   const sessionIdRef = useRef(0);
   const tourSessionRef = useRef<ActiveTourSession | null>(null);
@@ -268,13 +300,19 @@ export const SpotlightProvider: React.FC<{ children: ReactNode }> = ({
       isTutorialMode,
       activePartId: tourSession?.partId ?? null,
       activeStepId: active?.step.id ?? null,
+      pendingReplayPartId,
+      requestTourReplay,
+      clearPendingReplay,
     }),
     [
       active,
+      clearPendingReplay,
       hideSpotlight,
       isTutorialMode,
       measureRegisteredTarget,
+      pendingReplayPartId,
       registerTarget,
+      requestTourReplay,
       showSpotlight,
       startFirstTimeTour,
       startTour,
