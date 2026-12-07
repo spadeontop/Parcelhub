@@ -208,8 +208,16 @@ const HelpMenuSheetModal: React.FC<HelpMenuSheetModalProps> = ({
     });
   }, [backdropProgress, isOpen, onExited, sheetSlideY]);
 
-  const isOnHome = activeScreen === 'home';
-  const isOnCreateOrder = activeScreen === 'create_order';
+  const [displayScreen, setDisplayScreen] = useState(activeScreen);
+
+  useEffect(() => {
+    if (isOpen) {
+      setDisplayScreen(activeScreen);
+    }
+  }, [activeScreen, isOpen]);
+
+  const isOnHome = displayScreen === 'home';
+  const isOnCreateOrder = displayScreen === 'create_order';
 
   const handleReplayHomeTour = () => {
     const originScreen = activeScreen;
