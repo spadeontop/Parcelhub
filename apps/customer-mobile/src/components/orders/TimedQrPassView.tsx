@@ -17,7 +17,7 @@ import {
   ReturnHomeLink,
 } from './OrderDetailPrimitives';
 import { QrCodeFrame, QrOverlayState } from './QrCodeFrame';
-import { PASS_COPY } from '../../constants/terminology';
+import { ACTION_LABELS, PASS_COPY } from '../../constants/terminology';
 
 export interface TimedQrPassViewProps {
   readonly ticketLabel: string;
@@ -216,7 +216,7 @@ export const TimedQrPassView: React.FC<TimedQrPassViewProps> = ({
             </TouchableOpacity>
           )}
 
-          <ReturnHomeLink onPress={onReturnHome} />
+          <ReturnHomeLink label={ACTION_LABELS.back} onPress={onReturnHome} />
         </View>
       </ScrollView>
     </Animated.View>

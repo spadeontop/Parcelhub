@@ -45,6 +45,7 @@ const TOP_LEVEL_SCREENS: readonly ScreenId[] = [
 
 export type NavigationAndUiContextType = {
   readonly activeScreen: ScreenId;
+  readonly previousScreen: ScreenId | null;
   readonly setActiveScreen: (screen: ScreenId) => void;
   readonly navigateTo: (
     screen: ScreenId,
@@ -299,9 +300,15 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
   const openPodModal = useCallback(() => setIsPodModalOpen(true), []);
   const closePodModal = useCallback(() => setIsPodModalOpen(false), []);
 
+  const previousScreen: ScreenId | null =
+    navigationHistory.length > 0
+      ? navigationHistory[navigationHistory.length - 1].screen
+      : null;
+
   const value = useMemo<NavigationAndUiContextType>(
     () => ({
       activeScreen,
+      previousScreen,
       setActiveScreen,
       navigateTo,
       replaceScreen,
@@ -322,6 +329,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
     }),
     [
       activeScreen,
+      previousScreen,
       navigateTo,
       replaceScreen,
       goBack,
