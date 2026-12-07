@@ -485,8 +485,8 @@ export const CreateOrderScreen: React.FC = () => {
   ]);
 
   // Single display-state boundary for the New Order tutorial demo (zero mutation of real orderDraft)
-  const displayPreviewSourceUri = tutorialDemo.isActive
-    ? tutorialDemo.previewSourceUri
+  const displayPreviewSource = tutorialDemo.isActive
+    ? tutorialDemo.previewSource
     : previewSourceUri;
   const displayIsScanning = tutorialDemo.isActive
     ? tutorialDemo.isScanning
@@ -547,7 +547,7 @@ export const CreateOrderScreen: React.FC = () => {
                 contentPaddingBottom={10}
               >
                 <CreateOrderReceiptCard
-                  previewSourceUri={displayPreviewSourceUri}
+                  previewSource={displayPreviewSource}
                   isOrderReady={displayIsOrderReady}
                   isPicking={isPicking}
                   isScanning={displayIsScanning}

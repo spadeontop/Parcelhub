@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Image } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 import type { TutorialPartId } from './types';
 
 // Unmodified compressed WebP thumbnail of the sample receipt (zero network dependency)
-const SAMPLE_RECEIPT_THUMB = require('../../../assets/onboarding/receipt-sample-thumb.webp');
-const MOCK_RECEIPT_IMAGE_URI =
-  Image.resolveAssetSource(SAMPLE_RECEIPT_THUMB)?.uri ?? '';
+const SAMPLE_RECEIPT_THUMB: ImageSourcePropType = require('../../../assets/onboarding/receipt-sample-thumb.webp');
 
 const DEMO_VALUES = {
   product: 'Anker Zolo Power Bank 10K',
@@ -16,7 +14,7 @@ const DEMO_VALUES = {
 
 export interface CreateOrderTutorialDemoState {
   isActive: boolean;
-  previewSourceUri: string | null;
+  previewSource: ImageSourcePropType | null;
   isScanning: boolean;
   isOrderReady: boolean;
   isDetailsActive: boolean;
@@ -29,7 +27,7 @@ export interface CreateOrderTutorialDemoState {
 
 const IDLE_STATE: CreateOrderTutorialDemoState = {
   isActive: false,
-  previewSourceUri: null,
+  previewSource: null,
   isScanning: false,
   isOrderReady: false,
   isDetailsActive: false,
@@ -62,7 +60,7 @@ export const useCreateOrderTutorialDemo = (
       // Step 1 (Bad example): keep upload card in clean empty state
       setState({
         isActive: true,
-        previewSourceUri: null,
+        previewSource: null,
         isScanning: false,
         isOrderReady: false,
         isDetailsActive: false,
@@ -79,7 +77,7 @@ export const useCreateOrderTutorialDemo = (
       // Step 2 (Good example): empty -> attach mock thumbnail -> scanning spinner -> ready
       setState({
         isActive: true,
-        previewSourceUri: null,
+        previewSource: null,
         isScanning: false,
         isOrderReady: false,
         isDetailsActive: false,
@@ -94,7 +92,7 @@ export const useCreateOrderTutorialDemo = (
       const attachTimer = setTimeout(() => {
         setState((prev) => ({
           ...prev,
-          previewSourceUri: MOCK_RECEIPT_IMAGE_URI,
+          previewSource: SAMPLE_RECEIPT_THUMB,
           isScanning: true,
           isOrderReady: false,
           isDetailsActive: false,
@@ -105,7 +103,7 @@ export const useCreateOrderTutorialDemo = (
       const readyTimer = setTimeout(() => {
         setState((prev) => ({
           ...prev,
-          previewSourceUri: MOCK_RECEIPT_IMAGE_URI,
+          previewSource: SAMPLE_RECEIPT_THUMB,
           isScanning: false,
           isOrderReady: true,
           isDetailsActive: true,
@@ -122,7 +120,7 @@ export const useCreateOrderTutorialDemo = (
       // Receipt attached & scanned; fill all required fields immediately
       setState({
         isActive: true,
-        previewSourceUri: MOCK_RECEIPT_IMAGE_URI,
+        previewSource: SAMPLE_RECEIPT_THUMB,
         isScanning: false,
         isOrderReady: true,
         isDetailsActive: true,

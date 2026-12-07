@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Image,
+  ImageSourcePropType,
   Animated,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -49,7 +50,7 @@ const TRACKING_TUTORIAL_BY_APP: Record<
 };
 
 export interface CreateOrderReceiptCardProps {
-  readonly previewSourceUri: string | null;
+  readonly previewSource: string | ImageSourcePropType | null;
   readonly isOrderReady: boolean;
   readonly isPicking: boolean;
   readonly isScanning: boolean;
@@ -67,7 +68,7 @@ export interface CreateOrderReceiptCardProps {
  * Step 1 card for attaching and scanning a receipt screenshot on CreateOrderScreen.
  */
 export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
-  previewSourceUri,
+  previewSource,
   isOrderReady,
   isPicking,
   isScanning,
@@ -80,7 +81,13 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
   onUploadPress,
   onRetryScan,
 }) => {
-  const hasPhoto = Boolean(previewSourceUri);
+  const resolvedPreviewSource: ImageSourcePropType | null =
+    typeof previewSource === 'string'
+      ? previewSource.length > 0
+        ? { uri: previewSource }
+        : null
+      : previewSource;
+  const hasPhoto = Boolean(resolvedPreviewSource);
 
   return (
     <>
@@ -110,7 +117,7 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
             ) : null}
           </View>
 
-          {hasPhoto && previewSourceUri ? (
+          {hasPhoto && resolvedPreviewSource ? (
             <View className="flex-row items-center">
               <TouchableOpacity
                 activeOpacity={0.8}
@@ -119,7 +126,7 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
                 className="w-12 h-12 rounded-[10px] overflow-hidden bg-[#f1f5f9] border border-[#e2e8f0] mr-3"
               >
                 <Image
-                  source={{ uri: previewSourceUri }}
+                  source={resolvedPreviewSource}
                   style={{ width: '100%', height: '100%' }}
                   resizeMode="cover"
                 />
