@@ -453,7 +453,8 @@ export const CreateOrderScreen: React.FC = () => {
         step: {
           id: 'create-order-details',
           title: 'Review Order Details',
-          description: `Check ${FIELD_LABELS.itemName}, ${FIELD_LABELS.recipientName}, and ${FIELD_LABELS.orderTotal}, or mark ${FIELD_LABELS.alreadyPaid}, then submit.`,
+          description:
+            'Double-check the auto-filled details and payment method, then submit.',
           ctaLabel: 'Got It',
           shape: 'rect',
           placement: 'above',
