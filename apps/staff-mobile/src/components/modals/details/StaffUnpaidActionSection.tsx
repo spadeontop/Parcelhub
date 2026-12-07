@@ -21,11 +21,17 @@ export const StaffUnpaidActionSection: React.FC<StaffUnpaidActionSectionProps> =
   onSuccessTransition,
 }) => {
   const fee = typeof order.amountToPay === 'number' ? order.amountToPay : 0;
-  const [cashText, setCashText] = useState<string>(
-    typeof order.amountReceived === 'number' && order.amountReceived > 0
-      ? String(order.amountReceived)
-      : ''
-  );
+  const isPrepaid = fee === 0;
+  const getInitialCashText = () => {
+    if (
+      typeof order.amountReceived === 'number' &&
+      (order.amountReceived > 0 || isPrepaid)
+    ) {
+      return String(order.amountReceived);
+    }
+    return isPrepaid ? '0' : '';
+  };
+  const [cashText, setCashText] = useState<string>(getInitialCashText);
   const [isConfirmed, setIsConfirmed] = useState<boolean>(false);
   const [isLocked, setIsLocked] = useState<boolean>(false);
   const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
@@ -44,20 +50,28 @@ export const StaffUnpaidActionSection: React.FC<StaffUnpaidActionSectionProps> =
     setHasCardError(false);
     setCardErrorMessage('');
     setCashText(
-      typeof order.amountReceived === 'number' && order.amountReceived > 0
+      typeof order.amountReceived === 'number' &&
+        (order.amountReceived > 0 || isPrepaid)
         ? String(order.amountReceived)
-        : ''
+        : isPrepaid
+          ? '0'
+          : ''
     );
-  }, [order.id, order.amountReceived]);
+  }, [order.id, order.amountReceived, isPrepaid]);
 
-  const cashNum = parseFloat(cashText) || 0;
-  const change = cashNum > 0 ? Math.max(0, cashNum - fee) : 0;
-  const isSufficient = fee > 0 ? cashNum >= fee : cashNum > 0;
+  const trimmedCash = cashText.trim();
+  const hasInput = trimmedCash.length > 0;
+  const parsedCash = Number(trimmedCash);
+  const isNumericInput = hasInput && Number.isFinite(parsedCash) && parsedCash >= 0;
+  const cashNum = isNumericInput ? parsedCash : 0;
+  const change = isNumericInput ? Math.max(0, cashNum - fee) : 0;
+  const isSufficient = isPrepaid
+    ? !hasInput || isNumericInput
+    : isNumericInput && cashNum >= fee;
 
   // Feedback states following AuthInput.tsx
-  const hasInput = cashText.trim().length > 0;
   const isError = Boolean(amountError) || (hasInput && !isSufficient);
-  const isValid = hasInput && isSufficient;
+  const isValid = (hasInput && isSufficient) || (isPrepaid && !hasInput);
 
   // Border & text colors: red on error (#EF4444), green on sufficient (#16A34A), blue on focus (#2563EB)
   const borderColor = isError
@@ -258,9 +272,11 @@ export const StaffUnpaidActionSection: React.FC<StaffUnpaidActionSectionProps> =
         checked={isConfirmed}
         onToggle={handleToggleConfirm}
         title={
-          cashNum > 0
-            ? `I confirm that I received exactly ₱${cashNum.toLocaleString()}`
-            : 'I confirm that I received the payment'
+          isPrepaid && cashNum === 0
+            ? 'I confirm that this prepaid order is verified (₱0)'
+            : cashNum > 0
+              ? `I confirm that I received exactly ₱${cashNum.toLocaleString()}`
+              : 'I confirm that I received the payment'
         }
         subtitle="Only activate the order if you received the exact or more compared to the specified amount."
         disabled={isLocked || isSubmitting || btnState !== 'idle'}
