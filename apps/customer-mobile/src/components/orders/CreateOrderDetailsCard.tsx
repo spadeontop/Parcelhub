@@ -33,6 +33,7 @@ export interface CreateOrderDetailsCardProps {
   readonly isAlreadyPaid: boolean;
   readonly trackingId: string;
   readonly isTrackingIdLocked: boolean;
+  readonly disableInputAnimation?: boolean;
   readonly fieldErrors: CreateOrderFieldErrors;
   readonly amountError: string;
   readonly trackingError: string | null;
@@ -59,6 +60,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
   isAlreadyPaid,
   trackingId,
   isTrackingIdLocked,
+  disableInputAnimation = false,
   fieldErrors,
   amountError,
   trackingError,
@@ -109,6 +111,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             label={FIELD_LABELS.itemName}
             value={product}
             editable={isActive}
+            disableLabelAnimation={disableInputAnimation}
             focusedBorderColor={BRAND_BLUE}
             error={fieldErrors.product}
             containerStyle={{ marginBottom: 8 }}
@@ -123,6 +126,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             label={FIELD_LABELS.recipientName}
             value={recipient}
             editable={isActive}
+            disableLabelAnimation={disableInputAnimation}
             focusedBorderColor={BRAND_BLUE}
             error={fieldErrors.recipient}
             containerStyle={{ marginBottom: 8 }}
@@ -218,6 +222,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   label={FIELD_LABELS.orderTotal}
                   value={totalAmount}
                   editable={isActive}
+                  disableLabelAnimation={disableInputAnimation}
                   focusedBorderColor={BRAND_BLUE}
                   error={fieldErrors.amount || amountError}
                   keyboardType="numeric"
@@ -242,6 +247,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             label={FIELD_LABELS.trackingNumber}
             value={trackingId}
             editable={isActive && !isTrackingIdLocked}
+            disableLabelAnimation={disableInputAnimation}
             focusedBorderColor={BRAND_BLUE}
             error={fieldErrors.trackingId || trackingError || undefined}
             autoCapitalize="characters"
