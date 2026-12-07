@@ -47,6 +47,16 @@ on:
           - 'Universal R8 (R8, All ABIs, Cache)'
           - 'Clean R8 (R8, arm64-v8a, No Cache)'
           - 'Clean Fast Test (No R8, arm64-v8a, No Cache)'
+      output_format:
+        description: 'Output package format (default: apk)'
+        required: true
+        type: choice
+        default: 'apk'
+        options:
+          - apk
+          - zip
+          - aab
+          - apk+aab
       version_bump:
         description: 'Version bump for prerelease / production (ignored in test mode)'
         required: true
@@ -98,6 +108,7 @@ jobs:
       android_abi: ${{ steps.set-matrix.outputs.android_abi }}
       enable_r8: ${{ steps.set-matrix.outputs.enable_r8 }}
       use_cache: ${{ steps.set-matrix.outputs.use_cache }}
+      output_format: ${{ steps.set-matrix.outputs.output_format }}
       version_bump: ${{ steps.set-matrix.outputs.version_bump }}
       label: ${{ steps.set-matrix.outputs.label }}
       release_notes: ${{ steps.set-matrix.outputs.release_notes }}
@@ -112,6 +123,7 @@ jobs:
           INPUT_BRANCH: ${{ inputs.branch }}
           INPUT_RELEASE_MODE: ${{ inputs.release_mode }}
           INPUT_BUILD_PROFILE: ${{ inputs.build_profile }}
+          INPUT_OUTPUT_FORMAT: ${{ inputs.output_format }}
           INPUT_VERSION_BUMP: ${{ inputs.version_bump }}
           INPUT_LABEL: ${{ inputs.label }}
           INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
@@ -136,6 +148,7 @@ jobs:
             ANDROID_ABI="arm64-v8a"
             ENABLE_R8="true"
             USE_CACHE="true"
+            OUTPUT_FORMAT="apk"
             VERSION_BUMP="none"
             LABEL="$REF_NAME"
             RELEASE_NOTES=""
@@ -186,6 +199,16 @@ jobs:
                 ;;
             esac
 
+            OUTPUT_FORMAT="${INPUT_OUTPUT_FORMAT:-apk}"
+            case "$OUTPUT_FORMAT" in
+              apk|zip|aab|apk+aab)
+                ;;
+              *)
+                echo "::error::Unsupported output_format: $OUTPUT_FORMAT"
+                exit 1
+                ;;
+            esac
+
             VERSION_BUMP="${INPUT_VERSION_BUMP:-patch}"
             LABEL="$(printf '%s' "$INPUT_LABEL" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
             RELEASE_NOTES="$INPUT_RELEASE_NOTES"
@@ -216,6 +239,7 @@ jobs:
             echo "android_abi=$ANDROID_ABI"
             echo "enable_r8=$ENABLE_R8"
             echo "use_cache=$USE_CACHE"
+            echo "output_format=$OUTPUT_FORMAT"
             echo "version_bump=$VERSION_BUMP"
             echo "label=$LABEL"
             echo "skip_typecheck=$SKIP_TYPECHECK"
@@ -229,7 +253,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   build-android:
-    name: Build ${{ matrix.target.id }} APK (${{ needs.prepare.outputs.release_mode }} / ${{ needs.prepare.outputs.android_abi }} / R8:${{ needs.prepare.outputs.enable_r8 }})
+    name: Build ${{ matrix.target.id }} (${{ needs.prepare.outputs.output_format }} / ${{ needs.prepare.outputs.release_mode }} / ${{ needs.prepare.outputs.android_abi }} / R8:${{ needs.prepare.outputs.enable_r8 }})
     needs: prepare
     runs-on: ubuntu-latest
     strategy:
@@ -341,11 +365,40 @@ jobs:
             echo "target_sha=$TARGET_SHA"
           } >> "$GITHUB_OUTPUT"
 
-      - name: 4. Resolve APK Filename
+      - name: 4. Resolve Output Filenames
         id: artifact
+        env:
+          OUTPUT_FORMAT: ${{ needs.prepare.outputs.output_format }}
         run: |
-          APK_FILENAME="parcelhub-${{ steps.config.outputs.release_tag_slug }}-${{ steps.config.outputs.abi_slug }}-${{ steps.config.outputs.minify_slug }}.apk"
-          echo "apk_filename=$APK_FILENAME" >> "$GITHUB_OUTPUT"
+          BASE_NAME="parcelhub-${{ steps.config.outputs.release_tag_slug }}-${{ steps.config.outputs.abi_slug }}-${{ steps.config.outputs.minify_slug }}"
+          APK_FILENAME="${BASE_NAME}.apk"
+          ZIP_FILENAME="${BASE_NAME}.zip"
+          AAB_FILENAME="${BASE_NAME}.aab"
+          FORMAT_SLUG="${OUTPUT_FORMAT/+/-}"
+
+          case "$OUTPUT_FORMAT" in
+            apk)
+              OUTPUT_SUMMARY="\`${APK_FILENAME}\`"
+              ;;
+            zip)
+              OUTPUT_SUMMARY="\`${ZIP_FILENAME}\`"
+              ;;
+            aab)
+              OUTPUT_SUMMARY="\`${AAB_FILENAME}\`"
+              ;;
+            apk+aab)
+              OUTPUT_SUMMARY="\`${APK_FILENAME}\`, \`${AAB_FILENAME}\`"
+              ;;
+          esac
+
+          {
+            echo "base_name=$BASE_NAME"
+            echo "apk_filename=$APK_FILENAME"
+            echo "zip_filename=$ZIP_FILENAME"
+            echo "aab_filename=$AAB_FILENAME"
+            echo "artifact_name=${BASE_NAME}-${FORMAT_SLUG}"
+            echo "output_summary=$OUTPUT_SUMMARY"
+          } >> "$GITHUB_OUTPUT"
 
       - name: 5. Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
@@ -442,15 +495,34 @@ jobs:
           fi
           echo "[gradle] Runner RAM=${TOTAL_RAM_MB}MB -> Gradle heap=-Xmx${HEAP_MB}m (cpus=$(nproc))"
 
-      - name: 13. Build Standalone APK via Gradle
+      - name: 13. Build Android Output via Gradle
         working-directory: ${{ matrix.target.dir }}/android
+        env:
+          OUTPUT_FORMAT: ${{ needs.prepare.outputs.output_format }}
         run: |
           chmod +x ./gradlew
           CACHE_FLAG=""
           if [ "${{ needs.prepare.outputs.use_cache }}" = "true" ]; then
             CACHE_FLAG="--build-cache"
           fi
-          ./gradlew assembleRelease \
+
+          case "$OUTPUT_FORMAT" in
+            apk|zip)
+              GRADLE_TASKS="assembleRelease"
+              ;;
+            aab)
+              GRADLE_TASKS="bundleRelease"
+              ;;
+            apk+aab)
+              GRADLE_TASKS="assembleRelease bundleRelease"
+              ;;
+            *)
+              echo "::error::Unsupported output_format: $OUTPUT_FORMAT"
+              exit 1
+              ;;
+          esac
+
+          ./gradlew $GRADLE_TASKS \
             -PreactNativeArchitectures="${{ steps.config.outputs.gradle_abis }}" \
             -Pandroid.enableMinifyInReleaseBuilds="${{ needs.prepare.outputs.enable_r8 }}" \
             -x lintVitalRelease \
@@ -462,22 +534,51 @@ jobs:
             ccache --show-stats
           fi
 
-      - name: 14. Package Built APK
+      - name: 14. Package Built Output
+        env:
+          OUTPUT_FORMAT: ${{ needs.prepare.outputs.output_format }}
+          APK_FILENAME: ${{ steps.artifact.outputs.apk_filename }}
+          ZIP_FILENAME: ${{ steps.artifact.outputs.zip_filename }}
+          AAB_FILENAME: ${{ steps.artifact.outputs.aab_filename }}
         run: |
-          mkdir -p build-output
-          APK_SOURCE=$(find "${{ matrix.target.dir }}/android/app/build/outputs/apk/release" -maxdepth 2 -name "*.apk" | head -n 1)
-          if [ -z "$APK_SOURCE" ]; then
-            echo "::error::No APK found in ${{ matrix.target.dir }}/android/app/build/outputs/apk/release"
-            exit 1
-          fi
-          cp "$APK_SOURCE" "build-output/${{ steps.artifact.outputs.apk_filename }}"
-          ls -lh "build-output/${{ steps.artifact.outputs.apk_filename }}"
+          rm -rf build-output
+          mkdir -p build-output/dist
 
-      - name: 15. Upload APK to Workflow Artifacts
+          if [ "$OUTPUT_FORMAT" = "apk" ] || [ "$OUTPUT_FORMAT" = "zip" ] || [ "$OUTPUT_FORMAT" = "apk+aab" ]; then
+            APK_SOURCE=$(find "${{ matrix.target.dir }}/android/app/build/outputs/apk/release" -maxdepth 2 -name "*.apk" | head -n 1)
+            if [ -z "$APK_SOURCE" ]; then
+              echo "::error::No APK found in ${{ matrix.target.dir }}/android/app/build/outputs/apk/release"
+              exit 1
+            fi
+            if [ "$OUTPUT_FORMAT" = "zip" ]; then
+              if ! command -v zip >/dev/null 2>&1; then
+                sudo apt-get update -qq
+                sudo apt-get install -y -qq zip
+              fi
+              cp "$APK_SOURCE" "build-output/${APK_FILENAME}"
+              zip -j "build-output/dist/${ZIP_FILENAME}" "build-output/${APK_FILENAME}"
+              rm -f "build-output/${APK_FILENAME}"
+            else
+              cp "$APK_SOURCE" "build-output/dist/${APK_FILENAME}"
+            fi
+          fi
+
+          if [ "$OUTPUT_FORMAT" = "aab" ] || [ "$OUTPUT_FORMAT" = "apk+aab" ]; then
+            AAB_SOURCE=$(find "${{ matrix.target.dir }}/android/app/build/outputs/bundle/release" -maxdepth 2 -name "*.aab" | head -n 1)
+            if [ -z "$AAB_SOURCE" ]; then
+              echo "::error::No AAB found in ${{ matrix.target.dir }}/android/app/build/outputs/bundle/release"
+              exit 1
+            fi
+            cp "$AAB_SOURCE" "build-output/dist/${AAB_FILENAME}"
+          fi
+
+          ls -lh build-output/dist/
+
+      - name: 15. Upload Output to Workflow Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: parcelhub-${{ steps.config.outputs.release_tag_slug }}-${{ steps.config.outputs.abi_slug }}-${{ steps.config.outputs.minify_slug }}-apk
-          path: build-output/${{ steps.artifact.outputs.apk_filename }}
+          name: ${{ steps.artifact.outputs.artifact_name }}
+          path: build-output/dist/*
           retention-days: 14
 
       - name: 16. Prepare Release Notes
@@ -485,6 +586,7 @@ jobs:
         env:
           CUSTOM_NOTES: ${{ needs.prepare.outputs.release_notes }}
           APP_NAME: ${{ steps.config.outputs.app_name }}
+          OUTPUT_FORMAT: ${{ needs.prepare.outputs.output_format }}
           RELEASE_MODE: ${{ needs.prepare.outputs.release_mode }}
           ENABLE_R8: ${{ needs.prepare.outputs.enable_r8 }}
           RELEASE_TAG: ${{ steps.config.outputs.release_tag }}
@@ -496,6 +598,8 @@ jobs:
           API_URL: ${{ steps.config.outputs.api_url }}
           PREVIOUS_TAG: ${{ steps.config.outputs.previous_tag }}
           APK_FILENAME: ${{ steps.artifact.outputs.apk_filename }}
+          ZIP_FILENAME: ${{ steps.artifact.outputs.zip_filename }}
+          AAB_FILENAME: ${{ steps.artifact.outputs.aab_filename }}
           REPO: ${{ github.repository }}
           TARGET_SHA: ${{ steps.config.outputs.target_sha }}
         run: |
@@ -504,6 +608,7 @@ jobs:
               printf '%s\n\n' "$CUSTOM_NOTES"
             fi
             echo "### ${APP_NAME} Standalone Android Build"
+            echo "- **Output Format**: \`${OUTPUT_FORMAT}\`"
             echo "- **Mode**: \`${RELEASE_MODE}\` (R8 \`${ENABLE_R8}\`)"
             echo "- **Tag**: \`${RELEASE_TAG}\`"
             echo "- **Package**: \`${ANDROID_PACKAGE}\`"
@@ -516,17 +621,30 @@ jobs:
               echo "- **Changes**: https://github.com/${REPO}/compare/${PREVIOUS_TAG}...${RELEASE_TAG}"
             fi
             echo ""
-            echo "Tap \`${APK_FILENAME}\` below on your Android device to install."
+            case "$OUTPUT_FORMAT" in
+              apk)
+                echo "Tap \`${APK_FILENAME}\` below on your Android device to install."
+                ;;
+              zip)
+                echo "Download and extract \`${ZIP_FILENAME}\`, then tap \`${APK_FILENAME}\` on your Android device to install."
+                ;;
+              aab)
+                echo "Upload \`${AAB_FILENAME}\` to Google Play Console (AAB files cannot be sideloaded directly without bundletool)."
+                ;;
+              apk+aab)
+                echo "Tap \`${APK_FILENAME}\` below on your Android device to install, or upload \`${AAB_FILENAME}\` to Google Play Console."
+                ;;
+            esac
           } > build-output/release-notes.md
 
-      - name: 17. Publish Direct APK Download to GitHub Releases
+      - name: 17. Publish Output to GitHub Releases
         if: needs.prepare.outputs.publish_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.config.outputs.release_tag }}
           name: ${{ steps.config.outputs.release_title }}
           body_path: build-output/release-notes.md
-          files: build-output/${{ steps.artifact.outputs.apk_filename }}
+          files: build-output/dist/*
           draft: false
           prerelease: ${{ steps.config.outputs.is_prerelease == 'true' }}
           generate_release_notes: true
@@ -536,11 +654,12 @@ jobs:
       - name: 18. Write Build Summary
         run: |
           {
-            echo "### ${{ steps.config.outputs.app_name }} APK Build"
+            echo "### ${{ steps.config.outputs.app_name }} Android Build (${{ needs.prepare.outputs.output_format }})"
             echo ""
             echo "| Field | Value |"
             echo "| :--- | :--- |"
             echo "| **App** | \`${{ matrix.target.id }}\` |"
+            echo "| **Output Format** | \`${{ needs.prepare.outputs.output_format }}\` |"
             echo "| **Branch / Ref** | \`${{ needs.prepare.outputs.target_ref }}\` |"
             echo "| **Release Mode** | \`${{ needs.prepare.outputs.release_mode }}\` |"
             echo "| **R8 Minify** | \`${{ needs.prepare.outputs.enable_r8 }}\` |"
@@ -550,6 +669,6 @@ jobs:
             echo "| **Version Source** | \`${{ steps.config.outputs.version_source }}\` |"
             echo "| **Previous Tag** | \`${{ steps.config.outputs.previous_tag || 'none' }}\` |"
             echo "| **Prerelease** | \`${{ steps.config.outputs.is_prerelease }}\` |"
-            echo "| **APK File** | \`${{ steps.artifact.outputs.apk_filename }}\` |"
+            echo "| **Output File(s)** | ${{ steps.artifact.outputs.output_summary }} |"
             echo "| **Published to Releases** | \`${{ needs.prepare.outputs.publish_release }}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
