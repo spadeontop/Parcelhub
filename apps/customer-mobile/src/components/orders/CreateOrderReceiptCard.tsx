@@ -23,31 +23,10 @@ const CARD_SHADOW = {
   elevation: 2,
 };
 
-const TRACKING_TUTORIAL_BY_APP: Record<
-  ScreenshotSourceApp,
-  { title: string; steps: string }
-> = {
-  shopee: {
-    title: 'Shopee Tracking Number Not Found',
-    steps:
-      'Open Shopee → Me → To Receive → tap your order → tap "Shipping Information" so the SPX/courier tracking number is visible, then upload that screenshot.',
-  },
-  lazada: {
-    title: 'Lazada Tracking Number Not Found',
-    steps:
-      'Open Lazada → Account → To Receive → tap your order → tap "Track Package" so the LEX/courier tracking number is visible, then upload that screenshot.',
-  },
-  tiktok: {
-    title: 'TikTok Shop Tracking Number Not Found',
-    steps:
-      'Open TikTok → Profile → Your Orders → tap your order → tap "Shipping details" so the courier tracking number is visible, then upload that screenshot.',
-  },
-  unknown: {
-    title: 'Tracking Number Not Visible',
-    steps:
-      'Please upload a clear order or shipping details screenshot from Shopee, Lazada, or TikTok Shop that clearly shows the courier tracking number.',
-  },
-};
+export interface ReceiptScanErrorState {
+  readonly type: 'tracking_missing' | 'invalid_screenshot';
+  readonly sourceApp: ScreenshotSourceApp;
+}
 
 export interface CreateOrderReceiptCardProps {
   readonly previewSource: string | ImageSourcePropType | null;
@@ -56,12 +35,13 @@ export interface CreateOrderReceiptCardProps {
   readonly isScanning: boolean;
   readonly isSubmitting: boolean;
   readonly canRetry: boolean;
-  readonly missingTrackingApp: ScreenshotSourceApp | null;
+  readonly receiptError: ReceiptScanErrorState | null;
   readonly isHighlighted: boolean;
   readonly feedbackMessage: string | null;
   readonly shakeAnim: Animated.Value;
   readonly onUploadPress: () => void;
   readonly onRetryScan: () => void;
+  readonly onShowErrorGuide?: () => void;
 }
 
 /**
@@ -74,12 +54,13 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
   isScanning,
   isSubmitting,
   canRetry,
-  missingTrackingApp,
+  receiptError,
   isHighlighted,
   feedbackMessage,
   shakeAnim,
   onUploadPress,
   onRetryScan,
+  onShowErrorGuide,
 }) => {
   const resolvedPreviewSource: ImageSourcePropType | null =
     typeof previewSource === 'string'
@@ -118,74 +99,108 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
           </View>
 
           {hasPhoto && resolvedPreviewSource ? (
-            <View className="flex-row items-center">
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={onUploadPress}
-                disabled={isScanning || isPicking || isSubmitting}
-                className="w-12 h-12 rounded-[10px] overflow-hidden bg-[#f1f5f9] border border-[#e2e8f0] mr-3"
-              >
-                <Image
-                  source={resolvedPreviewSource}
-                  style={{ width: '100%', height: '100%' }}
-                  resizeMode="cover"
-                />
-              </TouchableOpacity>
+            <View>
+              <View className="flex-row items-center">
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={onUploadPress}
+                  disabled={isScanning || isPicking || isSubmitting}
+                  className="w-12 h-12 rounded-[10px] overflow-hidden bg-[#f1f5f9] border border-[#e2e8f0] mr-3"
+                >
+                  <Image
+                    source={resolvedPreviewSource}
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
 
-              <View className="flex-1 mr-2">
-                {isScanning ? (
-                  <View className="flex-row items-center gap-2">
-                    <ActivityIndicator size="small" color={BRAND_BLUE} />
-                    <Text className="text-[13px] font-semibold text-[#111827]">
-                      Scanning receipt...
-                    </Text>
-                  </View>
-                ) : isOrderReady ? (
-                  <>
-                    <Text className="text-[13px] font-semibold text-[#111827]">
-                      Receipt attached
-                    </Text>
-                    <Text className="text-[11.5px] text-[#64748b] mt-0.5">
-                      Order details populated
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Text className="text-[13px] font-semibold text-[#b45309]">
-                      Unable to read receipt
-                    </Text>
-                    <Text className="text-[11.5px] text-[#64748b] mt-0.5">
-                      {missingTrackingApp
-                        ? 'Tracking number missing'
-                        : 'Retry or upload another screenshot'}
-                    </Text>
-                  </>
-                )}
-              </View>
+                <View className="flex-1">
+                  {isScanning ? (
+                    <View className="flex-row items-center gap-2">
+                      <ActivityIndicator size="small" color={BRAND_BLUE} />
+                      <Text className="text-[13px] font-semibold text-[#111827]">
+                        Scanning receipt...
+                      </Text>
+                    </View>
+                  ) : isOrderReady ? (
+                    <>
+                      <Text className="text-[13px] font-semibold text-[#111827]">
+                        Receipt attached
+                      </Text>
+                      <Text className="text-[11.5px] text-[#64748b] mt-0.5">
+                        Order details populated
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text className="text-[13.5px] font-semibold text-[#dc2626]">
+                        {receiptError?.type === 'tracking_missing'
+                          ? 'Tracking number missing'
+                          : receiptError?.type === 'invalid_screenshot'
+                          ? 'Invalid order screenshot'
+                          : 'Unable to read receipt'}
+                      </Text>
+                      <Text className="text-[12px] text-[#64748b] mt-0.5">
+                        {receiptError?.type === 'tracking_missing'
+                          ? 'Upload a screenshot showing the tracking number'
+                          : receiptError?.type === 'invalid_screenshot'
+                          ? 'Upload a clear order or shipping details screenshot'
+                          : 'Retry or upload another screenshot'}
+                      </Text>
+                    </>
+                  )}
+                </View>
 
-              <View className="flex-row items-center gap-1.5">
-                {canRetry && (
+                {(isScanning || isOrderReady) && (
                   <TouchableOpacity
                     activeOpacity={0.7}
-                    onPress={onRetryScan}
-                    className="px-2.5 py-1.5 rounded-[8px] bg-[#eff6ff]"
+                    onPress={onUploadPress}
+                    disabled={isScanning || isPicking || isSubmitting}
+                    className="ml-2 px-2.5 py-1.5 rounded-[8px] bg-[#f1f5f9]"
                   >
-                    <Text className="text-[11.5px] font-semibold text-[#215cd4]">
-                      Retry
+                    <Text className="text-[11.5px] font-semibold text-[#475569]">
+                      Replace
                     </Text>
                   </TouchableOpacity>
                 )}
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  onPress={onUploadPress}
-                  disabled={isScanning || isPicking || isSubmitting}
-                  className="px-2.5 py-1.5 rounded-[8px] bg-[#f1f5f9]"
-                >
-                  <Text className="text-[11.5px] font-semibold text-[#475569]">
-                    Replace
-                  </Text>
-                </TouchableOpacity>
               </View>
+
+              {!isScanning && !isOrderReady && (
+                <View className="flex-row items-center gap-2 mt-3 pt-2.5 border-t border-[#f1f5f9]">
+                  {receiptError && onShowErrorGuide ? (
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={onShowErrorGuide}
+                      className="flex-1 py-2.5 rounded-[10px] bg-[#f1f5f9] items-center justify-center"
+                    >
+                      <Text className="text-[12px] font-semibold text-[#334155]">
+                        What's wrong?
+                      </Text>
+                    </TouchableOpacity>
+                  ) : canRetry ? (
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={onRetryScan}
+                      className="flex-1 py-2.5 rounded-[10px] bg-[#f1f5f9] items-center justify-center"
+                    >
+                      <Text className="text-[12px] font-semibold text-[#334155]">
+                        Retry Scan
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={onUploadPress}
+                    disabled={isScanning || isPicking || isSubmitting}
+                    className="flex-1 py-2.5 rounded-[10px] bg-[#215cd4] items-center justify-center"
+                  >
+                    <Text className="text-[12px] font-semibold text-white">
+                      Replace Photo
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           ) : (
             <TouchableOpacity
@@ -243,17 +258,6 @@ export const CreateOrderReceiptCard: React.FC<CreateOrderReceiptCardProps> = ({
           ) : null}
         </View>
       </Animated.View>
-
-      {missingTrackingApp && (
-        <View className="rounded-[14px] bg-[#fffbeb] border border-[#fde68a] p-3 mt-2">
-          <Text className="text-[12px] font-bold text-[#92400e] mb-0.5">
-            {TRACKING_TUTORIAL_BY_APP[missingTrackingApp].title}
-          </Text>
-          <Text className="text-[11.5px] text-[#78350f] leading-[17px]">
-            {TRACKING_TUTORIAL_BY_APP[missingTrackingApp].steps}
-          </Text>
-        </View>
-      )}
     </>
   );
 };

@@ -31,7 +31,10 @@ import { AppHeader } from '../layout/AppHeader';
 import { openHelpSheet } from '../modals/helpSheetStore';
 import { ConfirmationSubmitSection } from '../common/ConfirmationSubmitSection';
 import { CreateOrderStepRow } from '../orders/CreateOrderStepRow';
-import { CreateOrderReceiptCard } from '../orders/CreateOrderReceiptCard';
+import {
+  CreateOrderReceiptCard,
+  ReceiptScanErrorState,
+} from '../orders/CreateOrderReceiptCard';
 import {
   CreateOrderDetailsCard,
   CreateOrderFieldErrors,
@@ -51,6 +54,10 @@ import {
   useSpotlightReplay,
   type SpotlightTourEntry,
 } from '../onboarding';
+import {
+  RECEIPT_ERROR_GUIDE_CONFIG,
+  ReceiptErrorGuideStepPreview,
+} from '../onboarding/ReceiptErrorGuideStepPreview';
 
 const BRAND_BLUE = '#215cd4';
 const INITIAL_HEIGHT = Dimensions.get('window').height;
@@ -72,7 +79,12 @@ export const CreateOrderScreen: React.FC = () => {
   const { showToast } = useToast();
   const { customer } = useAuthSession();
   const { orderDraft, updateOrderDraft } = useOrderDraft();
-  const { startFirstTimeTour, activePartId, activeStepId } = useSpotlight();
+  const {
+    startFirstTimeTour,
+    startTour,
+    activePartId,
+    activeStepId,
+  } = useSpotlight();
   const tutorialDemo = useCreateOrderTutorialDemo(activePartId, activeStepId);
   const { orders, isLoading: isOrdersLoading } = useCustomerOrders();
   const { initializeCustomerOrder, confirmCustomerOrder } = useCustomerOrderActions();
@@ -89,8 +101,8 @@ export const CreateOrderScreen: React.FC = () => {
   const [isPicking, setIsPicking] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [scanFailed, setScanFailed] = useState(false);
-  const [missingTrackingApp, setMissingTrackingApp] =
-    useState<ScreenshotSourceApp | null>(null);
+  const [receiptError, setReceiptError] =
+    useState<ReceiptScanErrorState | null>(null);
 
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -180,9 +192,47 @@ export const CreateOrderScreen: React.FC = () => {
 
   const isTrackingIdLocked = Boolean(orderDraft.trackingIdLocked && trackingId.trim());
 
+  const openReceiptErrorSpotlight = useCallback(
+    (error: ReceiptScanErrorState) => {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+      const guide = RECEIPT_ERROR_GUIDE_CONFIG[error.sourceApp];
+      const entries: SpotlightTourEntry[] = [
+        {
+          step: {
+            id: `receipt-error-${error.sourceApp}-loop`,
+            title: guide.title,
+            description: guide.description,
+            shape: 'rect',
+            placement: 'below',
+            padding: 4,
+            calloutGap: 28,
+            startRadiusFactor: 0.48,
+            wide: true,
+            helperText: 'Tap Replace Photo to upload another',
+            ctaLabel: 'Got It',
+            renderContent: () => (
+              <ReceiptErrorGuideStepPreview
+                expandImage={guide.expandImage}
+                fullImage={guide.fullImage}
+              />
+            ),
+          },
+          measure: () => measureTargetRef(receiptCardRef),
+        },
+      ];
+
+      startTour({
+        partId: 'receipt_error_guide',
+        useMockData: false,
+        entries,
+      });
+    },
+    [startTour]
+  );
+
   const runReceiptScan = async (imageBase64: string) => {
     clearTransientFeedback();
-    setMissingTrackingApp(null);
+    setReceiptError(null);
     setScanFailed(false);
     setTrackingError(null);
     setFieldErrors({});
@@ -193,17 +243,30 @@ export const CreateOrderScreen: React.FC = () => {
     } catch (err: any) {
       if (!isMountedRef.current) return;
       setScanFailed(true);
-      if (err?.error === 'TrackingIdMissing') {
+      const isTrackingMissing = err?.error === 'TrackingIdMissing';
+      const isInvalidScreenshot = err?.error === 'InvalidScreenshot';
+
+      if (isTrackingMissing || isInvalidScreenshot) {
         const app: ScreenshotSourceApp =
           err?.sourceApp === 'shopee' ||
           err?.sourceApp === 'lazada' ||
           err?.sourceApp === 'tiktok'
             ? err.sourceApp
             : 'unknown';
-        setMissingTrackingApp(app);
+        setReceiptError({
+          type: isInvalidScreenshot ? 'invalid_screenshot' : 'tracking_missing',
+          sourceApp: app,
+        });
+        setReceiptHighlight(true);
+        runHorizontalShake(receiptShakeAnim);
+        scheduleFeedbackReset();
+        return;
       }
+
       if (err?.message !== SESSION_EXPIRED_ERROR) {
-        showToast(err?.message || 'Failed to read receipt. Please try another screenshot.');
+        showToast(
+          err?.message || 'Failed to read receipt. Please try another screenshot.'
+        );
       }
     } finally {
       if (isMountedRef.current) {
@@ -284,8 +347,10 @@ export const CreateOrderScreen: React.FC = () => {
       scheduleFeedbackReset();
       return;
     }
-    const message = missingTrackingApp
-      ? 'Please upload a receipt showing the tracking number.'
+    const message = receiptError
+      ? receiptError.type === 'invalid_screenshot'
+        ? 'Please upload a valid order or shipping screenshot.'
+        : 'Please upload a receipt showing the tracking number.'
       : hasPhoto && !isOrderReady
       ? 'Please retry scanning or replace the receipt screenshot.'
       : 'Please attach a receipt screenshot first.';
@@ -394,7 +459,7 @@ export const CreateOrderScreen: React.FC = () => {
   const connectorColor = isOrderReady ? BRAND_BLUE : '#e2e8f0';
   const canRetryScan =
     (scanFailed || (hasPhoto && !isOrderReady)) &&
-    !missingTrackingApp &&
+    !receiptError &&
     !isScanning &&
     Boolean(orderDraft.imageUrl);
 
@@ -584,12 +649,17 @@ export const CreateOrderScreen: React.FC = () => {
                   isScanning={displayIsScanning}
                   isSubmitting={isSubmitting}
                   canRetry={tutorialDemo.isActive ? false : canRetryScan}
-                  missingTrackingApp={tutorialDemo.isActive ? null : missingTrackingApp}
+                  receiptError={tutorialDemo.isActive ? null : receiptError}
                   isHighlighted={receiptHighlight}
                   feedbackMessage={tutorialDemo.isActive ? null : receiptFeedback}
                   shakeAnim={receiptShakeAnim}
                   onUploadPress={handleUploadPress}
                   onRetryScan={handleRetryScan}
+                  onShowErrorGuide={
+                    receiptError
+                      ? () => openReceiptErrorSpotlight(receiptError)
+                      : undefined
+                  }
                 />
               </CreateOrderStepRow>
             </View>
