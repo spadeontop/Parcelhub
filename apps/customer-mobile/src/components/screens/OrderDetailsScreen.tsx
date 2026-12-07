@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Animated,
   BackHandler,
   RefreshControl,
@@ -42,6 +41,7 @@ import { OrderRefundPendingView } from '../orders/OrderRefundPendingView';
 import { OrderOverviewCard } from '../orders/OrderOverviewCard';
 import { OrderHubCard } from '../orders/OrderHubCard';
 import { OrderDetailsScreenSkeleton } from '../orders/OrderDetailsScreenSkeleton';
+import { TimedQrPassSkeleton } from '../orders/TimedQrPassSkeleton';
 import { ReturnHomeLink } from '../orders/OrderDetailPrimitives';
 import { CARD_SHADOW } from '../common/cardStyles';
 import { OrderTimelineStepper } from '../orders/OrderTimelineStepper';
@@ -219,6 +219,12 @@ export const OrderDetailsScreen: React.FC = () => {
   const isFocusedPassView =
     (isServerClaimActive || isClaimSessionActive) && !isPassDismissed;
 
+  useEffect(() => {
+    if (isServerClaimActive && !isPassDismissed) {
+      setIsClaimSessionActive(true);
+    }
+  }, [isServerClaimActive, isPassDismissed]);
+
   const isReleaseExpired =
     (status === 'READY_TO_CLAIM' || isFocusedPassView) &&
     remainingSecs === 0 &&
@@ -246,6 +252,12 @@ export const OrderDetailsScreen: React.FC = () => {
   const refundPassSlideAnim = useRef(new Animated.Value(36)).current;
 
   const isServerRefundActive = Boolean(orderDetail?.isRefundActive) && refundRemainingSecs > 0;
+
+  useEffect(() => {
+    if (isServerRefundActive && !isRefundPassDismissed) {
+      setIsRefundSessionActive(true);
+    }
+  }, [isServerRefundActive, isRefundPassDismissed]);
   const isRefundCapableStatus =
     status === 'AWAITING_PARCEL' ||
     (status === 'CANCELLED' && Boolean(orderDetail?.isRefundEligible));
@@ -612,6 +624,10 @@ export const OrderDetailsScreen: React.FC = () => {
     }
   }, [trackingNumber, showToast]);
 
+  const isClaimPassLoading = isInitiatingClaim || isRefreshingRelease;
+  const isRefundPassLoading = isInitiatingRefund || isRefreshingRefund;
+  const isPassLoading = isClaimPassLoading || isRefundPassLoading;
+
   const subViewKey =
     status === 'REFUNDED'
       ? 'refunded'
@@ -649,7 +665,7 @@ export const OrderDetailsScreen: React.FC = () => {
           centerTitle
           onBack={goBack}
         />
-      ) : isFocusedPassView || isAwaitingRefundPassView ? (
+      ) : isFocusedPassView || isAwaitingRefundPassView || isPassLoading ? (
         <View
           style={{
             backgroundColor: '#2563EB',
@@ -661,6 +677,7 @@ export const OrderDetailsScreen: React.FC = () => {
           <View className="flex-row items-center justify-between relative min-h-[40px]">
             <TouchableOpacity
               activeOpacity={0.7}
+              disabled={isPassLoading}
               onPress={
                 isAwaitingRefundPassView ? handleCloseRefundPass : handleCloseFocusedPass
               }
@@ -669,6 +686,7 @@ export const OrderDetailsScreen: React.FC = () => {
                 height: 40,
                 borderRadius: 20,
                 backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                opacity: isPassLoading ? 0.5 : 1,
                 alignItems: 'center',
                 justifyContent: 'center',
                 zIndex: 10,
@@ -688,12 +706,12 @@ export const OrderDetailsScreen: React.FC = () => {
 
             <View className="absolute inset-0 items-center justify-center">
               <Text className="text-[18px] font-bold text-white text-center">
-                {isAwaitingRefundPassView
+                {isAwaitingRefundPassView || isRefundPassLoading
                   ? SCREEN_TITLES.readyForRefund
                   : SCREEN_TITLES.readyToClaim}
               </Text>
               <Text className="text-[12px] font-normal text-[#DBEAFE] text-center mt-0.5">
-                {isAwaitingRefundPassView
+                {isAwaitingRefundPassView || isRefundPassLoading
                   ? SCREEN_TITLES.refundPassSubtitle
                   : SCREEN_TITLES.pickupPassSubtitle}
               </Text>
@@ -779,6 +797,12 @@ export const OrderDetailsScreen: React.FC = () => {
       <View className="flex-1 bg-[#f1f5f9] rounded-t-[24px] pt-4 overflow-hidden">
         {showSkeleton ? (
           <OrderDetailsScreenSkeleton />
+        ) : isPassLoading ? (
+          <TimedQrPassSkeleton
+            accessibilityLabel={
+              isRefundPassLoading ? 'Preparing refund pass' : 'Preparing pickup pass'
+            }
+          />
         ) : showInitialLoadError ? (
           <View className="flex-1 px-4 justify-center pb-12">
             <View
@@ -1073,71 +1097,6 @@ export const OrderDetailsScreen: React.FC = () => {
         </StepTransition>
         )}
       </View>
-
-      {/* Full-Screen Loading Overlay for Claim / Refund Initiation & Refresh */}
-      {(isInitiatingClaim || isRefreshingRelease || isInitiatingRefund || isRefreshingRefund) && (
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.75)',
-            zIndex: 9999,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: 20,
-              padding: 24,
-              alignItems: 'center',
-              marginHorizontal: 32,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.15,
-              shadowRadius: 12,
-              elevation: 5,
-              width: 260,
-            }}
-          >
-            <ActivityIndicator size="large" color="#2563eb" />
-            <Text
-              style={{
-                fontSize: 16,
-                fontWeight: '700',
-                color: '#1e293b',
-                marginTop: 16,
-                textAlign: 'center',
-              }}
-            >
-              {isRefreshingRefund
-                ? 'Refreshing Refund Pass...'
-                : isInitiatingRefund
-                ? 'Preparing Refund Pass...'
-                : isRefreshingRelease
-                ? 'Refreshing Pickup Pass...'
-                : 'Preparing Pickup Pass...'}
-            </Text>
-            <Text
-              style={{
-                fontSize: 12,
-                fontWeight: '500',
-                color: '#64748b',
-                marginTop: 6,
-                textAlign: 'center',
-              }}
-            >
-              {isInitiatingRefund || isRefreshingRefund
-                ? 'Activating 5-minute refund timer...'
-                : 'Activating 5-minute pickup timer...'}
-            </Text>
-          </View>
-        </View>
-      )}
     </View>
   );
 };
