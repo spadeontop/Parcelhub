@@ -11,6 +11,7 @@ import React, {
 import { Animated, BackHandler } from 'react-native';
 import { TransactionFilter } from '../types/api';
 import { ExitToast } from '../components/common/ExitToast';
+import { closeHelpSheet } from '../components/modals/helpSheetStore';
 
 export type ScreenId =
   | 'register'
@@ -294,6 +295,7 @@ export const NavigationAndUiProvider: React.FC<{ children: ReactNode }> = ({ chi
     setNavigationHistory([]);
     setTransactionFilter('ALL');
     setIsPodModalOpen(false);
+    closeHelpSheet();
     setActiveScreen('login');
   }, []);
 

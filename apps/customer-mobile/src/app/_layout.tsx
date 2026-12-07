@@ -14,6 +14,7 @@ import { AuthSessionProvider } from '../context/AuthSessionContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
 import { SpotlightProvider } from '../context/SpotlightContext';
 import { ProofOfDeliveryModal } from '../components/modals/ProofOfDeliveryModal';
+import { HelpMenuSheet } from '../components/modals/HelpMenuSheet';
 import { Toast } from '../components/common/Toast';
 import '../global.css';
 
@@ -42,6 +43,9 @@ function RootAppContent() {
           {/* Global Animated Toast Notification Pill */}
           <Toast isOpen={toast.show} message={toast.message} />
         </SafeAreaView>
+
+        {/* Global Help & Guides Modal Bottom Sheet (outside SafeAreaView so toggling avoids Yoga relayout) */}
+        <HelpMenuSheet />
       </SpotlightProvider>
     </View>
   );

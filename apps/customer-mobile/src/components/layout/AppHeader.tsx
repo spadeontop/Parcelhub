@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, useWindowDimensions } from 'react-native'
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
 import { ParcelHubLogoSvg } from '../common/Icons';
+import { openHelpSheet } from '../modals/helpSheetStore';
 
 interface AppHeaderProps {
   title: string;
@@ -31,11 +32,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   centerTitle = false,
   backgroundColor,
 }) => {
-  const { navigateTo, goBack } = useNavigationUi();
+  const { goBack } = useNavigationUi();
   const { height } = useWindowDimensions();
   const isCompact = height < 700;
 
-  const handleHelp = onHelp || (() => navigateTo('faq'));
+  const handleHelp = onHelp || openHelpSheet;
 
   // When centerTitle is true, layout left (back button or empty placeholder), center (title & subtitle), right (help or custom or empty placeholder)
   if (centerTitle) {
