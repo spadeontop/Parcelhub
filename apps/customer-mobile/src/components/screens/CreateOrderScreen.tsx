@@ -402,18 +402,16 @@ export const CreateOrderScreen: React.FC = () => {
     () => [
       {
         step: {
-          id: 'create-order-receipt-bad',
-          title: 'Avoid This Screenshot',
-          description: `Screenshots without the courier ${FIELD_LABELS.trackingNumber} cannot be scanned.`,
+          id: 'create-order-receipt-intro',
+          title: 'Upload Your Receipt',
+          description:
+            'Attach a screenshot of your delivery order and we will auto-fill your order details.',
           shape: 'rect',
           placement: 'below',
           padding: 4,
+          calloutGap: 28,
           startRadiusFactor: 0.48,
-          wide: true,
           sameTargetGroup: 'create-order-receipt',
-          renderContent: () => (
-            <ReceiptScreenshotGuidePreview key="receipt-guide" variant="bad" />
-          ),
         },
         measure: () => measureTargetRef(receiptCardRef),
       },
@@ -425,6 +423,7 @@ export const CreateOrderScreen: React.FC = () => {
           shape: 'rect',
           placement: 'below',
           padding: 4,
+          calloutGap: 28,
           wide: true,
           sameTargetGroup: 'create-order-receipt',
           renderContent: () => (
@@ -435,9 +434,27 @@ export const CreateOrderScreen: React.FC = () => {
       },
       {
         step: {
+          id: 'create-order-receipt-bad',
+          title: 'Avoid This Screenshot',
+          description: `Screenshots without the courier ${FIELD_LABELS.trackingNumber} cannot be scanned.`,
+          shape: 'rect',
+          placement: 'below',
+          padding: 4,
+          calloutGap: 28,
+          wide: true,
+          sameTargetGroup: 'create-order-receipt',
+          renderContent: () => (
+            <ReceiptScreenshotGuidePreview key="receipt-guide" variant="bad" />
+          ),
+        },
+        measure: () => measureTargetRef(receiptCardRef),
+      },
+      {
+        step: {
           id: 'create-order-details',
           title: 'Review Order Details',
-          description: `Check ${FIELD_LABELS.itemName}, ${FIELD_LABELS.recipientName}, and ${FIELD_LABELS.orderTotal}, or mark ${FIELD_LABELS.alreadyPaid}, then submit.`,
+          description:
+            'Double-check the auto-filled details and payment method, then submit.',
           ctaLabel: 'Got It',
           shape: 'rect',
           placement: 'above',
@@ -597,6 +614,7 @@ export const CreateOrderScreen: React.FC = () => {
                 isAlreadyPaid={displayIsAlreadyPaid}
                 trackingId={displayTrackingId}
                 isTrackingIdLocked={displayIsTrackingIdLocked}
+                disableInputAnimation={tutorialDemo.isActive}
                 fieldErrors={{
                   ...fieldErrors,
                   recipient: fieldErrors.recipient || liveRecipientError || undefined,

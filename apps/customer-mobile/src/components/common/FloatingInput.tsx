@@ -33,6 +33,7 @@ export interface FloatingInputProps extends TextInputProps {
   placeholderColor?: string;
   textColor?: string;
   inputRef?: React.RefObject<FloatingInputHandle | null>;
+  disableLabelAnimation?: boolean;
 }
 
 export const FloatingInput: React.FC<FloatingInputProps> = ({
@@ -55,6 +56,7 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   placeholderColor = '#94a3b8',
   textColor = '#1e293b',
   inputRef: externalInputRef,
+  disableLabelAnimation = false,
   ...rest
 }) => {
   const { height } = useWindowDimensions();
@@ -92,12 +94,16 @@ export const FloatingInput: React.FC<FloatingInputProps> = ({
   const animatedProgress = useRef(new Animated.Value(isFloating ? 1 : 0)).current;
 
   useEffect(() => {
+    if (disableLabelAnimation) {
+      animatedProgress.setValue(isFloating ? 1 : 0);
+      return;
+    }
     Animated.timing(animatedProgress, {
       toValue: isFloating ? 1 : 0,
       duration: 160,
       useNativeDriver: false,
     }).start();
-  }, [isFloating, animatedProgress]);
+  }, [isFloating, animatedProgress, disableLabelAnimation]);
 
   // Label vertical position and font size interpolation
   const labelTranslateY = animatedProgress.interpolate({

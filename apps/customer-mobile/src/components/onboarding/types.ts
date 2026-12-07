@@ -30,6 +30,8 @@ export interface SpotlightStep {
   placement?: SpotlightPlacement;
   /** Extra clear room around the measured target element before feathering begins (px). */
   padding?: number;
+  /** Optional custom vertical gap between the spotlighted target and the callout card (px). */
+  calloutGap?: number;
   /** Starting spotlight radius as a multiplier of screen height/width before shrinking in. */
   startRadiusFactor?: number;
   /** Optional rich visual/interactive content rendered inside the callout body below the description. */

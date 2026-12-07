@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import type { TutorialPartId } from './types';
 
@@ -38,54 +38,50 @@ const IDLE_STATE: CreateOrderTutorialDemoState = {
   isTrackingIdLocked: false,
 };
 
+const ATTACHED_READY_STATE: CreateOrderTutorialDemoState = {
+  isActive: true,
+  previewSource: SAMPLE_RECEIPT_THUMB,
+  isScanning: false,
+  isOrderReady: true,
+  isDetailsActive: true,
+  product: '',
+  recipient: '',
+  totalAmount: '',
+  trackingId: '',
+  isTrackingIdLocked: false,
+};
+
 /**
  * Drives the live mock demonstration on CreateOrderScreen while the `create_order`
  * tutorial is active without mutating real OrderDraftContext state:
- * - Step 1 (`create-order-receipt`): empty -> attach mock image -> scanning spinner -> ready
- * - Step 2 (`create-order-details`): sequential letter-by-letter typing into each field
+ * - Step 1 (`create-order-receipt-intro`): one-shot empty -> attach -> scanning -> ready
+ * - Steps 2-3 (`create-order-receipt-good` / `bad`): stays attached & ready
+ * - Step 4 (`create-order-details`): fills all required fields immediately
  */
 export const useCreateOrderTutorialDemo = (
   activePartId: TutorialPartId | null,
   activeStepId: string | null
 ): CreateOrderTutorialDemoState => {
   const [state, setState] = useState<CreateOrderTutorialDemoState>(IDLE_STATE);
+  const hasPlayedAttachDemoRef = useRef(false);
 
   useEffect(() => {
     if (activePartId !== 'create_order') {
+      hasPlayedAttachDemoRef.current = false;
       setState(IDLE_STATE);
       return;
     }
 
-    if (activeStepId === 'create-order-receipt-bad') {
-      // Step 1 (Bad example): keep upload card in clean empty state
-      setState({
-        isActive: true,
-        previewSource: null,
-        isScanning: false,
-        isOrderReady: false,
-        isDetailsActive: false,
-        product: '',
-        recipient: '',
-        totalAmount: '',
-        trackingId: '',
-        isTrackingIdLocked: false,
-      });
-      return;
-    }
+    if (activeStepId === 'create-order-receipt-intro') {
+      // One-shot per tour session: going back to Step 1 keeps the receipt attached without replaying
+      if (hasPlayedAttachDemoRef.current) {
+        setState(ATTACHED_READY_STATE);
+        return;
+      }
 
-    if (activeStepId === 'create-order-receipt-good') {
-      // Step 2 (Good example): empty -> attach mock thumbnail -> scanning spinner -> ready
       setState({
+        ...IDLE_STATE,
         isActive: true,
-        previewSource: null,
-        isScanning: false,
-        isOrderReady: false,
-        isDetailsActive: false,
-        product: '',
-        recipient: '',
-        totalAmount: '',
-        trackingId: '',
-        isTrackingIdLocked: false,
       });
 
       // Phase 1: Attach mock receipt thumbnail & start scanning spinner
@@ -101,13 +97,8 @@ export const useCreateOrderTutorialDemo = (
 
       // Phase 2: Finish scan & unlock Step 2
       const readyTimer = setTimeout(() => {
-        setState((prev) => ({
-          ...prev,
-          previewSource: SAMPLE_RECEIPT_THUMB,
-          isScanning: false,
-          isOrderReady: true,
-          isDetailsActive: true,
-        }));
+        hasPlayedAttachDemoRef.current = true;
+        setState(ATTACHED_READY_STATE);
       }, 2000);
 
       return () => {
@@ -116,14 +107,20 @@ export const useCreateOrderTutorialDemo = (
       };
     }
 
+    if (
+      activeStepId === 'create-order-receipt-good' ||
+      activeStepId === 'create-order-receipt-bad'
+    ) {
+      hasPlayedAttachDemoRef.current = true;
+      setState(ATTACHED_READY_STATE);
+      return;
+    }
+
     if (activeStepId === 'create-order-details') {
+      hasPlayedAttachDemoRef.current = true;
       // Receipt attached & scanned; fill all required fields immediately
       setState({
-        isActive: true,
-        previewSource: SAMPLE_RECEIPT_THUMB,
-        isScanning: false,
-        isOrderReady: true,
-        isDetailsActive: true,
+        ...ATTACHED_READY_STATE,
         product: DEMO_VALUES.product,
         recipient: DEMO_VALUES.recipient,
         totalAmount: DEMO_VALUES.totalAmount,
