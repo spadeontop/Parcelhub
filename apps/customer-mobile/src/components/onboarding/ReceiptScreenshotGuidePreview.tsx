@@ -12,7 +12,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { FIELD_LABELS } from '../../constants/terminology';
 import { MOTION_EASING } from '../common/motion';
 
 const SAMPLE_GOOD_IMAGE = require('../../../assets/onboarding/receipt-sample-good.webp');
@@ -30,8 +29,6 @@ export function resetReceiptGuideProvider(): void {
 interface ProviderGuide {
   key: ReceiptGuideProvider;
   label: string;
-  goodCaption: string;
-  badCaption: string;
   goodImage: ImageSourcePropType;
   badImage: ImageSourcePropType;
 }
@@ -40,24 +37,18 @@ const PROVIDER_GUIDES: readonly ProviderGuide[] = [
   {
     key: 'shopee',
     label: 'Shopee',
-    goodCaption: `Shipping Information with courier ${FIELD_LABELS.trackingNumber} visible.`,
-    badCaption: 'Order number or summary without Tracking Number.',
     goodImage: SAMPLE_GOOD_IMAGE,
     badImage: SAMPLE_BAD_IMAGE,
   },
   {
     key: 'tiktok',
     label: 'TikTok',
-    goodCaption: `Shipping details with courier ${FIELD_LABELS.trackingNumber} visible.`,
-    badCaption: 'Order number or summary without Tracking Number.',
     goodImage: SAMPLE_GOOD_IMAGE,
     badImage: SAMPLE_BAD_IMAGE,
   },
   {
     key: 'lazada',
     label: 'Lazada',
-    goodCaption: `Track Package view with courier ${FIELD_LABELS.trackingNumber} visible.`,
-    badCaption: 'Order number or overview without Tracking Number.',
     goodImage: SAMPLE_GOOD_IMAGE,
     badImage: SAMPLE_BAD_IMAGE,
   },
@@ -156,16 +147,6 @@ export const ReceiptScreenshotGuidePreview: React.FC<
           />
         </Animated.View>
       </View>
-
-      {/* Label + Concise Description directly below the image (constant height) */}
-      <View style={styles.captionBlock}>
-        <Text style={isGood ? styles.goodLabel : styles.badLabel}>
-          {isGood ? 'Good Example' : 'Bad Example'}
-        </Text>
-        <Text style={styles.captionText} numberOfLines={2}>
-          {isGood ? activeGuide.goodCaption : activeGuide.badCaption}
-        </Text>
-      </View>
     </View>
   );
 };
@@ -224,26 +205,5 @@ const styles = StyleSheet.create({
   sampleImage: {
     width: '100%',
     height: '100%',
-  },
-  captionBlock: {
-    marginTop: 8,
-    minHeight: 36,
-  },
-  goodLabel: {
-    fontFamily: 'GoogleSans-Bold',
-    fontSize: 12,
-    color: '#059669',
-  },
-  badLabel: {
-    fontFamily: 'GoogleSans-Bold',
-    fontSize: 12,
-    color: '#dc2626',
-  },
-  captionText: {
-    marginTop: 2,
-    fontFamily: 'GoogleSans-Regular',
-    fontSize: 12,
-    color: '#64748b',
-    lineHeight: 16,
   },
 });
