@@ -30,6 +30,7 @@ import {
 import {
   measureTargetRef,
   TUTORIAL_MOCK_ORDERS,
+  useSpotlightReplay,
   type SpotlightTourEntry,
 } from '../onboarding';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
@@ -269,6 +270,18 @@ export const HomeScreen: React.FC = () => {
 
     return () => clearTimeout(timer);
   }, [activeScreen, customer?.id, isLoading, orders.length, startFirstTimeTour]);
+
+  useSpotlightReplay({
+    partId: 'home',
+    isActiveScreen: activeScreen === 'home',
+    isReady: !isLoading,
+    entriesRef: homeTourEntriesRef,
+    useMockData: true,
+    delayMs: 240,
+    onBeforeStart: () => {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+    },
+  });
   const summaryBuckets: ReadonlyArray<{
     filter: TransactionFilter;
     label: string;
