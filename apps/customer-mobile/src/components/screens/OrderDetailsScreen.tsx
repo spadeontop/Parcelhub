@@ -41,7 +41,9 @@ import { OrderRefundedView } from '../orders/OrderRefundedView';
 import { OrderRefundPendingView } from '../orders/OrderRefundPendingView';
 import { OrderOverviewCard } from '../orders/OrderOverviewCard';
 import { OrderHubCard } from '../orders/OrderHubCard';
+import { OrderDetailsScreenSkeleton } from '../orders/OrderDetailsScreenSkeleton';
 import { ReturnHomeLink } from '../orders/OrderDetailPrimitives';
+import { CARD_SHADOW } from '../common/cardStyles';
 import { OrderTimelineStepper } from '../orders/OrderTimelineStepper';
 import {
   UNPAID_CANCELLATION_REASONS,
@@ -66,7 +68,15 @@ export const OrderDetailsScreen: React.FC = () => {
     useCustomerOrderActions();
 
   const queryClient = useQueryClient();
-  const { data: orderDetail, refetch } = useCustomerOrderDetailQuery(authToken, selectedOrderId);
+  const {
+    data: orderDetail,
+    isLoading: isOrderDetailLoading,
+    isFetching: isOrderDetailFetching,
+    isPlaceholderData: isOrderDetailPlaceholder,
+    isError: isOrderDetailError,
+    refetch,
+  } = useCustomerOrderDetailQuery(authToken, selectedOrderId);
+  const resolvedOrderIdRef = useRef<string | null>(null);
 
   const [claimConfirmed, setClaimConfirmed] = useState<boolean>(false);
   const [isInitiatingClaim, setIsInitiatingClaim] = useState<boolean>(false);
@@ -98,6 +108,45 @@ export const OrderDetailsScreen: React.FC = () => {
   const cachedSummary = orders.find(
     (o) => o.id === selectedOrderId || o.ticketCode === selectedOrderId
   );
+
+  const detailQueryState = selectedOrderId
+    ? queryClient.getQueryState(customerQueryKeys.orderDetail(selectedOrderId))
+    : undefined;
+  const hasRealDetail = Boolean(orderDetail) && !isOrderDetailPlaceholder;
+  const isOutOfSyncWithSummary = Boolean(
+    hasRealDetail &&
+      orderDetail &&
+      cachedSummary &&
+      (cachedSummary.status !== orderDetail.status ||
+        Boolean(cachedSummary.isClaimActive) !== Boolean(orderDetail.isClaimActive))
+  );
+  const isSyncingStaleDetail =
+    Boolean(selectedOrderId) &&
+    resolvedOrderIdRef.current !== selectedOrderId &&
+    isOrderDetailFetching &&
+    !isPullRefreshing &&
+    (Boolean(detailQueryState?.isInvalidated) || isOutOfSyncWithSummary);
+  const showSkeleton =
+    Boolean(selectedOrderId) &&
+    ((isOrderDetailLoading || !hasRealDetail) && !isOrderDetailError
+      ? true
+      : isSyncingStaleDetail || (isOrderDetailFetching && !hasRealDetail));
+  const showInitialLoadError =
+    Boolean(selectedOrderId) &&
+    isOrderDetailError &&
+    !hasRealDetail &&
+    !isOrderDetailFetching;
+
+  useEffect(() => {
+    if (
+      selectedOrderId &&
+      hasRealDetail &&
+      !isOrderDetailFetching &&
+      !isOutOfSyncWithSummary
+    ) {
+      resolvedOrderIdRef.current = selectedOrderId;
+    }
+  }, [selectedOrderId, hasRealDetail, isOrderDetailFetching, isOutOfSyncWithSummary]);
 
   const orderId = orderDetail?.id || cachedSummary?.id || selectedOrderId || '';
   const ticketCode =
@@ -450,6 +499,10 @@ export const OrderDetailsScreen: React.FC = () => {
     if (activeScreen !== 'order_details') return;
 
     const onBackPress = () => {
+      if (showSkeleton || showInitialLoadError) {
+        goBack();
+        return true;
+      }
       if (isAwaitingRefundPassView) {
         handleCloseRefundPass();
         return true;
@@ -478,6 +531,8 @@ export const OrderDetailsScreen: React.FC = () => {
     return () => backSubscription.remove();
   }, [
     activeScreen,
+    showSkeleton,
+    showInitialLoadError,
     isAwaitingRefundPassView,
     isAwaitingCancelView,
     isFocusedPassView,
@@ -588,7 +643,14 @@ export const OrderDetailsScreen: React.FC = () => {
       <StatusBar style="light" />
 
       {/* Top Header */}
-      {isFocusedPassView || isAwaitingRefundPassView ? (
+      {showSkeleton || showInitialLoadError ? (
+        <AppHeader
+          title={SCREEN_TITLES.orderDetails}
+          showBackButton
+          centerTitle
+          onBack={goBack}
+        />
+      ) : isFocusedPassView || isAwaitingRefundPassView ? (
         <View
           style={{
             backgroundColor: '#2563EB',
@@ -716,6 +778,35 @@ export const OrderDetailsScreen: React.FC = () => {
 
       {/* Main Curved Transition Sheet */}
       <View className="flex-1 bg-[#f1f5f9] rounded-t-[24px] pt-4 overflow-hidden">
+        {showSkeleton ? (
+          <OrderDetailsScreenSkeleton />
+        ) : showInitialLoadError ? (
+          <View className="flex-1 px-4 justify-center pb-12">
+            <View
+              className="bg-white border border-[#edf2f7] rounded-[20px] p-6 items-center"
+              style={CARD_SHADOW}
+            >
+              <Text className="text-[16px] font-bold text-[#0f172a] text-center">
+                Unable to load order details
+              </Text>
+              <Text className="text-[13px] text-[#64748b] text-center mt-1.5 leading-[19px]">
+                Please check your internet connection and try again.
+              </Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  void refetch();
+                }}
+                className="mt-5 w-full h-[46px] rounded-[12px] bg-[#215cd4] items-center justify-center"
+              >
+                <Text className="text-white font-bold text-[14px]">Try Again</Text>
+              </TouchableOpacity>
+              <View className="mt-2">
+                <ReturnHomeLink onPress={() => navigateTo('home')} />
+              </View>
+            </View>
+          </View>
+        ) : (
         <StepTransition
           stepKey={subViewKey}
           direction={subViewDirection}
@@ -984,6 +1075,7 @@ export const OrderDetailsScreen: React.FC = () => {
           </Animated.View>
         )}
         </StepTransition>
+        )}
       </View>
 
       {/* Full-Screen Loading Overlay for Claim / Refund Initiation & Refresh */}
