@@ -156,11 +156,11 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                 onPress={() => {
                   if (isAlreadyPaid) onToggleAlreadyPaid(false);
                 }}
-                className="flex-1 py-2.5 rounded-[8px] items-center justify-center"
+                className="flex-1 py-2 rounded-[8px] items-center justify-center"
                 style={
                   !isAlreadyPaid
                     ? isActive
-                      ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                      ? { backgroundColor: "#ffffff", ...CARD_SHADOW }
                       : { backgroundColor: "#ffffff" }
                     : undefined
                 }
@@ -169,9 +169,9 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   className={`text-[12px] font-semibold ${
                     !isAlreadyPaid
                       ? isActive
-                        ? "text-white"
+                        ? "text-[#215cd4]"
                         : "text-[#64748b]"
-                      : "text-[#475569]"
+                      : "text-[#64748b]"
                   }`}
                 >
                   {FIELD_LABELS.cashOnDelivery}
@@ -188,7 +188,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                 style={
                   isAlreadyPaid
                     ? isActive
-                      ? { backgroundColor: BRAND_BLUE, ...CARD_SHADOW }
+                      ? { backgroundColor: "#ffffff", ...CARD_SHADOW }
                       : { backgroundColor: "#ffffff" }
                     : undefined
                 }
@@ -197,9 +197,9 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
                   className={`text-[12px] font-semibold ${
                     isAlreadyPaid
                       ? isActive
-                        ? "text-white"
+                        ? "text-[#215cd4]"
                         : "text-[#64748b]"
-                      : "text-[#475569]"
+                      : "text-[#64748b]"
                   }`}
                 >
                   {FIELD_LABELS.alreadyPaid}
@@ -207,39 +207,37 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
               </TouchableOpacity>
             </View>
 
-            <View style={{ minHeight: 64, justifyContent: "center" }}>
-              {isAlreadyPaid ? (
-                <Text
-                  className={`text-[11.5px] text-right px-2 ${
-                    isActive ? "text-[#215cd4]" : "text-[#64748b]"
-                  }`}
-                >
-                  Prepaid — no cash to pay at the hub.
-                </Text>
-              ) : (
-                <FloatingInput
-                  inputRef={amountInputRef}
-                  label={FIELD_LABELS.orderTotal}
-                  value={totalAmount}
-                  editable={isActive}
-                  disableLabelAnimation={disableInputAnimation}
-                  focusedBorderColor={BRAND_BLUE}
-                  error={fieldErrors.amount || amountError}
-                  keyboardType="numeric"
-                  containerStyle={{ marginTop: 8, marginBottom: 0 }}
-                  onChangeText={onChangeAmount}
-                  returnKeyType={hasEditableTracking ? "next" : "done"}
-                  submitBehavior={hasEditableTracking ? "submit" : "blurAndSubmit"}
-                  onSubmitEditing={() => {
-                    if (hasEditableTracking) {
-                      trackingInputRef.current?.focus();
-                    } else {
-                      Keyboard.dismiss();
-                    }
-                  }}
-                />
-              )}
-            </View>
+            {isAlreadyPaid ? (
+              <Text
+                className={`text-[11.5px] text-right mt-1.5 mb-0.5 pr-3 ${
+                  isActive ? "text-[#64748b]" : "text-[#94a3b8]"
+                }`}
+              >
+                No payment needed on pickup.
+              </Text>
+            ) : (
+              <FloatingInput
+                inputRef={amountInputRef}
+                label={FIELD_LABELS.orderTotal}
+                value={totalAmount}
+                editable={isActive}
+                disableLabelAnimation={disableInputAnimation}
+                focusedBorderColor={BRAND_BLUE}
+                error={fieldErrors.amount || amountError}
+                keyboardType="numeric"
+                containerStyle={{ marginTop: 8, marginBottom: 0 }}
+                onChangeText={onChangeAmount}
+                returnKeyType={hasEditableTracking ? "next" : "done"}
+                submitBehavior={hasEditableTracking ? "submit" : "blurAndSubmit"}
+                onSubmitEditing={() => {
+                  if (hasEditableTracking) {
+                    trackingInputRef.current?.focus();
+                  } else {
+                    Keyboard.dismiss();
+                  }
+                }}
+              />
+            )}
           </View>
 
           <FloatingInput
