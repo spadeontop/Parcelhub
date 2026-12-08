@@ -160,6 +160,12 @@ function TapHandIcon() {
   );
 }
 
+function getFrameDurationMs(frame: WalkthroughFrame): number {
+  if (frame.isDone) return 3600;
+  if (frame.isSearchTyping) return 3800;
+  return 3200;
+}
+
 function ScreenshotWalkthroughPhone({
   active,
   frames,
@@ -185,25 +191,46 @@ function ScreenshotWalkthroughPhone({
   const handY = useSharedValue(firstTap.y - 2);
   const handPress = useSharedValue(0);
   const rippleProg = useSharedValue(0);
+  const loopProg = useSharedValue(0);
 
+  const totalLoopMs = frames.reduce(
+    (sum, item) => sum + getFrameDurationMs(item),
+    0
+  );
+
+  // Advance step timer
   useEffect(() => {
     if (!active) {
       setStepIndex(0);
       return;
     }
 
-    const current = frames[stepIndex];
-    const delayMs = current?.isDone
-      ? 3600
-      : current?.isSearchTyping
-        ? 3800
-        : 3200;
+    const current = frames[stepIndex] ?? frames[0];
+    const delayMs = getFrameDurationMs(current);
     const timer = setTimeout(() => {
       setStepIndex((prev) => (prev + 1) % frames.length);
     }, delayMs);
 
     return () => clearTimeout(timer);
   }, [active, stepIndex, frames]);
+
+  // Continuous YouTube-style loop progress bar across the full sequence
+  useEffect(() => {
+    if (!active) {
+      loopProg.value = 0;
+      return;
+    }
+
+    loopProg.value = 0;
+    loopProg.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: totalLoopMs, easing: Easing.linear }),
+        withTiming(0, { duration: 0 })
+      ),
+      -1,
+      false
+    );
+  }, [active, totalLoopMs, loopProg]);
 
   // Typing animation for the search-bar step (starts right after hand taps)
   useEffect(() => {
@@ -233,13 +260,14 @@ function ScreenshotWalkthroughPhone({
     };
   }, [active, stepIndex, frames]);
 
+  // Continuous camera pan/zoom + hand glide + tap press
   useEffect(() => {
     const frame = frames[stepIndex] ?? frames[0];
     const cam = computeCameraTransform(frame.focusX, frame.focusY, frame.zoom);
     const tap = getTapCenter(frame);
 
     if (!active) {
-      camScale.value = cam.tx === 0 ? frame.zoom : frame.zoom;
+      camScale.value = frame.zoom;
       camTx.value = cam.tx;
       camTy.value = cam.ty;
       handX.value = tap.x - 10;
@@ -249,18 +277,15 @@ function ScreenshotWalkthroughPhone({
       return;
     }
 
-    // Smoothly pan & zoom camera directly from previous target to new target
     const camTiming = { duration: 920, easing: Easing.inOut(Easing.cubic) };
     camScale.value = withTiming(frame.zoom, camTiming);
     camTx.value = withTiming(cam.tx, camTiming);
     camTy.value = withTiming(cam.ty, camTiming);
 
-    // Smoothly glide hand from previous button straight to new button
     const handTiming = { duration: 860, easing: Easing.inOut(Easing.cubic) };
     handX.value = withTiming(tap.x - 10, handTiming);
     handY.value = withTiming(tap.y - 2, handTiming);
 
-    // Press down once hand arrives
     handPress.value = 0;
     handPress.value = withDelay(
       950,
@@ -270,7 +295,6 @@ function ScreenshotWalkthroughPhone({
       )
     );
 
-    // Ripple right on press
     rippleProg.value = 0;
     rippleProg.value = withDelay(
       1120,
@@ -315,6 +339,10 @@ function ScreenshotWalkthroughPhone({
   const rippleStyle = useAnimatedStyle(() => ({
     opacity: interpolate(rippleProg.value, [0, 0.2, 1], [0, 0.9, 0]),
     transform: [{ scale: interpolate(rippleProg.value, [0, 1], [0.4, 2.2]) }],
+  }));
+
+  const progressBarStyle = useAnimatedStyle(() => ({
+    width: `${loopProg.value * 100}%`,
   }));
 
   const boxLeft = frame.box.x * IMG_W;
@@ -417,10 +445,11 @@ function ScreenshotWalkthroughPhone({
             </View>
           )}
         </Animated.View>
-      </View>
 
-      <View style={styles.walkthroughBadge}>
-        <Text style={styles.walkthroughBadgeText}>{frame.label}</Text>
+        {/* YouTube-style primary blue loop progress bar */}
+        <View pointerEvents="none" style={styles.loopProgressTrack}>
+          <Animated.View style={[styles.loopProgressFill, progressBarStyle]} />
+        </View>
       </View>
     </View>
   );
@@ -444,7 +473,8 @@ export const GUIDED_APP_CONFIG: Record<GuidedShopAppId, GuidedAppConfig> = {
     sampleTracking: 'SPXPH0482910',
     introDescription:
       'Two quick steps so your Shopee orders land smoothly at ParcelHub.',
-    addressTip: 'Paste our hub address under Me → My Addresses in Shopee.',
+    addressTip:
+      'Set our hub as your delivery address so we can receive your orders.',
     receiptTip:
       'Expand Shipping Info so the tracking number shows, then screenshot.',
   },
@@ -455,7 +485,8 @@ export const GUIDED_APP_CONFIG: Record<GuidedShopAppId, GuidedAppConfig> = {
     sampleTracking: 'LEXPH9031842',
     introDescription:
       'Two quick steps so your Lazada orders land smoothly at ParcelHub.',
-    addressTip: 'Paste our hub address under Account → Address Book in Lazada.',
+    addressTip:
+      'Set our hub as your delivery address so we can receive your orders.',
     receiptTip:
       'Expand the shipping arrow so the tracking number shows, then screenshot.',
   },
@@ -467,7 +498,7 @@ export const GUIDED_APP_CONFIG: Record<GuidedShopAppId, GuidedAppConfig> = {
     introDescription:
       'Two quick steps so your TikTok Shop orders land smoothly at ParcelHub.',
     addressTip:
-      'Paste our hub address under Profile → Address book in TikTok Shop.',
+      'Set our hub as your delivery address so we can receive your orders.',
     receiptTip:
       'Tap the Total arrow to reveal the tracking number, then screenshot.',
   },
@@ -607,10 +638,62 @@ export function SetupHeroScene({
   );
 }
 
+export function CopyHubAddressAction() {
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const handleCopy = async () => {
+    try {
+      await Clipboard.setStringAsync(`${HUB_INFO.name}, ${HUB_INFO.address}`);
+      setCopied(true);
+    } catch {
+      // Clipboard write failed silently.
+    }
+  };
+
+  return (
+    <Pressable
+      onPress={handleCopy}
+      hitSlop={8}
+      accessibilityLabel="Copy ParcelHub address"
+      style={styles.copyActionWrap}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.copyActionPill,
+            copied && styles.copyActionPillCopied,
+            pressed && styles.pressedSoft,
+          ]}
+        >
+          {copied ? (
+            <Check size={14} color="#059669" strokeWidth={2.6} />
+          ) : (
+            <Copy size={14} color="#215cd4" strokeWidth={2.3} />
+          )}
+          <Text
+            style={[
+              styles.copyActionText,
+              copied && styles.copyActionTextCopied,
+            ]}
+          >
+            {copied ? 'Hub address copied' : 'Copy hub address'}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 /**
  * Flat Kurzgesagt-style Reanimated scene:
  * Phone mockup in the selected shop app's accent color with ParcelHub's pin
- * dropping into the delivery address slot + one-tap Copy pill.
+ * dropping into the delivery address slot.
  */
 export function HubAddressScene({
   active,
@@ -619,15 +702,8 @@ export function HubAddressScene({
   readonly active: boolean;
   readonly config: GuidedAppConfig;
 }) {
-  const [copied, setCopied] = useState(false);
   const floatVal = useSharedValue(0);
   const pasteVal = useSharedValue(0);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
   useEffect(() => {
     if (!active) {
@@ -678,17 +754,6 @@ export function HubAddressScene({
     ],
   }));
 
-  const fullHubAddress = `${HUB_INFO.name}, ${HUB_INFO.address}`;
-
-  const handleCopy = async () => {
-    try {
-      await Clipboard.setStringAsync(fullHubAddress);
-      setCopied(true);
-    } catch {
-      // Clipboard write failed silently.
-    }
-  };
-
   return (
     <View style={styles.sceneCanvas}>
       {config.id === 'tiktok' ? (
@@ -735,38 +800,6 @@ export function HubAddressScene({
           </View>
         </Animated.View>
       )}
-
-      {/* Subtle Copy Pill */}
-      <Pressable
-        onPress={handleCopy}
-        hitSlop={8}
-        accessibilityLabel="Copy ParcelHub address"
-        style={styles.copyWrap}
-      >
-        {({ pressed }) => (
-          <View
-            style={[
-              styles.copyPill,
-              copied && styles.copyPillCopied,
-              pressed && styles.pressedSoft,
-            ]}
-          >
-            {copied ? (
-              <Check size={13} color="#059669" strokeWidth={2.6} />
-            ) : (
-              <Copy size={13} color="#215cd4" strokeWidth={2.2} />
-            )}
-            <Text
-              style={[
-                styles.copyPillText,
-                copied && styles.copyPillTextCopied,
-              ]}
-            >
-              {copied ? 'Address copied' : 'Copy hub address'}
-            </Text>
-          </View>
-        )}
-      </Pressable>
     </View>
   );
 }
@@ -1038,27 +1071,27 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: '#F1F5F9',
   },
-  copyWrap: {
-    marginTop: 14,
+  copyActionWrap: {
+    marginTop: 18,
   },
-  copyPill: {
+  copyActionPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(33, 92, 212, 0.09)',
   },
-  copyPillCopied: {
-    backgroundColor: '#ECFDF5',
+  copyActionPillCopied: {
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
   },
-  copyPillText: {
+  copyActionText: {
     fontFamily: 'GoogleSans-Bold',
-    fontSize: 12,
+    fontSize: 13,
     color: '#215cd4',
   },
-  copyPillTextCopied: {
+  copyActionTextCopied: {
     color: '#059669',
   },
   viewfinderWrap: {
@@ -1202,17 +1235,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  walkthroughBadge: {
-    marginTop: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(15, 23, 42, 0.08)',
+  loopProgressTrack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 3.5,
+    backgroundColor: 'rgba(15, 23, 42, 0.14)',
   },
-  walkthroughBadgeText: {
-    fontFamily: 'GoogleSans-Bold',
-    fontSize: 12,
-    color: '#1E293B',
+  loopProgressFill: {
+    height: '100%',
+    backgroundColor: '#215cd4',
   },
   searchInputMask: {
     position: 'absolute',

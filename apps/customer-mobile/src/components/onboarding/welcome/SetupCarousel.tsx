@@ -29,6 +29,7 @@ import { SceneStage } from './scenes/SceneStage';
 import { PaginationDots } from './PaginationDots';
 import {
   AppSwitcherPills,
+  CopyHubAddressAction,
   GUIDED_APP_CONFIG,
   HubAddressScene,
   ReceiptGuideScene,
@@ -329,6 +330,7 @@ export const SetupCarousel = forwardRef<
                       ? setupConfig.addressTip
                       : setupConfig.receiptTip}
                 </Text>
+                {isAddress ? <CopyHubAddressAction /> : null}
               </View>
             </Pressable>
           );
