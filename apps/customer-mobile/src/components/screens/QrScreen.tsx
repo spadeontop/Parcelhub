@@ -34,17 +34,24 @@ import {
 } from '../../hooks/useQrOrderUpdateListener';
 import { useCustomerOrderDetailQuery } from '../../query/useCustomerQueries';
 import { ArrowLeftIcon, DownloadIcon } from '../common/Icons';
+import { PasswordEyeToggle } from '../common/PasswordEyeToggle';
 import { CARD_SHADOW } from '../common/cardStyles';
 import { MOTION_EASING } from '../common/motion';
-import { ReturnHomeLink } from '../orders/OrderDetailPrimitives';
+import {
+  OrderAmountRow,
+  OrderSectionCard,
+  ReturnHomeLink,
+} from '../orders/OrderDetailPrimitives';
 import { QrCodeFrame } from '../orders/QrCodeFrame';
 import { QrPassGalleryImage } from '../orders/QrPassGalleryImage';
+import { formatPeso } from '../../utils/currency';
 import {
   ACTION_LABELS,
   FIELD_LABELS,
   ORDER_FALLBACKS,
   PASS_COPY,
   SCREEN_TITLES,
+  SECTION_TITLES,
 } from '../../constants/terminology';
 
 const AnimatedCheckPath = Animated.createAnimatedComponent(Path);
@@ -179,6 +186,7 @@ export const QrScreen: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const saveInProgress = useRef(false);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const [isProductVisible, setIsProductVisible] = useState(false);
   const galleryImageRef = useRef<ViewShotRef | null>(null);
 
   // Handle hardware back on Android: return to previous screen
@@ -444,8 +452,53 @@ export const QrScreen: React.FC = () => {
               </Text>
             </View>
 
+            {/* Minimalist Order Details Card (product hidden by default for privacy) */}
+            {galleryOrder && (
+              <OrderSectionCard
+                title={SECTION_TITLES.orderDetails}
+                style={{ marginTop: 14, marginBottom: 0 }}
+              >
+                <View className="flex-row items-center justify-between gap-3 mt-2.5 pb-4 border-b border-[#f1f5f9]">
+                  <Text
+                    className="flex-1 text-[15.5px] font-bold text-[#0f172a] leading-[22px] tracking-[-0.25px]"
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {isProductVisible
+                      ? galleryOrder.productName || ORDER_FALLBACKS.untitledOrder
+                      : '••••••••••••'}
+                  </Text>
+                  <View className="shrink-0">
+                    <PasswordEyeToggle
+                      isVisible={isProductVisible}
+                      onToggle={() => setIsProductVisible((prev) => !prev)}
+                      size={18}
+                      color="#64748b"
+                      accessibilityLabel={
+                        isProductVisible ? 'Hide item name' : 'Show item name'
+                      }
+                    />
+                  </View>
+                </View>
+                <View className="pt-3.5">
+                  <OrderAmountRow
+                    label={isPickupPass ? FIELD_LABELS.cashChange : FIELD_LABELS.orderTotal}
+                    value={formatPeso(
+                      isPickupPass ? (galleryOrder.change ?? 0) : (resolvedPrice ?? 0)
+                    )}
+                    emphasized
+                    tone={
+                      isPickupPass && (galleryOrder.change ?? 0) <= 0
+                        ? 'muted'
+                        : 'default'
+                    }
+                  />
+                </View>
+              </OrderSectionCard>
+            )}
+
             {/* Footer - Action Button Group */}
-            <View style={{ marginTop: 24, gap: 12, width: '100%', alignItems: 'center' }}>
+            <View style={{ marginTop: 20, gap: 12, width: '100%', alignItems: 'center' }}>
               <QrSaveButton saving={isSavingPass} saved={passSaved} onPress={handleSavePhoto} />
               {saveError && (
                 <Text
