@@ -21,6 +21,22 @@ const APP_TABS: readonly { id: SelectableGuideApp; label: string }[] = [
   { id: 'lazada', label: 'Lazada' },
 ];
 
+const WHY_EXPLANATION: Record<
+  ReceiptScanErrorState['type'],
+  Record<SelectableGuideApp, string>
+> = {
+  tracking_missing: {
+    tiktok: 'Your screenshot hid the tracking #. Expand Total first:',
+    shopee: 'Your screenshot hid the tracking #. Expand shipping details first:',
+    lazada: 'Your screenshot hid the tracking #. Expand shipping details first:',
+  },
+  invalid_screenshot: {
+    tiktok: "That wasn't a TikTok order receipt. Open your order like this:",
+    shopee: "That wasn't a Shopee order receipt. Open your order like this:",
+    lazada: "That wasn't a Lazada order receipt. Open your order like this:",
+  },
+};
+
 interface ReceiptErrorGuideModalProps {
   readonly visible: boolean;
   readonly error: ReceiptScanErrorState | null;
@@ -61,8 +77,10 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
 
   const heading =
     error.type === 'tracking_missing'
-      ? 'Include the tracking number'
-      : 'Use a full order receipt';
+      ? 'No tracking number found'
+      : 'Not an order receipt';
+
+  const reason = WHY_EXPLANATION[error.type][selectedApp];
 
   return (
     <Modal
@@ -77,6 +95,7 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
 
         <View style={styles.card}>
           <Text style={styles.title}>{heading}</Text>
+          <Text style={styles.reason}>{reason}</Text>
 
           <View style={styles.tabsRow}>
             {APP_TABS.map((tab) => {
@@ -102,11 +121,12 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
           />
 
           <TouchableOpacity
-            activeOpacity={0.85}
+            activeOpacity={0.6}
             onPress={onClose}
-            style={styles.gotItBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 24, right: 24 }}
+            style={styles.gotItTouch}
           >
-            <Text style={styles.gotItBtnText}>Got it</Text>
+            <Text style={styles.gotItText}>Got it</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -129,7 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 22,
-    paddingBottom: 20,
+    paddingBottom: 14,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.2,
@@ -143,9 +163,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: -0.2,
   },
+  reason: {
+    marginTop: 5,
+    fontSize: 12.5,
+    lineHeight: 17.5,
+    color: '#64748b',
+    textAlign: 'center',
+  },
   tabsRow: {
     flexDirection: 'row',
-    marginTop: 14,
+    marginTop: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#e2e8f0',
   },
@@ -170,17 +197,15 @@ const styles = StyleSheet.create({
     color: '#215cd4',
     fontWeight: '700',
   },
-  gotItBtn: {
-    marginTop: 18,
-    height: 46,
-    borderRadius: 12,
-    backgroundColor: '#215cd4',
-    alignItems: 'center',
-    justifyContent: 'center',
+  gotItTouch: {
+    marginTop: 14,
+    alignSelf: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 20,
   },
-  gotItBtnText: {
-    fontSize: 14.5,
+  gotItText: {
+    fontSize: 15,
     fontWeight: '600',
-    color: '#ffffff',
+    color: '#215cd4',
   },
 });
