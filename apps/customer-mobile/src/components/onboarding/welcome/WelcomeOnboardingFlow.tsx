@@ -562,13 +562,14 @@ const styles = StyleSheet.create({
     gap: 28,
   },
   pickerHeader: {
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   pickerTitle: {
     fontFamily: 'GoogleSans-Bold',
     fontSize: 28,
     lineHeight: 34,
     color: '#0F172A',
+    textAlign: 'center',
     letterSpacing: -0.6,
   },
   pickerDescription: {
@@ -576,7 +577,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: '#475569',
+    textAlign: 'center',
     marginTop: 8,
+    maxWidth: 300,
   },
   slideHeader: {
     alignItems: 'center',
@@ -656,16 +659,15 @@ const styles = StyleSheet.create({
   },
   skipPillBtn: {
     height: 52,
-    paddingHorizontal: 20,
+    paddingHorizontal: 14,
     borderRadius: 26,
-    backgroundColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
   skipPillText: {
     fontSize: 15,
     fontFamily: 'GoogleSans-Bold',
-    color: '#64748B',
+    color: '#215cd4',
   },
   primaryBtn: {
     height: 54,

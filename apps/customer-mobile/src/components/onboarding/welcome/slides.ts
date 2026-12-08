@@ -60,10 +60,10 @@ export const WELCOME_SLIDES: readonly WelcomeSlide[] = [
   {
     id: 'shop-picker',
     kind: 'shop_picker',
-    eyebrow: 'PERSONALIZE YOUR GUIDE',
+    eyebrow: 'PERSONALIZE',
     title: 'Where do you usually shop?',
     description:
-      'Pick your main shopping app so we can tailor sample tracking numbers and receipt guides for you.',
+      'Pick the apps you use most so we can tailor your tracking and receipt guides.',
     accentColor: '#215cd4',
   },
 ];
