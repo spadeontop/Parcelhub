@@ -21,32 +21,16 @@ const supportsBoxShadow = Platform.OS !== 'android' || Platform.Version >= 28;
 
 interface BottomNavProps {
   activeTab?: 'home' | 'transactions' | 'notifications' | 'profile';
-  onHomeDoublePress?: () => void;
 }
 
-const BottomNavBase: React.FC<BottomNavProps> = ({
-  activeTab = 'home',
-  onHomeDoublePress,
-}) => {
+const BottomNavBase: React.FC<BottomNavProps> = ({ activeTab = 'home' }) => {
   const { navigateTo } = useNavigationUi();
   const { openAddOrder, isBlacklisted } = useAddOrder();
   const { notifications } = useNotifications();
   const { customer } = useAuthSession();
   const { registerTarget } = useSpotlight();
   const addOrderFabRef = useRef<ComponentRef<typeof View>>(null);
-  const lastHomeTapRef = useRef<number>(0);
   const unreadCount = notifications.filter((n) => n.unread).length;
-
-  const handleHomePress = () => {
-    const now = Date.now();
-    if (now - lastHomeTapRef.current <= 400) {
-      lastHomeTapRef.current = 0;
-      onHomeDoublePress?.();
-    } else {
-      lastHomeTapRef.current = now;
-    }
-    navigateTo('home');
-  };
 
   useEffect(() => {
     return registerTarget('bottom-nav-add-order', addOrderFabRef);
@@ -75,7 +59,7 @@ const BottomNavBase: React.FC<BottomNavProps> = ({
       <View className="flex-1 items-center">
         <AnimatedPressable
           scaleTo={0.92}
-          onPress={handleHomePress}
+          onPress={() => navigateTo('home')}
           style={tabStyle}
           accessibilityLabel={NAV_LABELS.home}
         >

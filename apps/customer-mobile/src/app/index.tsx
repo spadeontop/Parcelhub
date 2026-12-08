@@ -63,10 +63,6 @@ export default function IndexPage() {
     };
   }, [activeScreen]);
 
-  const handleHomeDoublePress = useCallback(() => {
-    setShowWelcomeIntro(true);
-  }, []);
-
   const handleWelcomeComplete = useCallback((result: WelcomeOnboardingResult) => {
     setShowWelcomeIntro(false);
     void v1Storage.setPreferredShopApps(result.preferredShopApps);
@@ -210,12 +206,7 @@ export default function IndexPage() {
               </View>
             );
           })}
-          {isTabScreen && (
-            <BottomNav
-              activeTab={activeTab}
-              onHomeDoublePress={handleHomeDoublePress}
-            />
-          )}
+          {isTabScreen && <BottomNav activeTab={activeTab} />}
         </View>
 
         {isSheetActive && (
