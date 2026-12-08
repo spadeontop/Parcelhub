@@ -44,7 +44,13 @@ export default function CustomersPage() {
   }, [statusFilter, search]);
 
   useEffect(() => {
-    loadCustomers();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadCustomers();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadCustomers]);
 
   async function handleToggleRestrict(item: CustomerItem) {

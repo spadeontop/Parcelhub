@@ -56,20 +56,23 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    setLoadingRange(true);
-    adminFetch<DashboardData>(`/api/v1/admin/dashboard?range=${range}`)
-      .then((res) => {
-        if (active) {
-          setData(res);
-          setError(null);
-        }
-      })
-      .catch((err) => {
-        if (active) setError(err.message || "Failed to load dashboard");
-      })
-      .finally(() => {
-        if (active) setLoadingRange(false);
-      });
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setLoadingRange(true);
+      adminFetch<DashboardData>(`/api/v1/admin/dashboard?range=${range}`)
+        .then((res) => {
+          if (active) {
+            setData(res);
+            setError(null);
+          }
+        })
+        .catch((err) => {
+          if (active) setError(err.message || "Failed to load dashboard");
+        })
+        .finally(() => {
+          if (active) setLoadingRange(false);
+        });
+    });
     return () => {
       active = false;
     };

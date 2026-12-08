@@ -29,8 +29,7 @@ if (process.env.USE_PGLITE !== "true" && !process.env.DATABASE_URL) {
 
 // Global singleton pattern to prevent multiple PGlite instances during Next.js hot-reloads
 declare global {
-  // eslint-disable-next-line no-var
-  var __drizzleDb: any | undefined;
+  var __drizzleDb: ReturnType<typeof createDatabaseClient> | undefined;
 }
 
 function createDatabaseClient() {

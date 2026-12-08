@@ -67,7 +67,13 @@ export default function AiPage() {
   }, []);
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadAll();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadAll]);
 
   async function handleSave(e: FormEvent) {

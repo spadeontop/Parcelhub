@@ -114,7 +114,13 @@ export default function OrdersPage() {
   }, [status, search]);
 
   useEffect(() => {
-    loadOrders();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadOrders();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadOrders]);
 
   async function openDrawer(id: string) {
