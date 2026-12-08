@@ -308,20 +308,28 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
                 accentColor={accentColor}
               />
             ) : null}
-
-            <GuidePointerOverlay
-              imgWidth={activeRect.imgW}
-              imgHeight={activeRect.imgH}
-              ptrX={ptrX}
-              ptrY={ptrY}
-              ptrOpacity={ptrOpacity}
-              ptrPressScale={ptrPressScale}
-              rippleProgress={rippleProgress}
-              cameraScale={cameraScale}
-              accentColor={accentColor}
-            />
           </View>
         </Animated.View>
+
+        <View pointerEvents="none" style={styles.pointerStage}>
+          <GuidePointerOverlay
+            frameWidth={frameSize.width}
+            frameHeight={frameSize.height}
+            imgWidth={activeRect.imgW}
+            imgHeight={activeRect.imgH}
+            offsetX={activeRect.offsetX}
+            offsetY={activeRect.offsetY}
+            ptrX={ptrX}
+            ptrY={ptrY}
+            ptrOpacity={ptrOpacity}
+            ptrPressScale={ptrPressScale}
+            rippleProgress={rippleProgress}
+            cameraTx={cameraTx}
+            cameraTy={cameraTy}
+            cameraScale={cameraScale}
+            accentColor={accentColor}
+          />
+        </View>
       </View>
 
       <View style={styles.footerRow}>
@@ -374,6 +382,13 @@ const styles = StyleSheet.create({
   },
   overlayBox: {
     position: 'absolute',
+  },
+  pointerStage: {
+    position: 'absolute',
+    left: 6,
+    top: 6,
+    right: 6,
+    bottom: 6,
   },
   footerRow: {
     flexDirection: 'row',
