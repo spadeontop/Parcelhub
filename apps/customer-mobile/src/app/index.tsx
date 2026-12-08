@@ -46,6 +46,7 @@ export default function IndexPage() {
   const mountedTabsRef = useRef<Set<string>>(new Set(['home']));
 
   useEffect(() => {
+    if (activeScreen !== 'home') return;
     let active = true;
     v1Storage.getWelcomeIntroSeen().then((seen) => {
       if (active && !seen) {
@@ -55,7 +56,7 @@ export default function IndexPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeScreen]);
 
   const handleWelcomeComplete = useCallback((result: WelcomeOnboardingResult) => {
     setShowWelcomeIntro(false);
