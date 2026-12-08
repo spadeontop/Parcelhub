@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { useNavigationUi } from '../context/NavigationAndUiContext';
-import { WelcomeOnboardingFlow, type WelcomeOnboardingResult } from '../components/onboarding/welcome';
+import {
+  WelcomeOnboardingFlow,
+  type WelcomeOnboardingFlowHandle,
+  type WelcomeOnboardingResult,
+} from '../components/onboarding/welcome';
 import { v1Storage } from '../utils/storage';
 import { ScreenTransition, type ScreenTransitionMode } from '../components/common/ScreenTransition';
 import type { SlideDirection } from '../components/common/motion';
@@ -40,6 +44,7 @@ const SHEET_DEPTH: Partial<Record<string, number>> = {
 export default function IndexPage() {
   const { activeScreen } = useNavigationUi();
   const [showWelcomeIntro, setShowWelcomeIntro] = useState(false);
+  const welcomeFlowRef = useRef<WelcomeOnboardingFlowHandle>(null);
   const prevScreenRef = useRef<string>(activeScreen);
   const lastTabScreenRef = useRef<string>('home');
   const lastDepth1ScreenRef = useRef<string | null>(null);
@@ -58,6 +63,10 @@ export default function IndexPage() {
     };
   }, [activeScreen]);
 
+  const handleHomeDoublePress = useCallback(() => {
+    setShowWelcomeIntro(true);
+  }, []);
+
   const handleWelcomeComplete = useCallback((result: WelcomeOnboardingResult) => {
     setShowWelcomeIntro(false);
     void v1Storage.setPreferredShopApps(result.preferredShopApps);
@@ -69,14 +78,23 @@ export default function IndexPage() {
     void v1Storage.setWelcomeIntroSeen(true);
   }, []);
 
+  const handleWelcomeBackRequest = useCallback(() => {
+    if (welcomeFlowRef.current) {
+      welcomeFlowRef.current.handleBack();
+      return;
+    }
+    handleWelcomeSkip();
+  }, [handleWelcomeSkip]);
+
   const welcomeModal = (
     <Modal
       visible={showWelcomeIntro}
       animationType="fade"
       presentationStyle="fullScreen"
-      onRequestClose={handleWelcomeSkip}
+      onRequestClose={handleWelcomeBackRequest}
     >
       <WelcomeOnboardingFlow
+        ref={welcomeFlowRef}
         onComplete={handleWelcomeComplete}
         onSkip={handleWelcomeSkip}
       />
@@ -192,7 +210,12 @@ export default function IndexPage() {
               </View>
             );
           })}
-          {isTabScreen && <BottomNav activeTab={activeTab} />}
+          {isTabScreen && (
+            <BottomNav
+              activeTab={activeTab}
+              onHomeDoublePress={handleHomeDoublePress}
+            />
+          )}
         </View>
 
         {isSheetActive && (
