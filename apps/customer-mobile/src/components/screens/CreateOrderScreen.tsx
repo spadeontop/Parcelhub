@@ -211,10 +211,7 @@ export const CreateOrderScreen: React.FC = () => {
             helperText: 'Tap Replace Photo to upload another',
             ctaLabel: 'Got It',
             renderContent: () => (
-              <ReceiptErrorGuideStepPreview
-                expandImage={guide.expandImage}
-                fullImage={guide.fullImage}
-              />
+              <ReceiptErrorGuideStepPreview steps={guide.steps} />
             ),
           },
           measure: () => measureTargetRef(receiptCardRef),

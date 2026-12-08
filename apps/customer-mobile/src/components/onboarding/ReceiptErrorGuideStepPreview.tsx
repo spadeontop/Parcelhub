@@ -1,33 +1,131 @@
-import React, { useEffect, useState } from 'react';
-import {
-  Image,
-  ImageSourcePropType,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import Animated, {
-  FadeIn,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import React from 'react';
 import { ScreenshotSourceApp } from '../../types/api';
-import { MOTION_EASING } from '../common/motion';
+import {
+  InteractiveGuidePlayer,
+  InteractiveGuideStep,
+} from './InteractiveGuidePlayer';
 
 const SHOPEE_EXPAND_IMAGE = require('../../../assets/onboarding/receipt-guide-shopee-expand.webp');
 const SHOPEE_FULL_IMAGE = require('../../../assets/onboarding/receipt-guide-shopee-full.webp');
 const LAZADA_EXPAND_IMAGE = require('../../../assets/onboarding/receipt-guide-lazada-expand.webp');
 const LAZADA_FULL_IMAGE = require('../../../assets/onboarding/receipt-guide-lazada-full.webp');
-const TIKTOK_EXPAND_IMAGE = require('../../../assets/onboarding/receipt-guide-tiktok-expand.webp');
-const TIKTOK_FULL_IMAGE = require('../../../assets/onboarding/receipt-guide-tiktok-full.webp');
+
+const TIKTOK_STEP_1 = require('../../../assets/onboarding/tiktok-guide-1.webp');
+const TIKTOK_STEP_2 = require('../../../assets/onboarding/tiktok-guide-2.webp');
+const TIKTOK_STEP_3 = require('../../../assets/onboarding/tiktok-guide-3.webp');
+const TIKTOK_STEP_4 = require('../../../assets/onboarding/tiktok-guide-4.webp');
+const TIKTOK_STEP_5 = require('../../../assets/onboarding/tiktok-guide-5.webp');
+
+const TIKTOK_ASPECT = 453 / 977;
+const LEGACY_EXPAND_ASPECT = 580 / 241;
+const LEGACY_FULL_ASPECT = 580 / 956;
+
+const TIKTOK_GUIDE_STEPS: readonly InteractiveGuideStep[] = [
+  {
+    id: 'tiktok-profile-orders',
+    image: TIKTOK_STEP_1,
+    imageAspect: TIKTOK_ASPECT,
+    caption: '1. Tap "Your orders" on profile',
+    durationMs: 1450,
+    camera: { focusX: 0.5, focusY: 0.24, scale: 1.85 },
+    pointer: { x: 0.503, y: 0.255, glideMs: 360, tapAtMs: 560 },
+  },
+  {
+    id: 'tiktok-orders-receive',
+    image: TIKTOK_STEP_2,
+    imageAspect: TIKTOK_ASPECT,
+    caption: '2. Open "To receive" (or To ship)',
+    durationMs: 1450,
+    camera: { focusX: 0.5, focusY: 0.14, scale: 1.85 },
+    pointer: { x: 0.5, y: 0.119, glideMs: 380, tapAtMs: 560 },
+  },
+  {
+    id: 'tiktok-select-order',
+    image: TIKTOK_STEP_3,
+    imageAspect: TIKTOK_ASPECT,
+    caption: '3. Tap your order',
+    durationMs: 1400,
+    camera: { focusX: 0.5, focusY: 0.23, scale: 1.7 },
+    pointer: { x: 0.5, y: 0.228, glideMs: 360, tapAtMs: 520 },
+  },
+  {
+    id: 'tiktok-expand-total',
+    image: TIKTOK_STEP_4,
+    imageAspect: TIKTOK_ASPECT,
+    caption: '4. Tap arrow next to Total',
+    durationMs: 1550,
+    camera: { focusX: 0.72, focusY: 0.71, scale: 2.05 },
+    pointer: { x: 0.939, y: 0.724, glideMs: 420, tapAtMs: 620 },
+  },
+  {
+    id: 'tiktok-tracking-zoom',
+    image: TIKTOK_STEP_5,
+    imageAspect: TIKTOK_ASPECT,
+    caption: '5. Verify tracking number shows',
+    durationMs: 1650,
+    camera: { focusX: 0.5, focusY: 0.93, scale: 1.95 },
+    highlight: {
+      x: 0.025,
+      y: 0.922,
+      width: 0.95,
+      height: 0.056,
+      borderRadius: 8,
+    },
+  },
+  {
+    id: 'tiktok-screenshot-full',
+    image: TIKTOK_STEP_5,
+    imageAspect: TIKTOK_ASPECT,
+    caption: '6. Screenshot full order details',
+    durationMs: 2100,
+    camera: { focusX: 0.5, focusY: 0.5, scale: 1 },
+    highlight: {
+      x: 0.025,
+      y: 0.922,
+      width: 0.95,
+      height: 0.056,
+      borderRadius: 8,
+    },
+  },
+];
+
+function buildLegacySteps(
+  expandImage: typeof SHOPEE_EXPAND_IMAGE,
+  fullImage: typeof SHOPEE_FULL_IMAGE
+): readonly InteractiveGuideStep[] {
+  return [
+    {
+      id: 'legacy-expand',
+      image: expandImage,
+      imageAspect: LEGACY_EXPAND_ASPECT,
+      caption: '1. Tap arrow to expand',
+      durationMs: 1850,
+      camera: { focusX: 0.75, focusY: 0.58, scale: 1.45 },
+      pointer: { x: 0.935, y: 0.58, glideMs: 400, tapAtMs: 680 },
+    },
+    {
+      id: 'legacy-tracking',
+      image: fullImage,
+      imageAspect: LEGACY_FULL_ASPECT,
+      caption: '2. Check tracking number',
+      durationMs: 1650,
+      camera: { focusX: 0.5, focusY: 0.91, scale: 1.85 },
+    },
+    {
+      id: 'legacy-full',
+      image: fullImage,
+      imageAspect: LEGACY_FULL_ASPECT,
+      caption: '3. Screenshot full order',
+      durationMs: 2200,
+      camera: { focusX: 0.5, focusY: 0.5, scale: 1 },
+    },
+  ];
+}
 
 export interface ReceiptErrorGuideConfig {
   readonly title: string;
   readonly description: string;
-  readonly expandImage: ImageSourcePropType;
-  readonly fullImage: ImageSourcePropType;
+  readonly steps: readonly InteractiveGuideStep[];
 }
 
 export const RECEIPT_ERROR_GUIDE_CONFIG: Record<
@@ -37,217 +135,29 @@ export const RECEIPT_ERROR_GUIDE_CONFIG: Record<
   shopee: {
     title: 'How to Capture Shopee Receipt',
     description: 'Expand your order details so the tracking number is visible.',
-    expandImage: SHOPEE_EXPAND_IMAGE,
-    fullImage: SHOPEE_FULL_IMAGE,
+    steps: buildLegacySteps(SHOPEE_EXPAND_IMAGE, SHOPEE_FULL_IMAGE),
   },
   lazada: {
     title: 'How to Capture Lazada Receipt',
     description: 'Expand your order details so the tracking number is visible.',
-    expandImage: LAZADA_EXPAND_IMAGE,
-    fullImage: LAZADA_FULL_IMAGE,
+    steps: buildLegacySteps(LAZADA_EXPAND_IMAGE, LAZADA_FULL_IMAGE),
   },
   tiktok: {
     title: 'How to Capture TikTok Receipt',
-    description: 'Expand your order details so the tracking number is visible.',
-    expandImage: TIKTOK_EXPAND_IMAGE,
-    fullImage: TIKTOK_FULL_IMAGE,
+    description: 'Open your order and expand Total so the tracking number is visible.',
+    steps: TIKTOK_GUIDE_STEPS,
   },
   unknown: {
     title: 'How to Capture Your Receipt',
-    description: 'Expand your order details so the tracking number is visible.',
-    expandImage: TIKTOK_EXPAND_IMAGE,
-    fullImage: TIKTOK_FULL_IMAGE,
+    description: 'Open your order and expand Total so the tracking number is visible.',
+    steps: TIKTOK_GUIDE_STEPS,
   },
 };
 
-const PHASE_LABELS = [
-  '1. Tap arrow to expand',
-  '2. Check tracking number',
-  '3. Screenshot full order',
-] as const;
-
-const PHASE_DURATIONS_MS = [2100, 1700, 2400] as const;
-
-const FULL_IMAGE_ASPECT = 580 / 956;
-const ZOOM_HORIZONTAL_PADDING = 16;
-
 interface ReceiptErrorGuideStepPreviewProps {
-  readonly expandImage: ImageSourcePropType;
-  readonly fullImage: ImageSourcePropType;
+  readonly steps: readonly InteractiveGuideStep[];
 }
 
 export const ReceiptErrorGuideStepPreview: React.FC<
   ReceiptErrorGuideStepPreviewProps
-> = ({ expandImage, fullImage }) => {
-  const [phase, setPhase] = useState<0 | 1 | 2>(0);
-  const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({
-    width: 320,
-    height: 288,
-  });
-
-  const renderedWidth = Math.min(
-    frameSize.width,
-    frameSize.height * FULL_IMAGE_ASPECT
-  );
-  const targetZoomScale =
-    renderedWidth > 0
-      ? Math.max(
-          1.2,
-          Math.min(
-            2.2,
-            (frameSize.width - ZOOM_HORIZONTAL_PADDING) / renderedWidth
-          )
-        )
-      : 1.75;
-  // Aligns the bottom edge of the zoomed image with the bottom of the frame so the Tracking number row stays centered and unclipped
-  const targetZoomTranslateY = -((targetZoomScale - 1) * frameSize.height) / 2;
-
-  const zoomScale = useSharedValue(targetZoomScale);
-  const zoomTranslateY = useSharedValue(targetZoomTranslateY);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPhase((prev) => ((prev + 1) % 3) as 0 | 1 | 2);
-    }, PHASE_DURATIONS_MS[phase]);
-    return () => clearTimeout(timer);
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === 1) {
-      zoomScale.value = targetZoomScale;
-      zoomTranslateY.value = targetZoomTranslateY;
-    } else if (phase === 2) {
-      zoomScale.value = withTiming(1, {
-        duration: 650,
-        easing: MOTION_EASING.standard,
-      });
-      zoomTranslateY.value = withTiming(0, {
-        duration: 650,
-        easing: MOTION_EASING.standard,
-      });
-    }
-  }, [phase, targetZoomScale, targetZoomTranslateY, zoomScale, zoomTranslateY]);
-
-  const fullImageAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: zoomTranslateY.value },
-      { scale: zoomScale.value },
-    ],
-  }));
-
-  return (
-    <View style={styles.container}>
-      <View
-        style={styles.frame}
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout;
-          const innerW = Math.max(1, width - 12);
-          const innerH = Math.max(1, height - 12);
-          if (innerW !== frameSize.width || innerH !== frameSize.height) {
-            setFrameSize({ width: innerW, height: innerH });
-          }
-        }}
-      >
-        {phase === 0 ? (
-          <Animated.View
-            key="expand"
-            entering={FadeIn.duration(220)}
-            style={styles.imageWrap}
-          >
-            <Image
-              source={expandImage}
-              style={styles.image}
-              resizeMode="contain"
-            />
-          </Animated.View>
-        ) : (
-          <Animated.View
-            key="full"
-            entering={FadeIn.duration(220)}
-            style={[styles.imageWrap, fullImageAnimatedStyle]}
-          >
-            <Image
-              source={fullImage}
-              style={styles.image}
-              resizeMode="contain"
-            />
-          </Animated.View>
-        )}
-      </View>
-
-      <View style={styles.footerRow}>
-        <Text style={styles.caption}>{PHASE_LABELS[phase]}</Text>
-        <View style={styles.dotsRow}>
-          {([0, 1, 2] as const).map((idx) => (
-            <TouchableOpacity
-              key={idx}
-              activeOpacity={0.7}
-              onPress={() => setPhase(idx)}
-              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-            >
-              <View
-                style={[
-                  styles.dot,
-                  phase === idx ? styles.dotActive : styles.dotInactive,
-                ]}
-              />
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    marginTop: 12,
-  },
-  frame: {
-    width: '100%',
-    height: 300,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 6,
-  },
-  imageWrap: {
-    width: '100%',
-    height: '100%',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 8,
-    paddingHorizontal: 2,
-  },
-  caption: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  dot: {
-    height: 6,
-    borderRadius: 3,
-  },
-  dotActive: {
-    width: 16,
-    backgroundColor: '#215cd4',
-  },
-  dotInactive: {
-    width: 6,
-    backgroundColor: '#cbd5e1',
-  },
-});
+> = ({ steps }) => <InteractiveGuidePlayer steps={steps} />;
