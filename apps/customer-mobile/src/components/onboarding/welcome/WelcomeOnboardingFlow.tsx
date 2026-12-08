@@ -182,7 +182,7 @@ function renderScene(scene: WelcomeSceneId, active: boolean) {
 }
 
 export function WelcomeOnboardingFlow({
-  initialShopApp = 'shopee',
+  initialShopApp,
   onComplete,
   onSkip,
 }: WelcomeOnboardingFlowProps) {
@@ -191,7 +191,9 @@ export function WelcomeOnboardingFlow({
   const listRef = useAnimatedRef<Animated.FlatList<WelcomeSlide>>();
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedShopApp, setSelectedShopApp] = useState<ShopAppId>(initialShopApp);
+  const [selectedShopApps, setSelectedShopApps] = useState<ShopAppId[]>(
+    initialShopApp ? [initialShopApp] : []
+  );
 
   const scrollX = useSharedValue(0);
   const animScrollX = useSharedValue(0);
@@ -296,10 +298,20 @@ export function WelcomeOnboardingFlow({
 
   const handlePrimaryAction = () => {
     if (isLastSlide) {
-      onComplete({ preferredShopApp: selectedShopApp });
+      if (selectedShopApps.length > 0) {
+        onComplete({ preferredShopApp: selectedShopApps[0] });
+      } else {
+        onSkip();
+      }
       return;
     }
     goToIndex(activeIndex + 1);
+  };
+
+  const handleToggleShopApp = (app: ShopAppId) => {
+    setSelectedShopApps((prev) =>
+      prev.includes(app) ? prev.filter((item) => item !== app) : [...prev, app]
+    );
   };
 
   return (
@@ -333,11 +345,15 @@ export function WelcomeOnboardingFlow({
           <View />
         )}
 
-        <Pressable onPress={onSkip} hitSlop={10} style={styles.skipBtn}>
-          <Animated.Text style={[styles.skipText, skipTextAnimatedStyle]}>
-            Skip
-          </Animated.Text>
-        </Pressable>
+        {!isLastSlide ? (
+          <Pressable onPress={onSkip} hitSlop={10} style={styles.skipBtn}>
+            <Animated.Text style={[styles.skipText, skipTextAnimatedStyle]}>
+              Skip
+            </Animated.Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
       </View>
 
       <Animated.FlatList
@@ -360,6 +376,29 @@ export function WelcomeOnboardingFlow({
           const isSlideActive = index === activeIndex;
           const isItemBrand = item.kind === 'story' && item.theme === 'brand';
           const isTappableToAdvance = item.kind === 'story' && index < WELCOME_SLIDES.length - 1;
+          if (item.kind === 'shop_picker') {
+            return (
+              <View style={[styles.pickerPage, { width }]}>
+                <View style={styles.pickerHeader}>
+                  {item.eyebrow ? (
+                    <Text style={[styles.eyebrow, { color: item.accentColor }]}>
+                      {item.eyebrow}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.pickerTitle}>{item.title}</Text>
+                  <Text style={styles.pickerDescription}>
+                    {item.description}
+                  </Text>
+                </View>
+
+                <ShopAppPickerSlide
+                  selectedApps={selectedShopApps}
+                  onToggleApp={handleToggleShopApp}
+                />
+              </View>
+            );
+          }
+
           return (
             <Pressable
               disabled={!isTappableToAdvance}
@@ -367,20 +406,13 @@ export function WelcomeOnboardingFlow({
               style={[styles.slidePage, { width }]}
             >
               <View style={styles.visualArea}>
-                {item.kind === 'story' ? (
-                  <SceneStage
-                    backgroundColor={item.stageBg}
-                    accentColor={item.accentColor}
-                    active={isSlideActive}
-                  >
-                    {renderScene(item.scene, isSlideActive)}
-                  </SceneStage>
-                ) : (
-                  <ShopAppPickerSlide
-                    selectedApp={selectedShopApp}
-                    onSelectApp={setSelectedShopApp}
-                  />
-                )}
+                <SceneStage
+                  backgroundColor={item.stageBg}
+                  accentColor={item.accentColor}
+                  active={isSlideActive}
+                >
+                  {renderScene(item.scene, isSlideActive)}
+                </SceneStage>
               </View>
 
               <View style={styles.slideHeader}>
@@ -412,47 +444,26 @@ export function WelcomeOnboardingFlow({
       />
 
       <View style={styles.footer}>
-        {isLastSlide ? (
-          <View style={styles.footerLast}>
-            <View style={styles.dotsCenterWrap}>
-              <PaginationDots
-                count={WELCOME_SLIDES.length}
-                scrollX={scrollX}
-                pageWidth={width}
-                onPressDot={goToIndex}
-              />
-            </View>
+        <View style={styles.footerRow}>
+          <PaginationDots
+            count={WELCOME_SLIDES.length}
+            scrollX={scrollX}
+            pageWidth={width}
+            onPressDot={goToIndex}
+          />
 
-            <Pressable onPress={handlePrimaryAction}>
-              {({ pressed }) => (
-                <Animated.View
+          <Pressable onPress={handlePrimaryAction} hitSlop={8}>
+            {({ pressed }) =>
+              isLastSlide && selectedShopApps.length === 0 ? (
+                <View
                   style={[
-                    styles.primaryBtn,
-                    primaryBtnAnimatedStyle,
+                    styles.skipPillBtn,
                     pressed && styles.primaryBtnPressed,
                   ]}
                 >
-                  <Animated.Text
-                    style={[styles.primaryBtnText, primaryBtnTextAnimatedStyle]}
-                  >
-                    {primaryLabel}
-                  </Animated.Text>
-                  <ArrowRight size={18} color="#FFFFFF" strokeWidth={2.5} />
-                </Animated.View>
-              )}
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.footerRow}>
-            <PaginationDots
-              count={WELCOME_SLIDES.length}
-              scrollX={scrollX}
-              pageWidth={width}
-              onPressDot={goToIndex}
-            />
-
-            <Pressable onPress={handlePrimaryAction} hitSlop={8}>
-              {({ pressed }) => (
+                  <Text style={styles.skipPillText}>Skip</Text>
+                </View>
+              ) : (
                 <Animated.View
                   style={[
                     styles.nextCircleBtn,
@@ -466,10 +477,10 @@ export function WelcomeOnboardingFlow({
                     strokeWidth={2.6}
                   />
                 </Animated.View>
-              )}
-            </Pressable>
-          </View>
-        )}
+              )
+            }
+          </Pressable>
+        </View>
       </View>
     </Animated.View>
   );
@@ -543,6 +554,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     justifyContent: 'center',
     gap: 28,
+  },
+  pickerPage: {
+    flex: 1,
+    paddingHorizontal: 28,
+    justifyContent: 'center',
+    gap: 28,
+  },
+  pickerHeader: {
+    alignItems: 'flex-start',
+  },
+  pickerTitle: {
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 28,
+    lineHeight: 34,
+    color: '#0F172A',
+    letterSpacing: -0.6,
+  },
+  pickerDescription: {
+    fontFamily: 'GoogleSans-Regular',
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#475569',
+    marginTop: 8,
   },
   slideHeader: {
     alignItems: 'center',
@@ -619,6 +653,19 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  skipPillBtn: {
+    height: 52,
+    paddingHorizontal: 20,
+    borderRadius: 26,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipPillText: {
+    fontSize: 15,
+    fontFamily: 'GoogleSans-Bold',
+    color: '#64748B',
   },
   primaryBtn: {
     height: 54,

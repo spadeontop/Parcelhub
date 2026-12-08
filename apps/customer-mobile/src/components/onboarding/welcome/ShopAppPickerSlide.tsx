@@ -1,65 +1,103 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+  type ImageStyle,
+} from 'react-native';
 import { Check } from 'lucide-react-native';
 import { SHOP_APP_OPTIONS } from './slides';
 import type { ShopAppId } from './types';
 
 interface ShopAppPickerSlideProps {
-  selectedApp: ShopAppId;
-  onSelectApp: (app: ShopAppId) => void;
+  selectedApps: readonly ShopAppId[];
+  onToggleApp: (app: ShopAppId) => void;
 }
 
+const SHOP_LOGOS: Partial<
+  Record<ShopAppId, { source: ImageSourcePropType; style: ImageStyle }>
+> = {
+  shopee: {
+    source: require('../../../../assets/images/shop-logos/shopee.png'),
+    style: { width: 95, height: 30 },
+  },
+  lazada: {
+    source: require('../../../../assets/images/shop-logos/lazada.png'),
+    style: { width: 114, height: 30 },
+  },
+  tiktok: {
+    source: require('../../../../assets/images/shop-logos/tiktok-shop.png'),
+    style: { width: 144, height: 26 },
+  },
+};
+
 export function ShopAppPickerSlide({
-  selectedApp,
-  onSelectApp,
+  selectedApps,
+  onToggleApp,
 }: ShopAppPickerSlideProps) {
   return (
     <View style={styles.list}>
       {SHOP_APP_OPTIONS.map((option) => {
-        const isSelected = selectedApp === option.id;
+        const isSelected = selectedApps.includes(option.id);
+        const logo = SHOP_LOGOS[option.id];
+
         return (
           <Pressable
             key={option.id}
-            onPress={() => onSelectApp(option.id)}
-            style={({ pressed }) => [
-              styles.card,
-              isSelected && {
-                borderColor: option.accentColor,
-                backgroundColor: option.tintBg,
-              },
-              pressed && styles.cardPressed,
-            ]}
+            onPress={() => onToggleApp(option.id)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isSelected }}
+            style={styles.pressable}
           >
-            <View
-              style={[
-                styles.badge,
-                { backgroundColor: option.accentColor },
-              ]}
-            >
-              <Text style={styles.badgeText}>{option.badgeText}</Text>
-            </View>
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.card,
+                  isSelected && {
+                    borderColor: option.accentColor,
+                    borderWidth: 2,
+                    backgroundColor: option.tintBg,
+                  },
+                  pressed && styles.cardPressed,
+                ]}
+              >
+                <View style={styles.leftSlot}>
+                  {logo ? (
+                    <Image
+                      source={logo.source}
+                      style={logo.style}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <Text
+                      style={[
+                        styles.otherLabel,
+                        isSelected && { color: option.accentColor },
+                      ]}
+                    >
+                      Other
+                    </Text>
+                  )}
+                </View>
 
-            <View style={styles.info}>
-              <Text style={styles.label}>{option.label}</Text>
-              <Text style={styles.tagline}>{option.tagline}</Text>
-              <Text style={styles.sample}>
-                Sample: {option.samplePrefix}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.radio,
-                isSelected && {
-                  borderColor: option.accentColor,
-                  backgroundColor: option.accentColor,
-                },
-              ]}
-            >
-              {isSelected ? (
-                <Check size={14} color="#FFFFFF" strokeWidth={3} />
-              ) : null}
-            </View>
+                <View
+                  style={[
+                    styles.checkBox,
+                    isSelected && {
+                      borderColor: option.accentColor,
+                      backgroundColor: option.accentColor,
+                    },
+                  ]}
+                >
+                  {isSelected ? (
+                    <Check size={14} color="#FFFFFF" strokeWidth={3.2} />
+                  ) : null}
+                </View>
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -70,61 +108,49 @@ export function ShopAppPickerSlide({
 const styles = StyleSheet.create({
   list: {
     width: '100%',
-    maxWidth: 340,
-    gap: 10,
+    gap: 12,
+  },
+  pressable: {
+    width: '100%',
   },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 18,
+    width: '100%',
+    height: 70,
+    paddingLeft: 22,
+    paddingRight: 18,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    overflow: 'hidden',
   },
   cardPressed: {
-    opacity: 0.9,
-    transform: [{ scale: 0.99 }],
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
   },
-  badge: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  info: {
+  leftSlot: {
     flex: 1,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    overflow: 'hidden',
   },
-  label: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0F172A',
+  otherLabel: {
+    fontSize: 19,
+    fontFamily: 'GoogleSans-Bold',
+    color: '#334155',
+    letterSpacing: -0.3,
   },
-  tagline: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 1,
-  },
-  sample: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#475569',
-    marginTop: 3,
-  },
-  radio: {
+  checkBox: {
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 2,
     borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
   },

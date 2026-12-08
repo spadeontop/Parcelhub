@@ -31,7 +31,7 @@ export const WELCOME_SLIDES: readonly WelcomeSlide[] = [
     eyebrow: '02',
     title: 'Leave payment to us',
     description:
-      'Settle your COD or hub fee upfront in the app so our team can pay the rider for you with zero hassle.',
+      'Leave your COD payment at the hub beforehand so our team can pay the rider for you with zero hassle.',
     accentColor: '#215cd4',
     stageBg: '#eef4ff',
   },
