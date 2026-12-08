@@ -26,10 +26,13 @@ interface GuidePointerOverlayProps {
   readonly accentColor: string;
 }
 
+const CURSOR_PATH =
+  'M4.5 4.5 L9.8 22.8 C10.1 23.8 11.4 24 12 23.1 L15.2 17.5 L20.8 23.1 C21.3 23.6 22.1 23.6 22.6 23.1 L23.6 22.1 C24.1 21.6 24.1 20.8 23.6 20.3 L18 14.7 L23.5 11.6 C24.4 11.1 24.2 9.7 23.2 9.4 L4.5 4.5 Z';
+
 /**
- * Renders the animated pointing hand and tap-ripple ring in image space,
- * counter-scaled against the camera zoom so the cursor stays crisp and
- * consistently sized on screen while remaining locked to the target button.
+ * High-contrast dark cursor arrow with white outer halo, target tip dot,
+ * and tap-ripple ring. Counter-scaled against camera zoom so it stays crisp
+ * and legible over both white and dark UI surfaces.
  */
 export const GuidePointerOverlay: React.FC<GuidePointerOverlayProps> = ({
   imgWidth,
@@ -58,8 +61,8 @@ export const GuidePointerOverlay: React.FC<GuidePointerOverlayProps> = ({
     const p = rippleProgress.value;
     const active = p > 0 && p < 1;
     return {
-      opacity: active ? (1 - p) * 0.85 : 0,
-      transform: [{ scale: 0.3 + p * 1.45 }],
+      opacity: active ? (1 - p) * 0.9 : 0,
+      transform: [{ scale: 0.35 + p * 1.5 }],
     };
   });
 
@@ -71,24 +74,38 @@ export const GuidePointerOverlay: React.FC<GuidePointerOverlayProps> = ({
       <Animated.View
         style={[
           styles.ripple,
-          { borderColor: accentColor, backgroundColor: `${accentColor}26` },
+          { borderColor: accentColor, backgroundColor: `${accentColor}30` },
           rippleStyle,
         ]}
       />
-      <View style={styles.handSvgWrap}>
-        <Svg width={30} height={34} viewBox="0 0 30 34">
-          {/* Soft drop silhouette for contrast on white UI */}
+      <View
+        style={[
+          styles.tipDot,
+          { backgroundColor: accentColor },
+        ]}
+      />
+      <View style={styles.cursorSvgWrap}>
+        <Svg width={28} height={28} viewBox="0 0 28 28">
+          {/* Soft drop shadow */}
           <Path
-            d="M8.5 2.5 C7.1 2.5 6 3.6 6 5 V15.2 L4.2 13.7 C3.1 12.8 1.5 13.1 0.8 14.3 C0.2 15.3 0.4 16.6 1.3 17.4 L7.7 23.6 C9.1 25 11 25.8 13 25.8 H18.5 C21.8 25.8 24.5 23.1 24.5 19.8 V13.2 C24.5 11.9 23.5 10.9 22.2 10.9 C21.6 10.9 21 11.1 20.6 11.5 C20.4 10.4 19.4 9.6 18.2 9.6 C17.5 9.6 16.9 9.9 16.5 10.4 C16.2 9.4 15.3 8.7 14.2 8.7 C13.5 8.7 12.8 9 12.4 9.5 V5 C12.4 3.6 11.3 2.5 9.9 2.5 H8.5 Z"
-            fill="rgba(15, 23, 42, 0.22)"
-            transform="translate(1.2, 1.8)"
+            d={CURSOR_PATH}
+            fill="rgba(15, 23, 42, 0.28)"
+            transform="translate(1.4, 2)"
           />
-          {/* Pointing hand (fingertip at x=9, y=2.5) */}
+          {/* Crisp white outer halo so dark fill stands out on any background */}
           <Path
-            d="M8.5 2.5 C7.1 2.5 6 3.6 6 5 V15.2 L4.2 13.7 C3.1 12.8 1.5 13.1 0.8 14.3 C0.2 15.3 0.4 16.6 1.3 17.4 L7.7 23.6 C9.1 25 11 25.8 13 25.8 H18.5 C21.8 25.8 24.5 23.1 24.5 19.8 V13.2 C24.5 11.9 23.5 10.9 22.2 10.9 C21.6 10.9 21 11.1 20.6 11.5 C20.4 10.4 19.4 9.6 18.2 9.6 C17.5 9.6 16.9 9.9 16.5 10.4 C16.2 9.4 15.3 8.7 14.2 8.7 C13.5 8.7 12.8 9 12.4 9.5 V5 C12.4 3.6 11.3 2.5 9.9 2.5 H8.5 Z"
+            d={CURSOR_PATH}
             fill="#ffffff"
+            stroke="#ffffff"
+            strokeWidth={3.6}
+            strokeLinejoin="round"
+          />
+          {/* High-contrast dark slate arrow body */}
+          <Path
+            d={CURSOR_PATH}
+            fill="#0f172a"
             stroke="#0f172a"
-            strokeWidth={1.7}
+            strokeWidth={0.6}
             strokeLinejoin="round"
           />
         </Svg>
@@ -154,13 +171,23 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    borderWidth: 2,
+    borderWidth: 2.5,
   },
-  handSvgWrap: {
+  tipDot: {
     position: 'absolute',
-    // Aligns SVG index fingertip (9, 2.5) to (CENTER, CENTER)
-    left: CENTER - 9,
-    top: CENTER - 2.5,
+    left: CENTER - 4,
+    top: CENTER - 4,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+  },
+  cursorSvgWrap: {
+    position: 'absolute',
+    // Aligns SVG cursor tip (4.5, 4.5) to (CENTER, CENTER)
+    left: CENTER - 4.5,
+    top: CENTER - 4.5,
   },
   highlight: {
     position: 'absolute',
