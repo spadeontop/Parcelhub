@@ -32,7 +32,7 @@ const FAQS_DATA: readonly FaqItem[] = [
     category: 'Ordering',
     question: 'How do I create a new order in ParcelHub?',
     answer:
-      'Tap the "+" button (or "+ New Order") on your Home screen. Upload a screenshot of your delivery receipt or shipping details from Shopee, Lazada, or TikTok Shop so your details auto-fill. Verify your Item Name, Recipient Name, Payment Method (Cash on Delivery or Already Paid), and Tracking Number, then tap "Create Order".',
+      'Tap the "+ Add Order" button in the bottom navigation bar (or "Add Order" on your Home screen). Upload a screenshot of your delivery receipt or shipping details from Shopee, Lazada, or TikTok Shop so your details auto-fill. Verify your Item Name (Not Shared) — which is kept private from staff and admin — along with Recipient Name, Payment Method (Cash on Delivery or Already Paid), and Tracking Number, then tap "Create Order".',
   },
   {
     id: 'faq-ord-2',
@@ -118,9 +118,9 @@ const FAQS_DATA: readonly FaqItem[] = [
   {
     id: 'faq-clm-4',
     category: 'Claiming',
-    question: 'Can I save my Payment or Verification Pass QR offline?',
+    question: 'Can I save my Payment, Verification, or Order QR Pass offline?',
     answer:
-      'Yes. On the Payment Pass or Verification Pass screen, tap "Save Pass to Gallery" to save an offline copy of your QR code to your photo gallery, or tap your Ticket Code to copy it.',
+      'Yes. On the Payment Pass, Verification Pass, or Order QR Pass screen, tap "Save Pass to Gallery" to save an offline copy of your QR code to your photo gallery, or tap your Ticket Code to copy it. Your item name is hidden by default with an eye toggle for privacy.',
   },
   {
     id: 'faq-clm-5',
@@ -150,7 +150,7 @@ const FAQS_DATA: readonly FaqItem[] = [
     category: 'Safety & Account',
     question: `Where is ${HUB_INFO.name} located and what are the hours?`,
     answer:
-      `${HUB_INFO.name} is located at ${HUB_INFO.address}. Counter hours are ${HUB_INFO.hours} (${HUB_INFO.closedNotice.toLowerCase()}). Claims cannot be started while the hub is closed.`,
+      `${HUB_INFO.name} is located at ${HUB_INFO.address}. Counter hours are ${HUB_INFO.hours} (${HUB_INFO.closedNotice.toLowerCase()}). Counter payments, pickups, and refunds are processed during these hours.`,
   },
   {
     id: 'faq-sec-4',
@@ -287,133 +287,166 @@ export const FaqScreen: React.FC<FaqScreenProps> = ({ onBack }) => {
           </ScrollView>
 
           {/* Accordion FAQ Cards List */}
-          {filteredFaqs.map((faq) => {
-            const isOpen = Boolean(expandedIds[faq.id]);
-            return (
-              <Animated.View
-                key={faq.id}
-                layout={LinearTransition.duration(220).easing(MOTION_EASING.gcash)}
-              >
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => toggleFaq(faq.id)}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: 16,
-                    padding: 16,
-                    gap: isOpen ? 12 : 0,
-                    shadowColor: '#215cd4',
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.04,
-                    shadowRadius: 10,
-                    elevation: 1,
-                    borderWidth: 1,
-                    borderColor: '#f1f5f9',
-                  }}
+          {(() => {
+            const renderFaqCard = (faq: FaqItem, showCategoryBadge: boolean) => {
+              const isOpen = Boolean(expandedIds[faq.id]);
+              return (
+                <Animated.View
+                  key={faq.id}
+                  layout={LinearTransition.duration(220).easing(MOTION_EASING.gcash)}
                 >
-                {/* Question Row */}
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    width: '100%',
-                  }}
-                >
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                      <View
-                        style={{
-                          backgroundColor: '#eff6ff',
-                          paddingHorizontal: 8,
-                          paddingVertical: 2,
-                          borderRadius: 6,
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 10,
-                            fontWeight: '700',
-                            color: '#2563eb',
-                            textTransform: 'uppercase',
-                            letterSpacing: 0.5,
-                          }}
-                        >
-                          {faq.category}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text
-                      style={{
-                        fontWeight: '700',
-                        fontSize: 14,
-                        lineHeight: 20,
-                        color: isOpen ? '#2563eb' : '#1e293b',
-                      }}
-                    >
-                      {faq.question}
-                    </Text>
-                  </View>
-
-                  {/* Chevron Icon (Up for collapse, Down for expand) */}
-                  <View
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => toggleFaq(faq.id)}
                     style={{
-                      width: 24,
-                      height: 24,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: 12,
-                      backgroundColor: isOpen ? '#eff6ff' : '#f8fafc',
+                      backgroundColor: '#ffffff',
+                      borderRadius: 16,
+                      padding: 16,
+                      gap: isOpen ? 12 : 0,
+                      shadowColor: '#215cd4',
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowOpacity: 0.04,
+                      shadowRadius: 10,
+                      elevation: 1,
+                      borderWidth: 1,
+                      borderColor: '#f1f5f9',
                     }}
                   >
-                    {isOpen ? (
-                      <Svg width={14} height={14} viewBox="0 0 20 20" fill="none">
-                        <Path
-                          d="M5 12.5L10 7.5L15 12.5"
-                          stroke="#2563eb"
-                          strokeWidth={2}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </Svg>
-                    ) : (
-                      <Svg width={14} height={14} viewBox="0 0 20 20" fill="none">
-                        <Path
-                          d="M5 7.5L10 12.5L15 7.5"
-                          stroke="#64748b"
-                          strokeWidth={2}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </Svg>
-                    )}
-                  </View>
-                </View>
-
-                {/* Expanded Answer Content */}
-                {isOpen && (
-                  <Animated.View
-                    entering={FadeIn.duration(180).easing(MOTION_EASING.gcash)}
-                    style={{ gap: 12 }}
-                  >
-                    <View style={{ height: 1, backgroundColor: '#f1f5f9', width: '100%' }} />
-                    <Text
+                    {/* Question Row */}
+                    <View
                       style={{
-                        fontWeight: '400',
-                        fontSize: 13.5,
-                        lineHeight: 21,
-                        color: '#475569',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        width: '100%',
                       }}
                     >
-                      {faq.answer}
+                      <View style={{ flex: 1, gap: 4 }}>
+                        {showCategoryBadge && (
+                          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <View
+                              style={{
+                                backgroundColor: '#eff6ff',
+                                paddingHorizontal: 8,
+                                paddingVertical: 2,
+                                borderRadius: 6,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: '700',
+                                  color: '#2563eb',
+                                  textTransform: 'uppercase',
+                                  letterSpacing: 0.5,
+                                }}
+                              >
+                                {faq.category}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+                        <Text
+                          style={{
+                            fontWeight: '700',
+                            fontSize: 14,
+                            lineHeight: 20,
+                            color: isOpen ? '#2563eb' : '#1e293b',
+                          }}
+                        >
+                          {faq.question}
+                        </Text>
+                      </View>
+
+                      {/* Chevron Icon (Up for collapse, Down for expand) */}
+                      <View
+                        style={{
+                          width: 24,
+                          height: 24,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: 12,
+                          backgroundColor: isOpen ? '#eff6ff' : '#f8fafc',
+                        }}
+                      >
+                        {isOpen ? (
+                          <Svg width={14} height={14} viewBox="0 0 20 20" fill="none">
+                            <Path
+                              d="M5 12.5L10 7.5L15 12.5"
+                              stroke="#2563eb"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </Svg>
+                        ) : (
+                          <Svg width={14} height={14} viewBox="0 0 20 20" fill="none">
+                            <Path
+                              d="M5 7.5L10 12.5L15 7.5"
+                              stroke="#64748b"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </Svg>
+                        )}
+                      </View>
+                    </View>
+
+                    {/* Expanded Answer Content */}
+                    {isOpen && (
+                      <Animated.View
+                        entering={FadeIn.duration(180).easing(MOTION_EASING.gcash)}
+                        style={{ gap: 12 }}
+                      >
+                        <View style={{ height: 1, backgroundColor: '#f1f5f9', width: '100%' }} />
+                        <Text
+                          style={{
+                            fontWeight: '400',
+                            fontSize: 13.5,
+                            lineHeight: 21,
+                            color: '#475569',
+                          }}
+                        >
+                          {faq.answer}
+                        </Text>
+                      </Animated.View>
+                    )}
+                  </TouchableOpacity>
+                </Animated.View>
+              );
+            };
+
+            if (selectedCategory === 'All') {
+              const sections = FAQ_CATEGORIES.filter(
+                (cat): cat is Exclude<FaqCategory, 'All'> => cat !== 'All'
+              );
+              return sections.map((section, idx) => {
+                const items = FAQS_DATA.filter((item) => item.category === section);
+                if (items.length === 0) return null;
+                return (
+                  <View key={section} style={{ gap: 10, marginTop: idx === 0 ? 2 : 8 }}>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: '#64748b',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.6,
+                        paddingHorizontal: 4,
+                      }}
+                    >
+                      {section}
                     </Text>
-                  </Animated.View>
-                )}
-                </TouchableOpacity>
-              </Animated.View>
-            );
-          })}
+                    {items.map((faq) => renderFaqCard(faq, false))}
+                  </View>
+                );
+              });
+            }
+
+            return filteredFaqs.map((faq) => renderFaqCard(faq, true));
+          })()}
 
           {/* Hub Counter Info Footer Card */}
           <View
