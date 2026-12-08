@@ -26,14 +26,20 @@ const WHY_EXPLANATION: Record<
   Record<SelectableGuideApp, string>
 > = {
   tracking_missing: {
-    tiktok: 'Your screenshot hid the tracking #. Expand Total first:',
-    shopee: 'Your screenshot hid the tracking #. Expand shipping details first:',
-    lazada: 'Your screenshot hid the tracking #. Expand shipping details first:',
+    tiktok:
+      "The tracking number isn't shown yet. Tap Total to expand it first.",
+    shopee:
+      "The tracking number isn't shown yet. Expand shipping info first.",
+    lazada:
+      "The tracking number isn't shown yet. Expand shipping info first.",
   },
   invalid_screenshot: {
-    tiktok: "That wasn't a TikTok order receipt. Open your order like this:",
-    shopee: "That wasn't a Shopee order receipt. Open your order like this:",
-    lazada: "That wasn't a Lazada order receipt. Open your order like this:",
+    tiktok:
+      'Upload a full screenshot of your TikTok order page with the tracking number visible.',
+    shopee:
+      'Upload a full screenshot of your Shopee order page with the tracking number visible.',
+    lazada:
+      'Upload a full screenshot of your Lazada order page with the tracking number visible.',
   },
 };
 
@@ -77,8 +83,8 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
 
   const heading =
     error.type === 'tracking_missing'
-      ? 'No tracking number found'
-      : 'Not an order receipt';
+      ? 'Tracking number is missing'
+      : "Couldn't read order details";
 
   const reason = WHY_EXPLANATION[error.type][selectedApp];
 
