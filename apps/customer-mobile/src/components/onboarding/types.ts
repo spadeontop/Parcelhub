@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 export type TutorialPartId =
   | 'home'
   | 'create_order'
-  | 'receipt_error_guide'
   | 'orders'
   | 'qr_pass'
   | 'alerts';

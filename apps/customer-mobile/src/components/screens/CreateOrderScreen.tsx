@@ -54,10 +54,7 @@ import {
   useSpotlightReplay,
   type SpotlightTourEntry,
 } from '../onboarding';
-import {
-  RECEIPT_ERROR_GUIDE_CONFIG,
-  ReceiptErrorGuideStepPreview,
-} from '../onboarding/ReceiptErrorGuideStepPreview';
+import { ReceiptErrorGuideModal } from '../modals/ReceiptErrorGuideModal';
 
 const BRAND_BLUE = '#215cd4';
 const INITIAL_HEIGHT = Dimensions.get('window').height;
@@ -81,7 +78,6 @@ export const CreateOrderScreen: React.FC = () => {
   const { orderDraft, updateOrderDraft } = useOrderDraft();
   const {
     startFirstTimeTour,
-    startTour,
     activePartId,
     activeStepId,
   } = useSpotlight();
@@ -103,6 +99,7 @@ export const CreateOrderScreen: React.FC = () => {
   const [scanFailed, setScanFailed] = useState(false);
   const [receiptError, setReceiptError] =
     useState<ReceiptScanErrorState | null>(null);
+  const [isErrorGuideVisible, setIsErrorGuideVisible] = useState(false);
 
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -192,43 +189,9 @@ export const CreateOrderScreen: React.FC = () => {
 
   const isTrackingIdLocked = Boolean(orderDraft.trackingIdLocked && trackingId.trim());
 
-  const openReceiptErrorSpotlight = useCallback(
-    (error: ReceiptScanErrorState) => {
-      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
-      const guide = RECEIPT_ERROR_GUIDE_CONFIG[error.sourceApp];
-      const entries: SpotlightTourEntry[] = [
-        {
-          step: {
-            id: `receipt-error-${error.sourceApp}-loop`,
-            title: guide.title,
-            description: guide.description,
-            shape: 'rect',
-            placement: 'below',
-            padding: 4,
-            calloutGap: 28,
-            startRadiusFactor: 0.48,
-            wide: true,
-            helperText: 'Tap Replace Photo to upload another',
-            ctaLabel: 'Got It',
-            renderContent: () => (
-              <ReceiptErrorGuideStepPreview
-                expandImage={guide.expandImage}
-                fullImage={guide.fullImage}
-              />
-            ),
-          },
-          measure: () => measureTargetRef(receiptCardRef),
-        },
-      ];
-
-      startTour({
-        partId: 'receipt_error_guide',
-        useMockData: false,
-        entries,
-      });
-    },
-    [startTour]
-  );
+  const openReceiptErrorGuide = useCallback(() => {
+    setIsErrorGuideVisible(true);
+  }, []);
 
   const runReceiptScan = async (imageBase64: string) => {
     clearTransientFeedback();
@@ -656,9 +619,7 @@ export const CreateOrderScreen: React.FC = () => {
                   onUploadPress={handleUploadPress}
                   onRetryScan={handleRetryScan}
                   onShowErrorGuide={
-                    receiptError
-                      ? () => openReceiptErrorSpotlight(receiptError)
-                      : undefined
+                    receiptError ? openReceiptErrorGuide : undefined
                   }
                 />
               </CreateOrderStepRow>
@@ -760,6 +721,12 @@ export const CreateOrderScreen: React.FC = () => {
             </View>
           </KeyboardAwareScrollView>
       </View>
+
+      <ReceiptErrorGuideModal
+        visible={isErrorGuideVisible}
+        error={receiptError}
+        onClose={() => setIsErrorGuideVisible(false)}
+      />
     </View>
   );
 };
