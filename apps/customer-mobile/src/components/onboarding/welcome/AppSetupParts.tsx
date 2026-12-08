@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Dimensions,
   Image,
   Pressable,
   StyleSheet,
@@ -18,7 +19,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Clipboard from 'expo-clipboard';
-import { Check, Copy, MapPin } from 'lucide-react-native';
+import { Check, Copy, MapPin, Pointer } from 'lucide-react-native';
 import { HUB_INFO } from '../../../constants/terminology';
 import type { ShopAppId } from './types';
 
@@ -29,6 +30,401 @@ const SHOP_LOGOS: Record<GuidedShopAppId, ImageSourcePropType> = {
   lazada: require('../../../../assets/images/shop-logos/lazada.png'),
   tiktok: require('../../../../assets/images/shop-logos/tiktok-shop.png'),
 };
+
+interface WalkthroughFrame {
+  readonly source: ImageSourcePropType;
+  readonly label: string;
+  readonly focusX: number;
+  readonly focusY: number;
+  readonly zoom: number;
+  readonly box: {
+    readonly x: number;
+    readonly y: number;
+    readonly w: number;
+    readonly h: number;
+  };
+  readonly isSearchTyping?: boolean;
+  readonly isDone?: boolean;
+}
+
+const SEARCH_QUERY = "Lily's Catering Hub, Yati, Liloan";
+
+const TIKTOK_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/tiktok/step1-home.webp'),
+    label: '1 / 8 · Tap Profile',
+    focusX: 0.72,
+    focusY: 0.9,
+    zoom: 1.18,
+    box: { x: 0.8, y: 0.938, w: 0.19, h: 0.058 },
+  },
+  {
+    source: require('../../../../assets/onboarding/tiktok/step2-profile.webp'),
+    label: '2 / 8 · Tap Your orders',
+    focusX: 0.5,
+    focusY: 0.25,
+    zoom: 1.1,
+    box: { x: 0.35, y: 0.276, w: 0.29, h: 0.04 },
+  },
+  {
+    source: require('../../../../assets/onboarding/tiktok/step3-orders.webp'),
+    label: '3 / 8 · Tap Address book',
+    focusX: 0.68,
+    focusY: 0.24,
+    zoom: 1.15,
+    box: { x: 0.83, y: 0.256, w: 0.16, h: 0.086 },
+  },
+  {
+    source: require('../../../../assets/onboarding/tiktok/step4-addresses.webp'),
+    label: '4 / 8 · Tap + Add address',
+    focusX: 0.5,
+    focusY: 0.16,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.072, w: 0.94, h: 0.048 },
+  },
+  {
+    source: require('../../../../assets/onboarding/tiktok/step5-add-form.webp'),
+    label: '5 / 8 · Tap Select address',
+    focusX: 0.5,
+    focusY: 0.3,
+    zoom: 1.0,
+    box: { x: 0.04, y: 0.352, w: 0.92, h: 0.058 },
+  },
+  {
+    source: require('../../../../assets/onboarding/tiktok/step6-search.webp'),
+    label: '6 / 8 · Type hub address',
+    focusX: 0.5,
+    focusY: 0.14,
+    zoom: 1.0,
+    box: { x: 0.12, y: 0.012, w: 0.84, h: 0.044 },
+    isSearchTyping: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/tiktok/step6-search.webp'),
+    label: '7 / 8 · Pick ParcelHub',
+    focusX: 0.5,
+    focusY: 0.16,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.118, w: 0.9, h: 0.064 },
+  },
+  {
+    source: require('../../../../assets/onboarding/tiktok/step7-saved.webp'),
+    label: '8 / 8 · Hub address saved!',
+    focusX: 0.5,
+    focusY: 0.32,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.355, w: 0.92, h: 0.112 },
+    isDone: true,
+  },
+];
+
+const VIEW_W = Math.min(Dimensions.get('window').width - 40, 348);
+const VIEW_H = 244;
+const IMG_W = VIEW_W;
+const IMG_H = Math.round(VIEW_W * (1019 / 480)); // Matches 480x1019 aspect ratio
+
+function computeCameraTransform(
+  focusX: number,
+  focusY: number,
+  scale: number
+) {
+  const rawTx = VIEW_W / 2 - IMG_W / 2 - scale * (focusX * IMG_W - IMG_W / 2);
+  const rawTy = VIEW_H / 2 - IMG_H / 2 - scale * (focusY * IMG_H - IMG_H / 2);
+
+  const maxTx = (IMG_W * (scale - 1)) / 2;
+  const minTx = VIEW_W - IMG_W - maxTx;
+  const maxTy = (IMG_H * (scale - 1)) / 2;
+  const minTy = VIEW_H - IMG_H - maxTy;
+
+  return {
+    tx: Math.max(minTx, Math.min(maxTx, rawTx)),
+    ty: Math.max(minTy, Math.min(maxTy, rawTy)),
+  };
+}
+
+function getTapCenter(frame: WalkthroughFrame) {
+  return {
+    x: (frame.box.x + frame.box.w * 0.55) * IMG_W,
+    y: (frame.box.y + frame.box.h * 0.55) * IMG_H,
+  };
+}
+
+function TapHandIcon() {
+  return (
+    <Pointer
+      size={22}
+      color="#0F172A"
+      fill="#FFFFFF"
+      strokeWidth={2.2}
+    />
+  );
+}
+
+function ScreenshotWalkthroughPhone({
+  active,
+  frames,
+}: {
+  readonly active: boolean;
+  readonly frames: readonly WalkthroughFrame[];
+}) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [typedChars, setTypedChars] = useState(0);
+  const firstFrame = frames[0];
+  const firstCam = computeCameraTransform(
+    firstFrame.focusX,
+    firstFrame.focusY,
+    firstFrame.zoom
+  );
+  const firstTap = getTapCenter(firstFrame);
+
+  // Persistent camera & hand shared values for one continuous shot
+  const camScale = useSharedValue(firstFrame.zoom);
+  const camTx = useSharedValue(firstCam.tx);
+  const camTy = useSharedValue(firstCam.ty);
+  const handX = useSharedValue(firstTap.x - 10);
+  const handY = useSharedValue(firstTap.y - 2);
+  const handPress = useSharedValue(0);
+  const rippleProg = useSharedValue(0);
+
+  useEffect(() => {
+    if (!active) {
+      setStepIndex(0);
+      return;
+    }
+
+    const current = frames[stepIndex];
+    const delayMs = current?.isDone
+      ? 3600
+      : current?.isSearchTyping
+        ? 3800
+        : 3200;
+    const timer = setTimeout(() => {
+      setStepIndex((prev) => (prev + 1) % frames.length);
+    }, delayMs);
+
+    return () => clearTimeout(timer);
+  }, [active, stepIndex, frames]);
+
+  // Typing animation for the search-bar step (starts right after hand taps)
+  useEffect(() => {
+    const current = frames[stepIndex];
+    if (!active || !current?.isSearchTyping) {
+      setTypedChars(0);
+      return;
+    }
+
+    setTypedChars(0);
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const startTimer = setTimeout(() => {
+      intervalId = setInterval(() => {
+        setTypedChars((prev) => {
+          if (prev >= SEARCH_QUERY.length) {
+            if (intervalId) clearInterval(intervalId);
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, 55);
+    }, 1250);
+
+    return () => {
+      clearTimeout(startTimer);
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [active, stepIndex, frames]);
+
+  useEffect(() => {
+    const frame = frames[stepIndex] ?? frames[0];
+    const cam = computeCameraTransform(frame.focusX, frame.focusY, frame.zoom);
+    const tap = getTapCenter(frame);
+
+    if (!active) {
+      camScale.value = cam.tx === 0 ? frame.zoom : frame.zoom;
+      camTx.value = cam.tx;
+      camTy.value = cam.ty;
+      handX.value = tap.x - 10;
+      handY.value = tap.y - 2;
+      handPress.value = 0;
+      rippleProg.value = 0;
+      return;
+    }
+
+    // Smoothly pan & zoom camera directly from previous target to new target
+    const camTiming = { duration: 920, easing: Easing.inOut(Easing.cubic) };
+    camScale.value = withTiming(frame.zoom, camTiming);
+    camTx.value = withTiming(cam.tx, camTiming);
+    camTy.value = withTiming(cam.ty, camTiming);
+
+    // Smoothly glide hand from previous button straight to new button
+    const handTiming = { duration: 860, easing: Easing.inOut(Easing.cubic) };
+    handX.value = withTiming(tap.x - 10, handTiming);
+    handY.value = withTiming(tap.y - 2, handTiming);
+
+    // Press down once hand arrives
+    handPress.value = 0;
+    handPress.value = withDelay(
+      950,
+      withSequence(
+        withTiming(1, { duration: 220, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0, { duration: 280, easing: Easing.out(Easing.quad) })
+      )
+    );
+
+    // Ripple right on press
+    rippleProg.value = 0;
+    rippleProg.value = withDelay(
+      1120,
+      withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) })
+    );
+  }, [
+    active,
+    stepIndex,
+    frames,
+    camScale,
+    camTx,
+    camTy,
+    handX,
+    handY,
+    handPress,
+    rippleProg,
+  ]);
+
+  const frame = frames[stepIndex] ?? frames[0];
+
+  const cameraStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: camTx.value },
+      { translateY: camTy.value },
+      { scale: camScale.value },
+    ],
+  }));
+
+  const highlightStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(handPress.value, [0, 1], [1, 0.96]) }],
+  }));
+
+  const handStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: handX.value },
+      { translateY: handY.value + interpolate(handPress.value, [0, 1], [0, 2]) },
+      { scale: interpolate(handPress.value, [0, 1], [1, 0.84]) },
+      { rotate: `${interpolate(handPress.value, [0, 1], [0, -8])}deg` },
+    ],
+  }));
+
+  const rippleStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(rippleProg.value, [0, 0.2, 1], [0, 0.9, 0]),
+    transform: [{ scale: interpolate(rippleProg.value, [0, 1], [0.4, 2.2]) }],
+  }));
+
+  const boxLeft = frame.box.x * IMG_W;
+  const boxTop = frame.box.y * IMG_H;
+  const boxW = frame.box.w * IMG_W;
+  const boxH = frame.box.h * IMG_H;
+  const tap = getTapCenter(frame);
+
+  return (
+    <View style={styles.walkthroughWrap}>
+      <View style={styles.walkthroughViewport}>
+        <Animated.View style={[styles.walkthroughCanvas, cameraStyle]}>
+          {/* Pre-mounted frames for zero-flicker continuous cuts */}
+          {frames.map((item, idx) => (
+            <Image
+              key={item.label}
+              source={item.source}
+              fadeDuration={0}
+              style={[
+                styles.walkthroughImage,
+                { opacity: idx === stepIndex ? 1 : 0 },
+              ]}
+              resizeMode="cover"
+            />
+          ))}
+
+          {/* Typing overlay for search step: hides pre-filled query & results while typing */}
+          {frame.isSearchTyping ? (
+            <>
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.searchInputMask,
+                  {
+                    left: IMG_W * 0.185,
+                    top: IMG_H * 0.016,
+                    width: IMG_W * 0.71,
+                    height: IMG_H * 0.036,
+                  },
+                ]}
+              >
+                <Text numberOfLines={1} style={styles.searchTypingText}>
+                  {typedChars === 0
+                    ? 'Search address...'
+                    : `${SEARCH_QUERY.slice(0, typedChars)}|`}
+                </Text>
+              </View>
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.searchResultsMask,
+                  {
+                    top: IMG_H * 0.065,
+                    width: IMG_W,
+                    height: IMG_H * 0.24,
+                  },
+                ]}
+              />
+            </>
+          ) : null}
+
+          {/* Highlight box around target button / text */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.highlightBox,
+              frame.isDone && styles.highlightBoxDone,
+              { left: boxLeft, top: boxTop, width: boxW, height: boxH },
+              highlightStyle,
+            ]}
+          />
+
+          {/* Tap ripple + continuous gliding hand */}
+          {!frame.isDone ? (
+            <>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.tapRipple,
+                  { left: tap.x - 10, top: tap.y - 10 },
+                  rippleStyle,
+                ]}
+              />
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.handAnchor, handStyle]}
+              >
+                <TapHandIcon />
+              </Animated.View>
+            </>
+          ) : (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.savedCheckBadge,
+                { left: boxLeft + boxW - 22, top: boxTop + 4 },
+              ]}
+            >
+              <Check size={11} color="#FFFFFF" strokeWidth={3} />
+            </View>
+          )}
+        </Animated.View>
+      </View>
+
+      <View style={styles.walkthroughBadge}>
+        <Text style={styles.walkthroughBadgeText}>{frame.label}</Text>
+      </View>
+    </View>
+  );
+}
 
 export interface GuidedAppConfig {
   readonly id: GuidedShopAppId;
@@ -295,40 +691,50 @@ export function HubAddressScene({
 
   return (
     <View style={styles.sceneCanvas}>
-      <Animated.View style={[styles.phoneShell, phoneStyle]}>
-        {/* App Header Bar */}
-        <View
-          style={[styles.phoneHeader, { backgroundColor: config.accentColor }]}
-        >
-          <View style={styles.phoneHeaderDot} />
-          <Text style={styles.phoneHeaderLabel}>{config.label}</Text>
-        </View>
+      {config.id === 'tiktok' ? (
+        <ScreenshotWalkthroughPhone
+          active={active}
+          frames={TIKTOK_ADDRESS_FRAMES}
+        />
+      ) : (
+        <Animated.View style={[styles.phoneShell, phoneStyle]}>
+          {/* App Header Bar */}
+          <View
+            style={[
+              styles.phoneHeader,
+              { backgroundColor: config.accentColor },
+            ]}
+          >
+            <View style={styles.phoneHeaderDot} />
+            <Text style={styles.phoneHeaderLabel}>{config.label}</Text>
+          </View>
 
-        {/* Address Slot */}
-        <View style={styles.phoneBody}>
-          <Text style={styles.slotCaption}>DELIVERY ADDRESS</Text>
+          {/* Address Slot */}
+          <View style={styles.phoneBody}>
+            <Text style={styles.slotCaption}>DELIVERY ADDRESS</Text>
 
-          <Animated.View style={[styles.addressSlot, cardSnapStyle]}>
-            <View style={styles.slotPin}>
-              <MapPin size={14} color="#215cd4" strokeWidth={2.5} />
-            </View>
-            <View style={styles.slotLines}>
-              <Text numberOfLines={1} style={styles.slotTitle}>
-                {HUB_INFO.name}
-              </Text>
-              <Text numberOfLines={1} style={styles.slotSub}>
-                {HUB_INFO.address}
-              </Text>
-            </View>
-            <Animated.View style={[styles.slotCheck, checkBadgeStyle]}>
-              <Check size={10} color="#FFFFFF" strokeWidth={3} />
+            <Animated.View style={[styles.addressSlot, cardSnapStyle]}>
+              <View style={styles.slotPin}>
+                <MapPin size={14} color="#215cd4" strokeWidth={2.5} />
+              </View>
+              <View style={styles.slotLines}>
+                <Text numberOfLines={1} style={styles.slotTitle}>
+                  {HUB_INFO.name}
+                </Text>
+                <Text numberOfLines={1} style={styles.slotSub}>
+                  {HUB_INFO.address}
+                </Text>
+              </View>
+              <Animated.View style={[styles.slotCheck, checkBadgeStyle]}>
+                <Check size={10} color="#FFFFFF" strokeWidth={3} />
+              </Animated.View>
             </Animated.View>
-          </Animated.View>
 
-          <View style={styles.skeletonBarWide} />
-          <View style={styles.skeletonBarShort} />
-        </View>
-      </Animated.View>
+            <View style={styles.skeletonBarWide} />
+            <View style={styles.skeletonBarShort} />
+          </View>
+        </Animated.View>
+      )}
 
       {/* Subtle Copy Pill */}
       <Pressable
@@ -738,5 +1144,90 @@ const styles = StyleSheet.create({
   },
   pressedSoft: {
     opacity: 0.72,
+  },
+  walkthroughWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  walkthroughViewport: {
+    width: VIEW_W,
+    height: VIEW_H,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+  },
+  walkthroughCanvas: {
+    width: IMG_W,
+    height: IMG_H,
+    position: 'relative',
+  },
+  walkthroughImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: IMG_W,
+    height: IMG_H,
+  },
+  highlightBox: {
+    position: 'absolute',
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#215cd4',
+    backgroundColor: 'rgba(33, 92, 212, 0.16)',
+  },
+  highlightBoxDone: {
+    borderColor: '#10B981',
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+  },
+  tapRipple: {
+    position: 'absolute',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: '#215cd4',
+    backgroundColor: 'rgba(33, 92, 212, 0.25)',
+  },
+  handAnchor: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+  savedCheckBadge: {
+    position: 'absolute',
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#10B981',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  walkthroughBadge: {
+    marginTop: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 23, 42, 0.08)',
+  },
+  walkthroughBadgeText: {
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 12,
+    color: '#1E293B',
+  },
+  searchInputMask: {
+    position: 'absolute',
+    backgroundColor: '#F1F2F4',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  searchTypingText: {
+    fontFamily: 'GoogleSans-Regular',
+    fontSize: 11.5,
+    color: '#111827',
+  },
+  searchResultsMask: {
+    position: 'absolute',
+    left: 0,
+    backgroundColor: '#FFFFFF',
   },
 });
