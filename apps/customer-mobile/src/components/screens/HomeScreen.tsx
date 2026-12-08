@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
-  Modal,
 } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
@@ -30,11 +29,11 @@ import {
 } from '../../constants/terminology';
 import {
   measureTargetRef,
-  TUTORIAL_MOCK_ORDERS,
   useSpotlightReplay,
   type SpotlightTourEntry,
 } from '../onboarding';
-import { WelcomeOnboardingFlow } from '../onboarding/welcome';
+import { getTutorialMockOrders } from '../onboarding/tutorialMockData';
+import { v1Storage, type StoredShopAppId } from '../../utils/storage';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
@@ -109,12 +108,24 @@ export const HomeScreen: React.FC = () => {
   } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
-  // Test-branch trigger: show standalone welcome onboarding every time Home renders
-  const [showWelcomePreview, setShowWelcomePreview] = useState(true);
+  const [preferredShopApps, setPreferredShopApps] = useState<StoredShopAppId[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    v1Storage.getPreferredShopApps().then((apps) => {
+      if (active) setPreferredShopApps(apps);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Single data boundary for onboarding tutorial: swap in deterministic mock orders
   // without mutating OrderContext or scattering tutorial checks across child components.
-  const displayOrders = isTutorialMode ? TUTORIAL_MOCK_ORDERS : orders;
+  const displayOrders = useMemo(
+    () => (isTutorialMode ? getTutorialMockOrders(preferredShopApps) : orders),
+    [isTutorialMode, preferredShopApps, orders]
+  );
 
   // Refs for measuring Home tutorial targets (Active Parcel -> Status Buckets -> BottomNav center +)
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -573,18 +584,6 @@ export const HomeScreen: React.FC = () => {
         </SkeletonGroup>
 
       </View>
-
-      <Modal
-        visible={showWelcomePreview}
-        animationType="fade"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setShowWelcomePreview(false)}
-      >
-        <WelcomeOnboardingFlow
-          onComplete={() => setShowWelcomePreview(false)}
-          onSkip={() => setShowWelcomePreview(false)}
-        />
-      </Modal>
     </View>
   );
 };

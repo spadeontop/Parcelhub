@@ -299,7 +299,10 @@ export function WelcomeOnboardingFlow({
   const handlePrimaryAction = () => {
     if (isLastSlide) {
       if (selectedShopApps.length > 0) {
-        onComplete({ preferredShopApp: selectedShopApps[0] });
+        onComplete({
+          preferredShopApp: selectedShopApps[0],
+          preferredShopApps: selectedShopApps,
+        });
       } else {
         onSkip();
       }

@@ -45,6 +45,7 @@ export interface ShopAppOption {
 
 export interface WelcomeOnboardingResult {
   preferredShopApp: ShopAppId;
+  preferredShopApps: ShopAppId[];
 }
 
 export interface WelcomeOnboardingFlowProps {
