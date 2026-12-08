@@ -26,13 +26,14 @@ interface GuidePointerOverlayProps {
   readonly accentColor: string;
 }
 
-const CURSOR_PATH =
-  'M4.5 4.5 L9.8 22.8 C10.1 23.8 11.4 24 12 23.1 L15.2 17.5 L20.8 23.1 C21.3 23.6 22.1 23.6 22.6 23.1 L23.6 22.1 C24.1 21.6 24.1 20.8 23.6 20.3 L18 14.7 L23.5 11.6 C24.4 11.1 24.2 9.7 23.2 9.4 L4.5 4.5 Z';
+// Closed silhouette derived from Lucide's 24x24 `Pointer` icon (index tip at 8, 2)
+const HAND_SILHOUETTE =
+  'M6 14 V4 A2 2 0 0 1 10 4 V9 A2 2 0 0 1 14 9 V10 A2 2 0 0 1 18 10 V11 A2 2 0 1 1 22 11 V14 A8 8 0 0 1 14 22 H12 C9.2 22 7.5 21.14 6.01 19.66 L2.41 16.06 A2 2 0 0 1 5.24 13.24 L6 14 Z';
 
 /**
- * High-contrast dark cursor arrow with white outer halo, target tip dot,
- * and tap-ripple ring. Counter-scaled against camera zoom so it stays crisp
- * and legible over both white and dark UI surfaces.
+ * Proportional Lucide-based pointing hand cursor with subtle slate tint,
+ * crisp outline, soft shadow, and fingertip tap-ripple. Counter-scaled against
+ * camera zoom so its size stays consistent across zoom levels.
  */
 export const GuidePointerOverlay: React.FC<GuidePointerOverlayProps> = ({
   imgWidth,
@@ -61,8 +62,8 @@ export const GuidePointerOverlay: React.FC<GuidePointerOverlayProps> = ({
     const p = rippleProgress.value;
     const active = p > 0 && p < 1;
     return {
-      opacity: active ? (1 - p) * 0.9 : 0,
-      transform: [{ scale: 0.35 + p * 1.5 }],
+      opacity: active ? (1 - p) * 0.85 : 0,
+      transform: [{ scale: 0.35 + p * 1.45 }],
     };
   });
 
@@ -74,38 +75,67 @@ export const GuidePointerOverlay: React.FC<GuidePointerOverlayProps> = ({
       <Animated.View
         style={[
           styles.ripple,
-          { borderColor: accentColor, backgroundColor: `${accentColor}30` },
+          { borderColor: accentColor, backgroundColor: `${accentColor}26` },
           rippleStyle,
         ]}
       />
       <View
         style={[
-          styles.tipDot,
-          { backgroundColor: accentColor },
+          styles.tipHalo,
+          {
+            backgroundColor: `${accentColor}30`,
+            borderColor: `${accentColor}88`,
+          },
         ]}
       />
-      <View style={styles.cursorSvgWrap}>
-        <Svg width={28} height={28} viewBox="0 0 28 28">
-          {/* Soft drop shadow */}
+      <View style={styles.handSvgWrap}>
+        <Svg width={26} height={26} viewBox="-2 -2 28 28">
+          {/* Soft drop shadow for subtle lift off white UI */}
           <Path
-            d={CURSOR_PATH}
-            fill="rgba(15, 23, 42, 0.28)"
-            transform="translate(1.4, 2)"
+            d={HAND_SILHOUETTE}
+            fill="rgba(15, 23, 42, 0.18)"
+            transform="translate(1.1, 1.6)"
           />
-          {/* Crisp white outer halo so dark fill stands out on any background */}
+          {/* Subtle white outer halo */}
           <Path
-            d={CURSOR_PATH}
-            fill="#ffffff"
+            d={HAND_SILHOUETTE}
+            fill="#e2e8f0"
             stroke="#ffffff"
-            strokeWidth={3.6}
+            strokeWidth={3.2}
             strokeLinejoin="round"
           />
-          {/* High-contrast dark slate arrow body */}
+          {/* Subtle tinted hand fill + crisp Lucide finger strokes */}
+          <Path d={HAND_SILHOUETTE} fill="#f1f5f9" />
           <Path
-            d={CURSOR_PATH}
-            fill="#0f172a"
-            stroke="#0f172a"
-            strokeWidth={0.6}
+            d="M10 9.5 V4 a2 2 0 0 0 -4 0 v10"
+            fill="none"
+            stroke="#1e293b"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M14 10 V9 a2 2 0 0 0 -4 0 v1"
+            fill="none"
+            stroke="#1e293b"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M18 11 v-1 a2 2 0 0 0 -4 0"
+            fill="none"
+            stroke="#1e293b"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M18 11 a2 2 0 1 1 4 0 v3 a8 8 0 0 1 -8 8 h-2 c-2.8 0 -4.5 -.86 -5.99 -2.34 l-3.6 -3.6 a2 2 0 0 1 2.83 -2.82 L7 15"
+            fill="none"
+            stroke="#1e293b"
+            strokeWidth={1.75}
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
         </Svg>
@@ -171,23 +201,22 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    borderWidth: 2.5,
+    borderWidth: 2,
   },
-  tipDot: {
+  tipHalo: {
     position: 'absolute',
-    left: CENTER - 4,
-    top: CENTER - 4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: '#ffffff',
+    left: CENTER - 6,
+    top: CENTER - 6,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 1,
   },
-  cursorSvgWrap: {
+  handSvgWrap: {
     position: 'absolute',
-    // Aligns SVG cursor tip (4.5, 4.5) to (CENTER, CENTER)
-    left: CENTER - 4.5,
-    top: CENTER - 4.5,
+    // Aligns SVG index fingertip (8, 2 in -2..26 viewBox) to (CENTER, CENTER)
+    left: CENTER - 9.3,
+    top: CENTER - 3.7,
   },
   highlight: {
     position: 'absolute',
