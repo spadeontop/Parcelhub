@@ -27,8 +27,8 @@ const TIKTOK_GUIDE_STEPS: readonly InteractiveGuideStep[] = [
     imageAspect: TIKTOK_ASPECT,
     caption: '1. Tap "Your orders" on profile',
     durationMs: 1450,
-    camera: { focusX: 0.5, focusY: 0.24, scale: 1.85 },
-    pointer: { x: 0.503, y: 0.255, glideMs: 360, tapAtMs: 560 },
+    camera: { focusX: 0.5, focusY: 0.29, scale: 1.85 },
+    pointer: { x: 0.503, y: 0.298, glideMs: 360, tapAtMs: 560 },
   },
   {
     id: 'tiktok-orders-receive',
@@ -45,8 +45,8 @@ const TIKTOK_GUIDE_STEPS: readonly InteractiveGuideStep[] = [
     imageAspect: TIKTOK_ASPECT,
     caption: '3. Tap your order',
     durationMs: 1400,
-    camera: { focusX: 0.5, focusY: 0.23, scale: 1.7 },
-    pointer: { x: 0.5, y: 0.228, glideMs: 360, tapAtMs: 520 },
+    camera: { focusX: 0.35, focusY: 0.25, scale: 1.7 },
+    pointer: { x: 0.131, y: 0.285, glideMs: 360, tapAtMs: 520 },
   },
   {
     id: 'tiktok-expand-total',
