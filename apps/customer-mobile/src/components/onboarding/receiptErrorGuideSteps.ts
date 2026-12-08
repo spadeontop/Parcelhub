@@ -1,9 +1,7 @@
-import React from 'react';
 import { ScreenshotSourceApp } from '../../types/api';
-import {
-  InteractiveGuidePlayer,
-  InteractiveGuideStep,
-} from './InteractiveGuidePlayer';
+import { InteractiveGuideStep } from './InteractiveGuidePlayer';
+
+export type SelectableGuideApp = Exclude<ScreenshotSourceApp, 'unknown'>;
 
 const SHOPEE_EXPAND_IMAGE = require('../../../assets/onboarding/receipt-guide-shopee-expand.webp');
 const SHOPEE_FULL_IMAGE = require('../../../assets/onboarding/receipt-guide-shopee-full.webp');
@@ -17,8 +15,8 @@ const TIKTOK_STEP_4 = require('../../../assets/onboarding/tiktok-guide-4.webp');
 const TIKTOK_STEP_5 = require('../../../assets/onboarding/tiktok-guide-5.webp');
 
 const TIKTOK_ASPECT = 453 / 977;
-const LEGACY_EXPAND_ASPECT = 580 / 241;
-const LEGACY_FULL_ASPECT = 580 / 956;
+const EXPAND_CARD_ASPECT = 580 / 241;
+const FULL_RECEIPT_ASPECT = 580 / 956;
 
 const TIKTOK_GUIDE_STEPS: readonly InteractiveGuideStep[] = [
   {
@@ -89,32 +87,32 @@ const TIKTOK_GUIDE_STEPS: readonly InteractiveGuideStep[] = [
   },
 ];
 
-function buildLegacySteps(
+function buildExpandableReceiptSteps(
   expandImage: typeof SHOPEE_EXPAND_IMAGE,
   fullImage: typeof SHOPEE_FULL_IMAGE
 ): readonly InteractiveGuideStep[] {
   return [
     {
-      id: 'legacy-expand',
+      id: 'expand-arrow',
       image: expandImage,
-      imageAspect: LEGACY_EXPAND_ASPECT,
+      imageAspect: EXPAND_CARD_ASPECT,
       caption: '1. Tap arrow to expand',
       durationMs: 1850,
       camera: { focusX: 0.75, focusY: 0.58, scale: 1.45 },
       pointer: { x: 0.935, y: 0.58, glideMs: 400, tapAtMs: 680 },
     },
     {
-      id: 'legacy-tracking',
+      id: 'tracking-visible',
       image: fullImage,
-      imageAspect: LEGACY_FULL_ASPECT,
+      imageAspect: FULL_RECEIPT_ASPECT,
       caption: '2. Check tracking number',
       durationMs: 1650,
       camera: { focusX: 0.5, focusY: 0.91, scale: 1.85 },
     },
     {
-      id: 'legacy-full',
+      id: 'screenshot-full',
       image: fullImage,
-      imageAspect: LEGACY_FULL_ASPECT,
+      imageAspect: FULL_RECEIPT_ASPECT,
       caption: '3. Screenshot full order',
       durationMs: 2200,
       camera: { focusX: 0.5, focusY: 0.5, scale: 1 },
@@ -122,42 +120,11 @@ function buildLegacySteps(
   ];
 }
 
-export interface ReceiptErrorGuideConfig {
-  readonly title: string;
-  readonly description: string;
-  readonly steps: readonly InteractiveGuideStep[];
-}
-
-export const RECEIPT_ERROR_GUIDE_CONFIG: Record<
-  ScreenshotSourceApp,
-  ReceiptErrorGuideConfig
+export const RECEIPT_ERROR_GUIDE_STEPS: Record<
+  SelectableGuideApp,
+  readonly InteractiveGuideStep[]
 > = {
-  shopee: {
-    title: 'How to Capture Shopee Receipt',
-    description: 'Expand your order details so the tracking number is visible.',
-    steps: buildLegacySteps(SHOPEE_EXPAND_IMAGE, SHOPEE_FULL_IMAGE),
-  },
-  lazada: {
-    title: 'How to Capture Lazada Receipt',
-    description: 'Expand your order details so the tracking number is visible.',
-    steps: buildLegacySteps(LAZADA_EXPAND_IMAGE, LAZADA_FULL_IMAGE),
-  },
-  tiktok: {
-    title: 'How to Capture TikTok Receipt',
-    description: 'Open your order and expand Total so the tracking number is visible.',
-    steps: TIKTOK_GUIDE_STEPS,
-  },
-  unknown: {
-    title: 'How to Capture Your Receipt',
-    description: 'Open your order and expand Total so the tracking number is visible.',
-    steps: TIKTOK_GUIDE_STEPS,
-  },
+  shopee: buildExpandableReceiptSteps(SHOPEE_EXPAND_IMAGE, SHOPEE_FULL_IMAGE),
+  lazada: buildExpandableReceiptSteps(LAZADA_EXPAND_IMAGE, LAZADA_FULL_IMAGE),
+  tiktok: TIKTOK_GUIDE_STEPS,
 };
-
-interface ReceiptErrorGuideStepPreviewProps {
-  readonly steps: readonly InteractiveGuideStep[];
-}
-
-export const ReceiptErrorGuideStepPreview: React.FC<
-  ReceiptErrorGuideStepPreviewProps
-> = ({ steps }) => <InteractiveGuidePlayer steps={steps} />;

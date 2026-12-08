@@ -1,19 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  Dimensions,
   Modal,
   Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { ScreenshotSourceApp } from '../../types/api';
 import { ReceiptScanErrorState } from '../orders/CreateOrderReceiptCard';
 import { InteractiveGuidePlayer } from '../onboarding/InteractiveGuidePlayer';
-import { RECEIPT_ERROR_GUIDE_CONFIG } from '../onboarding/ReceiptErrorGuideStepPreview';
-
-type SelectableGuideApp = Exclude<ScreenshotSourceApp, 'unknown'>;
+import {
+  RECEIPT_ERROR_GUIDE_STEPS,
+  SelectableGuideApp,
+} from '../onboarding/receiptErrorGuideSteps';
 
 const APP_TABS: readonly { id: SelectableGuideApp; label: string }[] = [
   { id: 'tiktok', label: 'TikTok' },
@@ -43,39 +44,25 @@ const WHY_EXPLANATION: Record<
   },
 };
 
-interface ReceiptErrorGuideModalProps {
-  readonly visible: boolean;
-  readonly error: ReceiptScanErrorState | null;
+function resolveInitialApp(sourceApp: ScreenshotSourceApp): SelectableGuideApp {
+  return sourceApp === 'unknown' ? 'tiktok' : sourceApp;
+}
+
+interface ReceiptErrorGuideDialogProps {
+  readonly error: ReceiptScanErrorState;
   readonly onClose: () => void;
 }
 
-export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
-  visible,
+const ReceiptErrorGuideDialog: React.FC<ReceiptErrorGuideDialogProps> = ({
   error,
   onClose,
 }) => {
-  const initialApp: SelectableGuideApp =
-    error?.sourceApp && error.sourceApp !== 'unknown'
-      ? error.sourceApp
-      : 'tiktok';
+  const { height: windowHeight } = useWindowDimensions();
+  const [selectedApp, setSelectedApp] = useState<SelectableGuideApp>(() =>
+    resolveInitialApp(error.sourceApp)
+  );
 
-  const [selectedApp, setSelectedApp] =
-    useState<SelectableGuideApp>(initialApp);
-
-  useEffect(() => {
-    if (visible) {
-      setSelectedApp(
-        error?.sourceApp && error.sourceApp !== 'unknown'
-          ? error.sourceApp
-          : 'tiktok'
-      );
-    }
-  }, [visible, error]);
-
-  if (!visible || !error) return null;
-
-  const guide = RECEIPT_ERROR_GUIDE_CONFIG[selectedApp];
-  const windowHeight = Dimensions.get('window').height;
+  const steps = RECEIPT_ERROR_GUIDE_STEPS[selectedApp];
   const previewHeight = Math.max(
     290,
     Math.min(390, Math.round(windowHeight * 0.44))
@@ -89,6 +76,60 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
   const reason = WHY_EXPLANATION[error.type][selectedApp];
 
   return (
+    <View style={styles.backdrop}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+
+      <View style={styles.card}>
+        <Text style={styles.title}>{heading}</Text>
+        <Text style={styles.reason}>{reason}</Text>
+
+        <View style={styles.tabsRow}>
+          {APP_TABS.map((tab) => {
+            const active = tab.id === selectedApp;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                activeOpacity={0.75}
+                onPress={() => setSelectedApp(tab.id)}
+                style={[styles.tab, active && styles.tabActive]}
+              >
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <InteractiveGuidePlayer steps={steps} frameHeight={previewHeight} />
+
+        <TouchableOpacity
+          activeOpacity={0.6}
+          onPress={onClose}
+          hitSlop={{ top: 8, bottom: 8, left: 24, right: 24 }}
+          style={styles.gotItTouch}
+        >
+          <Text style={styles.gotItText}>Got it</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
+
+interface ReceiptErrorGuideModalProps {
+  readonly visible: boolean;
+  readonly error: ReceiptScanErrorState | null;
+  readonly onClose: () => void;
+}
+
+export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
+  visible,
+  error,
+  onClose,
+}) => {
+  if (!visible || !error) return null;
+
+  return (
     <Modal
       transparent
       statusBarTranslucent
@@ -96,46 +137,11 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
       visible={visible}
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-
-        <View style={styles.card}>
-          <Text style={styles.title}>{heading}</Text>
-          <Text style={styles.reason}>{reason}</Text>
-
-          <View style={styles.tabsRow}>
-            {APP_TABS.map((tab) => {
-              const active = tab.id === selectedApp;
-              return (
-                <TouchableOpacity
-                  key={tab.id}
-                  activeOpacity={0.75}
-                  onPress={() => setSelectedApp(tab.id)}
-                  style={[styles.tab, active && styles.tabActive]}
-                >
-                  <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                    {tab.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <InteractiveGuidePlayer
-            steps={guide.steps}
-            frameHeight={previewHeight}
-          />
-
-          <TouchableOpacity
-            activeOpacity={0.6}
-            onPress={onClose}
-            hitSlop={{ top: 8, bottom: 8, left: 24, right: 24 }}
-            style={styles.gotItTouch}
-          >
-            <Text style={styles.gotItText}>Got it</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <ReceiptErrorGuideDialog
+        key={error.sourceApp}
+        error={error}
+        onClose={onClose}
+      />
     </Modal>
   );
 };

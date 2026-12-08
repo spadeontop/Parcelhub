@@ -56,13 +56,16 @@ interface FittedRect {
   readonly offsetY: number;
 }
 
+const FRAME_PADDING = 8;
+const FRAME_INSET = FRAME_PADDING * 2;
+
 function fitContainRect(
   frameW: number,
   frameH: number,
   aspect: number
 ): FittedRect {
   if (frameW <= 0 || frameH <= 0 || aspect <= 0) {
-    return { imgW: 300, imgH: 288, offsetX: 0, offsetY: 0 };
+    return { imgW: 0, imgH: 0, offsetX: 0, offsetY: 0 };
   }
   const frameAspect = frameW / frameH;
   const imgW = frameAspect > aspect ? frameH * aspect : frameW;
@@ -102,13 +105,14 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
   accentColor = '#215cd4',
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
-  const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({
-    width: 300,
-    height: frameHeight - 16,
-  });
+  const [frameSize, setFrameSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
 
   const safeIndex = stepIndex < steps.length ? stepIndex : 0;
   const currentStep = steps[safeIndex];
+  const sequenceKey = steps[0]?.id ?? 'guide';
 
   // Deduplicate image sources so each screenshot stays mounted without flicker on transition
   const uniqueImages = useMemo(() => {
@@ -127,12 +131,14 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
 
   const activeRect = useMemo(
     () =>
-      fitContainRect(
-        frameSize.width,
-        frameSize.height,
-        currentStep.imageAspect
-      ),
-    [frameSize.width, frameSize.height, currentStep.imageAspect]
+      frameSize
+        ? fitContainRect(
+            frameSize.width,
+            frameSize.height,
+            currentStep.imageAspect
+          )
+        : null,
+    [frameSize, currentStep.imageAspect]
   );
 
   const cameraScale = useSharedValue(currentStep.camera.scale);
@@ -152,15 +158,16 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
 
   // Auto-advance timer
   useEffect(() => {
-    if (steps.length <= 1) return;
+    if (!frameSize || steps.length <= 1) return;
     const timer = setTimeout(() => {
       setStepIndex((prev) => (prev + 1) % steps.length);
     }, currentStep.durationMs);
     return () => clearTimeout(timer);
-  }, [safeIndex, steps.length, currentStep.durationMs]);
+  }, [frameSize, safeIndex, steps.length, currentStep.durationMs]);
 
   // Drive camera, pointer glide/tap, ripple, and highlight on the UI thread
   useEffect(() => {
+    if (!frameSize || !activeRect) return;
     const cam = computeCameraTransform(
       frameSize.width,
       frameSize.height,
@@ -225,8 +232,7 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
   }, [
     safeIndex,
     currentStep,
-    frameSize.width,
-    frameSize.height,
+    frameSize,
     activeRect,
     cameraScale,
     cameraTx,
@@ -253,83 +259,89 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
         style={[styles.frame, { height: frameHeight }]}
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;
-          const innerW = Math.max(1, width - 16);
-          const innerH = Math.max(1, height - 16);
-          if (innerW !== frameSize.width || innerH !== frameSize.height) {
-            setFrameSize({ width: innerW, height: innerH });
-          }
+          const innerW = Math.max(1, width - FRAME_INSET);
+          const innerH = Math.max(1, height - FRAME_INSET);
+          setFrameSize((prev) =>
+            prev && prev.width === innerW && prev.height === innerH
+              ? prev
+              : { width: innerW, height: innerH }
+          );
         }}
       >
-        <Animated.View style={[styles.cameraStage, cameraAnimatedStyle]}>
-          {uniqueImages.map((item, idx) => {
-            const isActive = idx === activeImageIndex;
-            const rect = fitContainRect(
-              frameSize.width,
-              frameSize.height,
-              item.aspect
-            );
-            return (
-              <Image
-                key={idx}
-                source={item.source}
-                resizeMode="contain"
+        {frameSize && activeRect ? (
+          <>
+            <Animated.View style={[styles.cameraStage, cameraAnimatedStyle]}>
+              {uniqueImages.map((item, idx) => {
+                const isActive = idx === activeImageIndex;
+                const rect = fitContainRect(
+                  frameSize.width,
+                  frameSize.height,
+                  item.aspect
+                );
+                return (
+                  <Image
+                    key={`${sequenceKey}-${idx}`}
+                    source={item.source}
+                    resizeMode="contain"
+                    style={[
+                      styles.stageImage,
+                      {
+                        left: rect.offsetX,
+                        top: rect.offsetY,
+                        width: rect.imgW,
+                        height: rect.imgH,
+                        opacity: isActive ? 1 : 0,
+                      },
+                    ]}
+                  />
+                );
+              })}
+
+              <View
+                pointerEvents="none"
                 style={[
-                  styles.stageImage,
+                  styles.overlayBox,
                   {
-                    left: rect.offsetX,
-                    top: rect.offsetY,
-                    width: rect.imgW,
-                    height: rect.imgH,
-                    opacity: isActive ? 1 : 0,
+                    left: activeRect.offsetX,
+                    top: activeRect.offsetY,
+                    width: activeRect.imgW,
+                    height: activeRect.imgH,
                   },
                 ]}
-              />
-            );
-          })}
+              >
+                {currentStep.highlight ? (
+                  <GuideHighlightOverlay
+                    box={currentStep.highlight}
+                    imgWidth={activeRect.imgW}
+                    imgHeight={activeRect.imgH}
+                    opacity={highlightOpacity}
+                    accentColor={accentColor}
+                  />
+                ) : null}
+              </View>
+            </Animated.View>
 
-          <View
-            pointerEvents="none"
-            style={[
-              styles.overlayBox,
-              {
-                left: activeRect.offsetX,
-                top: activeRect.offsetY,
-                width: activeRect.imgW,
-                height: activeRect.imgH,
-              },
-            ]}
-          >
-            {currentStep.highlight ? (
-              <GuideHighlightOverlay
-                box={currentStep.highlight}
+            <View pointerEvents="none" style={styles.pointerStage}>
+              <GuidePointerOverlay
+                frameWidth={frameSize.width}
+                frameHeight={frameSize.height}
                 imgWidth={activeRect.imgW}
                 imgHeight={activeRect.imgH}
-                opacity={highlightOpacity}
+                offsetX={activeRect.offsetX}
+                offsetY={activeRect.offsetY}
+                ptrX={ptrX}
+                ptrY={ptrY}
+                ptrOpacity={ptrOpacity}
+                ptrPressScale={ptrPressScale}
+                rippleProgress={rippleProgress}
+                cameraTx={cameraTx}
+                cameraTy={cameraTy}
+                cameraScale={cameraScale}
                 accentColor={accentColor}
               />
-            ) : null}
-          </View>
-        </Animated.View>
-
-        <View pointerEvents="none" style={styles.pointerStage}>
-          <GuidePointerOverlay
-            frameWidth={frameSize.width}
-            frameHeight={frameSize.height}
-            imgWidth={activeRect.imgW}
-            imgHeight={activeRect.imgH}
-            offsetX={activeRect.offsetX}
-            offsetY={activeRect.offsetY}
-            ptrX={ptrX}
-            ptrY={ptrY}
-            ptrOpacity={ptrOpacity}
-            ptrPressScale={ptrPressScale}
-            rippleProgress={rippleProgress}
-            cameraTx={cameraTx}
-            cameraTy={cameraTy}
-            cameraScale={cameraScale}
-            accentColor={accentColor}
-          />
-        </View>
+            </View>
+          </>
+        ) : null}
       </View>
 
       <Text style={styles.caption} numberOfLines={1}>
@@ -368,7 +380,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#f1f5f9',
-    padding: 8,
+    padding: FRAME_PADDING,
   },
   cameraStage: {
     width: '100%',
@@ -383,10 +395,10 @@ const styles = StyleSheet.create({
   },
   pointerStage: {
     position: 'absolute',
-    left: 8,
-    top: 8,
-    right: 8,
-    bottom: 8,
+    left: FRAME_PADDING,
+    top: FRAME_PADDING,
+    right: FRAME_PADDING,
+    bottom: FRAME_PADDING,
   },
   caption: {
     marginTop: 12,
