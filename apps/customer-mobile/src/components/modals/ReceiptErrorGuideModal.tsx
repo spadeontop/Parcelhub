@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { ScreenshotSourceApp } from '../../types/api';
 import { ReceiptScanErrorState } from '../orders/CreateOrderReceiptCard';
 import { InteractiveGuidePlayer } from '../onboarding/InteractiveGuidePlayer';
@@ -22,30 +21,16 @@ const APP_TABS: readonly { id: SelectableGuideApp; label: string }[] = [
   { id: 'lazada', label: 'Lazada' },
 ];
 
-const APP_TITLES: Record<SelectableGuideApp, string> = {
-  tiktok: 'How to get your TikTok receipt',
-  shopee: 'How to get your Shopee receipt',
-  lazada: 'How to get your Lazada receipt',
-};
-
-const APP_HINTS: Record<SelectableGuideApp, string> = {
-  tiktok: 'Open your order, expand Total, and screenshot the full page.',
-  shopee: 'Expand order details so the tracking number is visible.',
-  lazada: 'Expand order details so the tracking number is visible.',
-};
-
 interface ReceiptErrorGuideModalProps {
   readonly visible: boolean;
   readonly error: ReceiptScanErrorState | null;
   readonly onClose: () => void;
-  readonly onReplacePhoto: () => void;
 }
 
 export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
   visible,
   error,
   onClose,
-  onReplacePhoto,
 }) => {
   const initialApp: SelectableGuideApp =
     error?.sourceApp && error.sourceApp !== 'unknown'
@@ -69,17 +54,15 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
 
   const guide = RECEIPT_ERROR_GUIDE_CONFIG[selectedApp];
   const windowHeight = Dimensions.get('window').height;
-  const previewHeight = Math.max(300, Math.min(410, Math.round(windowHeight * 0.46)));
+  const previewHeight = Math.max(
+    290,
+    Math.min(390, Math.round(windowHeight * 0.44))
+  );
 
-  const reasonLabel =
+  const heading =
     error.type === 'tracking_missing'
-      ? 'Missing tracking number'
-      : 'Wrong screenshot';
-
-  const handleReplacePress = () => {
-    onClose();
-    onReplacePhoto();
-  };
+      ? 'Include the tracking number'
+      : 'Use a full order receipt';
 
   return (
     <Modal
@@ -93,40 +76,15 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
         <View style={styles.card}>
-          {/* Top bar: concise reason pill + close icon */}
-          <View style={styles.topRow}>
-            <View style={styles.reasonPill}>
-              <Text style={styles.reasonText}>{reasonLabel}</Text>
-            </View>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={onClose}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={styles.closeBtn}
-            >
-              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-                <Path
-                  d="M18 6L6 18M6 6l12 12"
-                  stroke="#64748b"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </Svg>
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.title}>{heading}</Text>
 
-          <Text style={styles.title}>{APP_TITLES[selectedApp]}</Text>
-          <Text style={styles.subtitle}>{APP_HINTS[selectedApp]}</Text>
-
-          {/* Compact app selector for instant switching */}
           <View style={styles.tabsRow}>
             {APP_TABS.map((tab) => {
               const active = tab.id === selectedApp;
               return (
                 <TouchableOpacity
                   key={tab.id}
-                  activeOpacity={0.8}
+                  activeOpacity={0.75}
                   onPress={() => setSelectedApp(tab.id)}
                   style={[styles.tab, active && styles.tabActive]}
                 >
@@ -138,30 +96,18 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
             })}
           </View>
 
-          {/* Tall, focused animated guide player */}
           <InteractiveGuidePlayer
             steps={guide.steps}
             frameHeight={previewHeight}
           />
 
-          {/* Clear next-step actions */}
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={onClose}
-              style={styles.secondaryBtn}
-            >
-              <Text style={styles.secondaryBtnText}>Close</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={handleReplacePress}
-              style={styles.primaryBtn}
-            >
-              <Text style={styles.primaryBtnText}>Replace Photo</Text>
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={onClose}
+            style={styles.gotItBtn}
+          >
+            <Text style={styles.gotItBtnText}>Got it</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </Modal>
@@ -171,125 +117,69 @@ export const ReceiptErrorGuideModal: React.FC<ReceiptErrorGuideModalProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
   },
   card: {
     width: '100%',
-    maxWidth: 390,
+    maxWidth: 356,
     backgroundColor: '#ffffff',
     borderRadius: 24,
-    padding: 18,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 20,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.2,
     shadowRadius: 24,
     elevation: 16,
   },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  reasonPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#fef2f2',
-    borderWidth: 1,
-    borderColor: '#fecaca',
-  },
-  reasonText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#dc2626',
-  },
-  closeBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#f1f5f9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: {
-    fontSize: 17,
+    fontSize: 17.5,
     fontWeight: '700',
     color: '#0f172a',
-    marginTop: 10,
+    textAlign: 'center',
     letterSpacing: -0.2,
-  },
-  subtitle: {
-    fontSize: 12.5,
-    color: '#64748b',
-    marginTop: 3,
-    lineHeight: 17,
   },
   tabsRow: {
     flexDirection: 'row',
-    backgroundColor: '#f1f5f9',
-    borderRadius: 10,
-    padding: 3,
-    marginTop: 12,
-    gap: 4,
+    marginTop: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
   },
   tab: {
     flex: 1,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+    marginBottom: -1,
   },
   tabActive: {
-    backgroundColor: '#ffffff',
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 1,
+    borderBottomColor: '#215cd4',
   },
   tabText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#64748b',
+    color: '#94a3b8',
   },
   tabTextActive: {
-    color: '#0f172a',
+    color: '#215cd4',
     fontWeight: '700',
   },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 14,
-  },
-  secondaryBtn: {
-    flex: 1,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryBtnText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  primaryBtn: {
-    flex: 1.4,
-    height: 44,
+  gotItBtn: {
+    marginTop: 18,
+    height: 46,
     borderRadius: 12,
     backgroundColor: '#215cd4',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryBtnText: {
-    fontSize: 13.5,
+  gotItBtnText: {
+    fontSize: 14.5,
     fontWeight: '600',
     color: '#ffffff',
   },

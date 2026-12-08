@@ -726,7 +726,6 @@ export const CreateOrderScreen: React.FC = () => {
         visible={isErrorGuideVisible}
         error={receiptError}
         onClose={() => setIsErrorGuideVisible(false)}
-        onReplacePhoto={handleUploadPress}
       />
     </View>
   );

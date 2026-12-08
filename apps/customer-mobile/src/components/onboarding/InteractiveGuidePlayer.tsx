@@ -103,8 +103,8 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
 }) => {
   const [stepIndex, setStepIndex] = useState(0);
   const [frameSize, setFrameSize] = useState<{ width: number; height: number }>({
-    width: 312,
-    height: frameHeight - 12,
+    width: 300,
+    height: frameHeight - 16,
   });
 
   const safeIndex = stepIndex < steps.length ? stepIndex : 0;
@@ -253,8 +253,8 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
         style={[styles.frame, { height: frameHeight }]}
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;
-          const innerW = Math.max(1, width - 12);
-          const innerH = Math.max(1, height - 12);
+          const innerW = Math.max(1, width - 16);
+          const innerH = Math.max(1, height - 16);
           if (innerW !== frameSize.width || innerH !== frameSize.height) {
             setFrameSize({ width: innerW, height: innerH });
           }
@@ -332,29 +332,28 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
         </View>
       </View>
 
-      <View style={styles.footerRow}>
-        <Text style={styles.caption} numberOfLines={1}>
-          {currentStep.caption}
-        </Text>
-        <View style={styles.dotsRow}>
-          {steps.map((step, idx) => (
-            <TouchableOpacity
-              key={step.id}
-              activeOpacity={0.7}
-              onPress={() => setStepIndex(idx)}
-              hitSlop={{ top: 8, bottom: 8, left: 5, right: 5 }}
-            >
-              <View
-                style={[
-                  styles.dot,
-                  safeIndex === idx
-                    ? [styles.dotActive, { backgroundColor: accentColor }]
-                    : styles.dotInactive,
-                ]}
-              />
-            </TouchableOpacity>
-          ))}
-        </View>
+      <Text style={styles.caption} numberOfLines={1}>
+        {currentStep.caption}
+      </Text>
+
+      <View style={styles.dotsRow}>
+        {steps.map((step, idx) => (
+          <TouchableOpacity
+            key={step.id}
+            activeOpacity={0.7}
+            onPress={() => setStepIndex(idx)}
+            hitSlop={{ top: 8, bottom: 8, left: 5, right: 5 }}
+          >
+            <View
+              style={[
+                styles.dot,
+                safeIndex === idx
+                  ? [styles.dotActive, { backgroundColor: accentColor }]
+                  : styles.dotInactive,
+              ]}
+            />
+          </TouchableOpacity>
+        ))}
       </View>
     </View>
   );
@@ -362,16 +361,14 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 12,
+    marginTop: 14,
   },
   frame: {
     width: '100%',
-    borderRadius: 12,
+    borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 6,
+    backgroundColor: '#f1f5f9',
+    padding: 8,
   },
   cameraStage: {
     width: '100%',
@@ -379,45 +376,41 @@ const styles = StyleSheet.create({
   },
   stageImage: {
     position: 'absolute',
+    borderRadius: 10,
   },
   overlayBox: {
     position: 'absolute',
   },
   pointerStage: {
     position: 'absolute',
-    left: 6,
-    top: 6,
-    right: 6,
-    bottom: 6,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 8,
-    paddingHorizontal: 2,
+    left: 8,
+    top: 8,
+    right: 8,
+    bottom: 8,
   },
   caption: {
-    flex: 1,
-    fontSize: 12,
+    marginTop: 12,
+    fontSize: 13.5,
     fontWeight: '600',
-    color: '#334155',
+    color: '#1e293b',
+    textAlign: 'center',
   },
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 8,
   },
   dot: {
-    height: 6,
-    borderRadius: 3,
+    height: 5,
+    borderRadius: 2.5,
   },
   dotActive: {
-    width: 16,
+    width: 18,
   },
   dotInactive: {
-    width: 6,
+    width: 5,
     backgroundColor: '#cbd5e1',
   },
 });
