@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
+  Modal,
 } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigationUi } from '../../context/NavigationAndUiContext';
@@ -33,6 +34,7 @@ import {
   useSpotlightReplay,
   type SpotlightTourEntry,
 } from '../onboarding';
+import { WelcomeOnboardingFlow } from '../onboarding/welcome';
 import { CustomerOrderSummary, TransactionFilter } from '../../types/api';
 
 const HOW_IT_WORKS_STEPS = [
@@ -107,6 +109,8 @@ export const HomeScreen: React.FC = () => {
   } = useSpotlight();
   const { orders, isLoading, refetchOrders } = useCustomerOrders();
   const [refreshing, setRefreshing] = useState(false);
+  // Test-branch trigger: show standalone welcome onboarding every time Home renders
+  const [showWelcomePreview, setShowWelcomePreview] = useState(true);
 
   // Single data boundary for onboarding tutorial: swap in deterministic mock orders
   // without mutating OrderContext or scattering tutorial checks across child components.
@@ -569,6 +573,18 @@ export const HomeScreen: React.FC = () => {
         </SkeletonGroup>
 
       </View>
+
+      <Modal
+        visible={showWelcomePreview}
+        animationType="fade"
+        presentationStyle="fullScreen"
+        onRequestClose={() => setShowWelcomePreview(false)}
+      >
+        <WelcomeOnboardingFlow
+          onComplete={() => setShowWelcomePreview(false)}
+          onSkip={() => setShowWelcomePreview(false)}
+        />
+      </Modal>
     </View>
   );
 };
