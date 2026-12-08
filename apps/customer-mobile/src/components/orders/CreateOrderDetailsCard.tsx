@@ -108,7 +108,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
           pointerEvents={isActive ? "auto" : "none"}
         >
           <FloatingInput
-            label={FIELD_LABELS.itemName}
+            label={FIELD_LABELS.itemNameNotShared}
             value={product}
             editable={isActive}
             disableLabelAnimation={disableInputAnimation}

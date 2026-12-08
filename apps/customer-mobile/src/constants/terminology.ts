@@ -65,6 +65,7 @@ export const PREPAID_PROGRESS_STAGES = [
 
 export const FIELD_LABELS = {
   itemName: 'Item Name',
+  itemNameNotShared: 'Item Name (Not Shared)',
   recipientName: 'Recipient Name',
   trackingNumber: 'Tracking Number',
   ticketCode: 'Ticket Code',
