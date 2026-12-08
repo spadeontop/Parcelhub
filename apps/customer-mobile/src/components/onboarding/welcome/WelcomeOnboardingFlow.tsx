@@ -15,13 +15,16 @@ import Animated, {
   Extrapolation,
   interpolateColor,
   scrollTo,
+  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { WELCOME_SLIDES } from './slides';
@@ -38,6 +41,130 @@ import type {
   WelcomeSceneId,
   WelcomeSlide,
 } from './types';
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+const DOT_SIZE = 8;
+const DOT_RADIUS = DOT_SIZE / 2;
+const DOT_ACTIVE_WIDTH = 24;
+const DOT_GAP = 8;
+const DOT_STEP = DOT_SIZE + DOT_GAP;
+const DOT_EXTRA = DOT_ACTIVE_WIDTH - DOT_SIZE;
+
+function PaginationTrackDot({
+  index,
+  scrollX,
+  pageWidth,
+  onPress,
+}: {
+  index: number;
+  scrollX: SharedValue<number>;
+  pageWidth: number;
+  onPress: () => void;
+}) {
+  const dotStyle = useAnimatedStyle(() => {
+    const safeWidth = pageWidth > 0 ? pageWidth : 1;
+    const page = scrollX.value / safeWidth;
+    // Stay parked to the right while the worm reaches out,
+    // then glide into its left-hand resting slot while hidden under the worm.
+    const shiftProgress = Math.max(0, Math.min(1, (page - (index - 0.5)) / 0.5));
+    const translateX = index * DOT_STEP + (1 - shiftProgress) * DOT_EXTRA;
+
+    // Fade completely out while the droplet is covering this dot so zero grey peeks out
+    const dist = Math.abs(page - index);
+    const opacity = dist < 0.45 ? 0 : Math.min(1, (dist - 0.45) / 0.25);
+
+    return {
+      opacity,
+      transform: [{ translateX }],
+      backgroundColor: interpolateColor(
+        scrollX.value,
+        [0, safeWidth],
+        ['rgba(255, 255, 255, 0.35)', '#CBD5E1']
+      ),
+    };
+  });
+
+  return (
+    <Animated.View style={[styles.trackDotWrap, dotStyle]}>
+      <Pressable onPress={onPress} hitSlop={8} style={styles.trackDotHit} />
+    </Animated.View>
+  );
+}
+
+function PaginationDots({
+  count,
+  scrollX,
+  pageWidth,
+  onPressDot,
+}: {
+  count: number;
+  scrollX: SharedValue<number>;
+  pageWidth: number;
+  onPressDot: (index: number) => void;
+}) {
+  const totalWidth = DOT_ACTIVE_WIDTH + Math.max(0, count - 1) * DOT_STEP;
+
+  const wormProps = useAnimatedProps(() => {
+    const safeWidth = pageWidth > 0 ? pageWidth : 1;
+    const maxPage = Math.max(0, count - 1);
+    const rawPage = scrollX.value / safeWidth;
+    const page = Math.max(0, Math.min(maxPage, rawPage));
+    const idx = Math.floor(page);
+    const frac = page - idx;
+
+    // Leading edge stretches early to engulf the next dot;
+    // trailing edge follows smoothly like a water droplet, settling back to 24px wide.
+    const headRaw = Math.min(1, frac / 0.6);
+    const headT = 1 - (1 - headRaw) * (1 - headRaw);
+
+    const tailRaw = Math.max(0, (frac - 0.35) / 0.65);
+    const tailT = tailRaw * tailRaw * (3 - 2 * tailRaw);
+
+    const left = (idx + tailT) * DOT_STEP;
+    const right = (idx + headT) * DOT_STEP + DOT_ACTIVE_WIDTH;
+
+    // Quadratic Bezier (parabolic) hourglass waist in the middle while both ends stay full 8px circles
+    const stretchBell = 4 * frac * (1 - frac);
+    const pinch = 3.2 * stretchBell;
+    const lx = left + DOT_RADIUS;
+    const rx = right - DOT_RADIUS;
+    const mx = (lx + rx) / 2;
+
+    const d = `M ${lx} 0 Q ${mx} ${pinch} ${rx} 0 A ${DOT_RADIUS} ${DOT_RADIUS} 0 0 1 ${rx} ${DOT_SIZE} Q ${mx} ${DOT_SIZE - pinch} ${lx} ${DOT_SIZE} A ${DOT_RADIUS} ${DOT_RADIUS} 0 0 1 ${lx} 0 Z`;
+
+    return {
+      d,
+      fill: interpolateColor(
+        scrollX.value,
+        [0, safeWidth],
+        ['#FFFFFF', '#215cd4']
+      ),
+    };
+  });
+
+  return (
+    <View style={[styles.dotsRow, { width: totalWidth, height: DOT_SIZE }]}>
+      {Array.from({ length: count }).map((_, idx) => (
+        <PaginationTrackDot
+          key={idx}
+          index={idx}
+          scrollX={scrollX}
+          pageWidth={pageWidth}
+          onPress={() => onPressDot(idx)}
+        />
+      ))}
+      <Svg
+        pointerEvents="none"
+        width={totalWidth}
+        height={DOT_SIZE}
+        style={styles.dotDropletSvg}
+      >
+        <AnimatedPath animatedProps={wormProps} />
+      </Svg>
+    </View>
+  );
+}
 
 function renderScene(scene: WelcomeSceneId, active: boolean) {
   switch (scene) {
@@ -285,24 +412,13 @@ export function WelcomeOnboardingFlow({
       <View style={styles.footer}>
         {isLastSlide ? (
           <View style={styles.footerLast}>
-            <View style={styles.dotsRow}>
-              {WELCOME_SLIDES.map((slide, idx) => {
-                const isCurrent = idx === activeIndex;
-                return (
-                  <Pressable
-                    key={slide.id}
-                    onPress={() => goToIndex(idx)}
-                    hitSlop={8}
-                    style={[
-                      styles.dot,
-                      isCurrent && [
-                        styles.dotActive,
-                        { backgroundColor: activeSlide.accentColor },
-                      ],
-                    ]}
-                  />
-                );
-              })}
+            <View style={styles.dotsCenterWrap}>
+              <PaginationDots
+                count={WELCOME_SLIDES.length}
+                scrollX={scrollX}
+                pageWidth={width}
+                onPressDot={goToIndex}
+              />
             </View>
 
             <Pressable onPress={handlePrimaryAction}>
@@ -326,30 +442,12 @@ export function WelcomeOnboardingFlow({
           </View>
         ) : (
           <View style={styles.footerRow}>
-            <View style={styles.dotsRow}>
-              {WELCOME_SLIDES.map((slide, idx) => {
-                const isCurrent = idx === activeIndex;
-                return (
-                  <Pressable
-                    key={slide.id}
-                    onPress={() => goToIndex(idx)}
-                    hitSlop={8}
-                    style={[
-                      styles.dot,
-                      isBrandTheme && styles.dotOnBrand,
-                      isCurrent && [
-                        styles.dotActive,
-                        {
-                          backgroundColor: isBrandTheme
-                            ? '#FFFFFF'
-                            : activeSlide.accentColor,
-                        },
-                      ],
-                    ]}
-                  />
-                );
-              })}
-            </View>
+            <PaginationDots
+              count={WELCOME_SLIDES.length}
+              scrollX={scrollX}
+              pageWidth={width}
+              onPressDot={goToIndex}
+            />
 
             <Pressable onPress={handlePrimaryAction} hitSlop={8}>
               {({ pressed }) => (
@@ -490,11 +588,28 @@ const styles = StyleSheet.create({
   footerLast: {
     gap: 16,
   },
-  dotsRow: {
-    flexDirection: 'row',
+  dotsCenterWrap: {
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
+  },
+  dotsRow: {
+    position: 'relative',
+  },
+  trackDotWrap: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+    borderRadius: DOT_SIZE / 2,
+  },
+  trackDotHit: {
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+  },
+  dotDropletSvg: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
   nextCircleBtn: {
     width: 52,
@@ -502,15 +617,6 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#CBD5E1',
-  },
-  dotActive: {
-    width: 24,
   },
   primaryBtn: {
     height: 54,
