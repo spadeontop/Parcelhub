@@ -2,207 +2,369 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
+  Extrapolation,
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { Check, ShieldCheck, Wallet } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
+import { ParcelHubLogoSvg } from '../../../common/Icons';
 
 interface SceneProps {
   active: boolean;
 }
 
 /**
- * Slide 2: "Leave payment to us"
- * Wallet card slides in -> coin drops from above -> green verified shield pops & pulses.
+ * Slide 2 (Step 02): "Leave payment to us"
+ * Flat Kurzgesagt-style Parcelhub stall/kiosk.
+ * Single-timeline (0 -> 1 over 3200ms) deterministic loop:
+ * - 0.00..0.18: Chunky flat payment bill appears on the left
+ * - 0.18..0.50: Payment glides into the stall counter window and shrinks as it enters
+ * - 0.50..0.62: Stall does a happy bounce + emerald check badge pops above the awning
+ * - 0.62..0.86: Hold
+ * - 0.86..1.00: Clean reset
  */
 export function PaymentScene({ active }: SceneProps) {
-  const cardScale = useSharedValue(0.88);
-  const cardOpacity = useSharedValue(0);
-  const coinY = useSharedValue(-36);
-  const coinOpacity = useSharedValue(0);
-  const checkScale = useSharedValue(0);
-  const pulse = useSharedValue(1);
+  const enterScale = useSharedValue(0.88);
+  const enterOpacity = useSharedValue(0);
+  const progress = useSharedValue(0);
 
   useEffect(() => {
     if (!active) {
-      cardScale.value = 0.88;
-      cardOpacity.value = 0;
-      coinY.value = -36;
-      coinOpacity.value = 0;
-      checkScale.value = 0;
-      pulse.value = 1;
+      enterScale.value = 0.88;
+      enterOpacity.value = 0;
+      progress.value = 0;
       return;
     }
 
-    cardOpacity.value = withTiming(1, { duration: 240 });
-    cardScale.value = withSpring(1, { damping: 14, stiffness: 150 });
+    enterOpacity.value = withTiming(1, { duration: 220 });
+    enterScale.value = withSpring(1, { damping: 16, stiffness: 180 });
 
-    coinOpacity.value = withDelay(180, withTiming(1, { duration: 220 }));
-    coinY.value = withDelay(180, withSpring(0, { damping: 12, stiffness: 140 }));
-
-    checkScale.value = withDelay(420, withSpring(1, { damping: 11, stiffness: 180 }));
-    pulse.value = withDelay(
-      680,
-      withRepeat(
-        withSequence(
-          withTiming(1.08, { duration: 900, easing: Easing.inOut(Easing.sin) }),
-          withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) })
-        ),
-        -1,
-        false
-      )
+    progress.value = 0;
+    progress.value = withRepeat(
+      withTiming(1, { duration: 3200, easing: Easing.linear }),
+      -1,
+      false
     );
-  }, [active, cardOpacity, cardScale, checkScale, coinOpacity, coinY, pulse]);
+  }, [active, enterOpacity, enterScale, progress]);
 
-  const cardStyle = useAnimatedStyle(() => ({
-    opacity: cardOpacity.value,
-    transform: [{ scale: cardScale.value }],
+  const rigStyle = useAnimatedStyle(() => ({
+    opacity: enterOpacity.value,
+    transform: [{ scale: enterScale.value }],
   }));
 
-  const coinStyle = useAnimatedStyle(() => ({
-    opacity: coinOpacity.value,
-    transform: [{ translateY: coinY.value }],
-  }));
+  const paymentStyle = useAnimatedStyle(() => {
+    const translateX = interpolate(
+      progress.value,
+      [0, 0.14, 0.48, 0.52],
+      [-74, -68, 22, 26],
+      Extrapolation.CLAMP
+    );
+    const translateY = interpolate(
+      progress.value,
+      [0, 0.48],
+      [2, 4],
+      Extrapolation.CLAMP
+    );
+    const scale = interpolate(
+      progress.value,
+      [0, 0.12, 0.24, 0.48, 0.52],
+      [0.65, 1, 1, 0.34, 0.2],
+      Extrapolation.CLAMP
+    );
+    const opacity = interpolate(
+      progress.value,
+      [0, 0.1, 0.44, 0.52],
+      [0, 1, 1, 0],
+      Extrapolation.CLAMP
+    );
 
-  const checkStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: checkScale.value * pulse.value }],
-  }));
+    return {
+      opacity,
+      transform: [{ translateX }, { translateY }, { scale }],
+    };
+  });
+
+  const coinGoldStyle = useAnimatedStyle(() => {
+    const translateX = interpolate(
+      progress.value,
+      [0.04, 0.18, 0.52, 0.56],
+      [-72, -64, 24, 28],
+      Extrapolation.CLAMP
+    );
+    const translateY = interpolate(
+      progress.value,
+      [0.04, 0.52],
+      [16, 6],
+      Extrapolation.CLAMP
+    );
+    const scale = interpolate(
+      progress.value,
+      [0.04, 0.16, 0.28, 0.52, 0.56],
+      [0.5, 1, 1, 0.36, 0.2],
+      Extrapolation.CLAMP
+    );
+    const opacity = interpolate(
+      progress.value,
+      [0.04, 0.14, 0.48, 0.56],
+      [0, 1, 1, 0],
+      Extrapolation.CLAMP
+    );
+
+    return {
+      opacity,
+      transform: [{ translateX }, { translateY }, { scale }],
+    };
+  });
+
+  const coinBronzeStyle = useAnimatedStyle(() => {
+    const translateX = interpolate(
+      progress.value,
+      [0.08, 0.22, 0.56, 0.6],
+      [-56, -48, 26, 30],
+      Extrapolation.CLAMP
+    );
+    const translateY = interpolate(
+      progress.value,
+      [0.08, 0.56],
+      [20, 8],
+      Extrapolation.CLAMP
+    );
+    const scale = interpolate(
+      progress.value,
+      [0.08, 0.2, 0.32, 0.56, 0.6],
+      [0.5, 1, 1, 0.36, 0.2],
+      Extrapolation.CLAMP
+    );
+    const opacity = interpolate(
+      progress.value,
+      [0.08, 0.18, 0.52, 0.6],
+      [0, 1, 1, 0],
+      Extrapolation.CLAMP
+    );
+
+    return {
+      opacity,
+      transform: [{ translateX }, { translateY }, { scale }],
+    };
+  });
+
+  const stallStyle = useAnimatedStyle(() => {
+    const scale = interpolate(
+      progress.value,
+      [0.52, 0.58, 0.64, 0.68],
+      [1, 1.09, 0.98, 1],
+      Extrapolation.CLAMP
+    );
+    return {
+      transform: [{ scale }],
+    };
+  });
+
+  const badgeStyle = useAnimatedStyle(() => {
+    const scale = interpolate(
+      progress.value,
+      [0.56, 0.64, 0.7, 0.86, 0.94],
+      [0, 1.16, 1, 1, 0],
+      Extrapolation.CLAMP
+    );
+    const opacity = interpolate(
+      progress.value,
+      [0.56, 0.62, 0.86, 0.94],
+      [0, 1, 1, 0],
+      Extrapolation.CLAMP
+    );
+    return {
+      opacity,
+      transform: [{ scale }],
+    };
+  });
 
   return (
-    <View style={styles.wrap}>
-      <Animated.View style={[styles.coinBadge, coinStyle]}>
-        <Text style={styles.pesoSign}>₱</Text>
-      </Animated.View>
-
-      <Animated.View style={[styles.card, cardStyle]}>
-        <View style={styles.cardTop}>
-          <View style={styles.walletPill}>
-            <Wallet size={16} color="#059669" strokeWidth={2.3} />
-            <Text style={styles.walletLabel}>COD Covered</Text>
+    <View style={styles.container}>
+      <Animated.View style={[styles.rig, rigStyle]}>
+        {/* Flat ParcelHub stall / kiosk with integrated awning branding */}
+        <Animated.View style={[styles.stall, stallStyle]}>
+          {/* Top fascia banner + striped awning trim */}
+          <View style={styles.awningWrap}>
+            <View style={styles.awningBanner}>
+              <ParcelHubLogoSvg size={16} />
+              <Text style={styles.brandName}>ParcelHub</Text>
+            </View>
+            <View style={styles.awningStripes}>
+              <View style={styles.stripeLight} />
+              <View style={styles.stripeDark} />
+              <View style={styles.stripeLight} />
+              <View style={styles.stripeDark} />
+              <View style={styles.stripeLight} />
+            </View>
           </View>
-          <ShieldCheck size={18} color="#10B981" />
-        </View>
 
-        <Text style={styles.amount}>₱450.00</Text>
-        <Text style={styles.subtext}>Rider paid by Parcelhub on arrival</Text>
+          {/* Storefront body */}
+          <View style={styles.stallBody}>
+            {/* Counter window where payment enters */}
+            <View style={styles.windowFrame} />
+            {/* Counter ledge */}
+            <View style={styles.counterLedge} />
+          </View>
 
-        <View style={styles.barRow}>
-          <View style={styles.barFill} />
-        </View>
-      </Animated.View>
+          {/* Emerald confirmation badge */}
+          <Animated.View style={[styles.checkBadge, badgeStyle]}>
+            <Check size={18} color="#FFFFFF" strokeWidth={3} />
+          </Animated.View>
+        </Animated.View>
 
-      <Animated.View style={[styles.verifiedBadge, checkStyle]}>
-        <Check size={20} color="#FFFFFF" strokeWidth={3} />
+        {/* Simple flat paper bill */}
+        <Animated.View style={[styles.paymentBill, paymentStyle]}>
+          <Text style={styles.billSymbol}>₱</Text>
+        </Animated.View>
+
+        {/* Two solid flat coins (gold & bronze) */}
+        <Animated.View style={[styles.coinGold, coinGoldStyle]} />
+        <Animated.View style={[styles.coinBronze, coinBronzeStyle]} />
+
+        {/* Flat ground base */}
+        <View style={styles.groundLine} />
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  coinBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#F59E0B',
-    borderWidth: 3,
-    borderColor: '#FEF3C7',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: -14,
-    zIndex: 2,
-    shadowColor: '#D97706',
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
-  pesoSign: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  card: {
-    width: 228,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 18,
-    paddingTop: 22,
-    paddingBottom: 16,
-    shadowColor: '#064E3B',
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  walletPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  walletLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#047857',
-  },
-  amount: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#0F172A',
-    letterSpacing: -0.4,
-  },
-  subtext: {
-    fontSize: 11,
-    color: '#64748B',
-    marginTop: 2,
-    marginBottom: 12,
-  },
-  barRow: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#E2E8F0',
-    overflow: 'hidden',
-  },
-  barFill: {
+  container: {
     width: '100%',
     height: '100%',
-    backgroundColor: '#10B981',
-    borderRadius: 3,
-  },
-  verifiedBadge: {
-    position: 'absolute',
-    right: -10,
-    bottom: -10,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#059669',
-    borderWidth: 3,
-    borderColor: '#ECFDF5',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#059669',
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 5,
+  },
+  rig: {
+    width: 260,
+    height: 200,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  stall: {
+    width: 156,
+    alignItems: 'center',
+    marginLeft: 32,
+    marginBottom: 8,
+    zIndex: 1,
+  },
+  awningWrap: {
+    width: 156,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: '#215cd4',
+    zIndex: 2,
+  },
+  awningBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    backgroundColor: '#215cd4',
+  },
+  brandName: {
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 12,
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
+  },
+  awningStripes: {
+    height: 12,
+    flexDirection: 'row',
+  },
+  stripeLight: {
+    flex: 1,
+    backgroundColor: '#3b82f6',
+  },
+  stripeDark: {
+    flex: 1,
+    backgroundColor: '#163b86',
+  },
+  stallBody: {
+    width: 138,
+    height: 98,
+    backgroundColor: '#eef4ff',
+    borderBottomLeftRadius: 14,
+    borderBottomRightRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 4,
+  },
+  windowFrame: {
+    width: 82,
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: '#163b86',
+  },
+  counterLedge: {
+    width: 98,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#215cd4',
+    marginTop: 7,
+  },
+  checkBadge: {
+    position: 'absolute',
+    top: -12,
+    right: -10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#10b780',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 4,
+  },
+  paymentBill: {
+    position: 'absolute',
+    bottom: 50,
+    left: 60,
+    width: 68,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#10b780',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 3,
+  },
+  billSymbol: {
+    fontFamily: 'GoogleSans-Bold',
+    fontSize: 20,
+    color: '#FFFFFF',
+  },
+  coinGold: {
+    position: 'absolute',
+    bottom: 52,
+    left: 74,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#f59e0b',
+    zIndex: 4,
+  },
+  coinBronze: {
+    position: 'absolute',
+    bottom: 50,
+    left: 86,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#b45309',
+    zIndex: 4,
+  },
+  groundLine: {
+    width: 196,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#e2e8f0',
   },
 });

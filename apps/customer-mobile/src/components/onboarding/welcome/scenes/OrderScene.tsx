@@ -135,7 +135,6 @@ export function OrderScene({ active }: SceneProps) {
                 <Check size={20} color="#FFFFFF" strokeWidth={3} />
               </Animated.View>
               <Text style={styles.successTitle}>Ordered!</Text>
-              <View style={styles.successLine} />
             </Animated.View>
           </View>
         </View>
@@ -221,7 +220,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: '#ecfdf5',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 10,
@@ -236,14 +235,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   successTitle: {
+    fontFamily: 'GoogleSans-Bold',
     fontSize: 13,
-    fontWeight: '800',
-    color: '#065f46',
-  },
-  successLine: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#a7f3d0',
+    color: '#0F172A',
   },
 });

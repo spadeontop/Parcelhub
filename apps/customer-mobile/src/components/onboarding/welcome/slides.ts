@@ -2,13 +2,25 @@ import type { ShopAppOption, WelcomeSlide } from './types';
 
 export const WELCOME_SLIDES: readonly WelcomeSlide[] = [
   {
+    id: 'welcome-hero',
+    kind: 'story',
+    scene: 'welcome',
+    theme: 'brand',
+    eyebrow: 'HOW IT WORKS',
+    title: 'Welcome to\nParcelHub',
+    description: 'Shop online as usual. We handle the rest.',
+    accentColor: '#215cd4',
+    stageBg: '#215cd4',
+    ctaLabel: 'See how it works',
+  },
+  {
     id: 'make-order',
     kind: 'story',
     scene: 'order',
-    eyebrow: 'STEP 1 OF 4',
+    eyebrow: '01',
     title: 'You make the order',
     description:
-      'Shop on your favorite app as usual, then log your parcel in Parcelhub with a quick receipt screenshot.',
+      'Shop on your favorite app as usual, then log your parcel in ParcelHub with a quick receipt screenshot.',
     accentColor: '#215cd4',
     stageBg: '#eef4ff',
   },
@@ -16,7 +28,7 @@ export const WELCOME_SLIDES: readonly WelcomeSlide[] = [
     id: 'leave-payment',
     kind: 'story',
     scene: 'payment',
-    eyebrow: 'STEP 2 OF 4',
+    eyebrow: '02',
     title: 'Leave payment to us',
     description:
       'Settle your COD or hub fee upfront in the app so our team can pay the rider for you with zero hassle.',
@@ -27,7 +39,7 @@ export const WELCOME_SLIDES: readonly WelcomeSlide[] = [
     id: 'hub-receive',
     kind: 'story',
     scene: 'hub_receive',
-    eyebrow: 'STEP 3 OF 4',
+    eyebrow: '03',
     title: 'We receive it on your behalf',
     description:
       'Your courier drops the parcel at the hub. No more missed deliveries while you are at work or in class.',
@@ -38,7 +50,7 @@ export const WELCOME_SLIDES: readonly WelcomeSlide[] = [
     id: 'notify-claim',
     kind: 'story',
     scene: 'notify_claim',
-    eyebrow: 'STEP 4 OF 4',
+    eyebrow: '04',
     title: 'Get notified when it’s at the hub',
     description:
       'We ping you the moment your parcel is logged. Drop by anytime and show your QR pass to claim.',

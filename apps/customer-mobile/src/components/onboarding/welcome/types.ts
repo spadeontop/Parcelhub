@@ -1,16 +1,25 @@
 export type ShopAppId = 'shopee' | 'lazada' | 'tiktok' | 'other';
 
-export type WelcomeSceneId = 'order' | 'payment' | 'hub_receive' | 'notify_claim';
+export type WelcomeSceneId =
+  | 'welcome'
+  | 'order'
+  | 'payment'
+  | 'hub_receive'
+  | 'notify_claim';
+
+export type WelcomeSlideTheme = 'light' | 'brand';
 
 export interface WelcomeStorySlide {
   id: string;
   kind: 'story';
   scene: WelcomeSceneId;
+  theme?: WelcomeSlideTheme;
   eyebrow: string;
   title: string;
   description: string;
   accentColor: string;
   stageBg: string;
+  ctaLabel?: string;
 }
 
 export interface WelcomePickerSlide {
