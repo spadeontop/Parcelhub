@@ -55,7 +55,13 @@ export default function StaffPage() {
   }, [statusFilter, search]);
 
   useEffect(() => {
-    loadStaff();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadStaff();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadStaff]);
 
   async function handleCreate(e: FormEvent) {
