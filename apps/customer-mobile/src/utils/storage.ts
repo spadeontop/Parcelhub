@@ -10,6 +10,11 @@ const V1_REGISTRATION_DRAFT_KEY = 'parcelhub_v1_registration_draft';
 const V1_LAST_RECIPIENT_NAME_KEY = 'parcelhub_v1_last_recipient_name';
 const V1_READ_NOTIFICATIONS_PREFIX = 'parcelhub_v1_read_notifications.';
 const V1_SEEN_TUTORIALS_PREFIX = 'parcelhub_v1_seen_tutorials.';
+const V1_WELCOME_INTRO_SEEN_KEY = 'parcelhub_v1_welcome_intro_seen';
+const V1_PREFERRED_SHOP_APPS_KEY = 'parcelhub_v1_preferred_shop_apps';
+
+export type StoredShopAppId = 'shopee' | 'lazada' | 'tiktok' | 'other';
+const VALID_SHOP_APP_IDS = new Set<string>(['shopee', 'lazada', 'tiktok', 'other']);
 
 export type RegistrationDraft = {
   currentStep: 1 | 2 | 3;
@@ -239,6 +244,36 @@ export const v1Storage = {
 
   async clearLastRecipientName(): Promise<void> {
     await storageAdapter.deleteItem(V1_LAST_RECIPIENT_NAME_KEY);
+  },
+
+  async getWelcomeIntroSeen(): Promise<boolean> {
+    const val = await storageAdapter.getItem(V1_WELCOME_INTRO_SEEN_KEY);
+    return val === 'true';
+  },
+
+  async setWelcomeIntroSeen(seen: boolean): Promise<void> {
+    await storageAdapter.setItem(V1_WELCOME_INTRO_SEEN_KEY, seen ? 'true' : 'false');
+  },
+
+  async getPreferredShopApps(): Promise<StoredShopAppId[]> {
+    const raw = await storageAdapter.getItem(V1_PREFERRED_SHOP_APPS_KEY);
+    if (!raw) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.filter(
+            (item): item is StoredShopAppId =>
+              typeof item === 'string' && VALID_SHOP_APP_IDS.has(item)
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async setPreferredShopApps(apps: readonly StoredShopAppId[]): Promise<void> {
+    const sanitized = apps.filter((item) => VALID_SHOP_APP_IDS.has(item));
+    await storageAdapter.setItem(V1_PREFERRED_SHOP_APPS_KEY, JSON.stringify(sanitized));
   },
 
   async clearAllTokens(): Promise<void> {

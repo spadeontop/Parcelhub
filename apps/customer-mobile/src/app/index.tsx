@@ -1,6 +1,8 @@
-import React, { useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Modal, StyleSheet, View } from 'react-native';
 import { useNavigationUi } from '../context/NavigationAndUiContext';
+import { WelcomeOnboardingFlow, type WelcomeOnboardingResult } from '../components/onboarding/welcome';
+import { v1Storage } from '../utils/storage';
 import { ScreenTransition, type ScreenTransitionMode } from '../components/common/ScreenTransition';
 import type { SlideDirection } from '../components/common/motion';
 import { HomeScreen } from '../components/screens/HomeScreen';
@@ -37,10 +39,49 @@ const SHEET_DEPTH: Partial<Record<string, number>> = {
 
 export default function IndexPage() {
   const { activeScreen } = useNavigationUi();
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState(false);
   const prevScreenRef = useRef<string>(activeScreen);
   const lastTabScreenRef = useRef<string>('home');
   const lastDepth1ScreenRef = useRef<string | null>(null);
   const mountedTabsRef = useRef<Set<string>>(new Set(['home']));
+
+  useEffect(() => {
+    if (activeScreen !== 'home') return;
+    let active = true;
+    v1Storage.getWelcomeIntroSeen().then((seen) => {
+      if (active && !seen) {
+        setShowWelcomeIntro(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeScreen]);
+
+  const handleWelcomeComplete = useCallback((result: WelcomeOnboardingResult) => {
+    setShowWelcomeIntro(false);
+    void v1Storage.setPreferredShopApps(result.preferredShopApps);
+    void v1Storage.setWelcomeIntroSeen(true);
+  }, []);
+
+  const handleWelcomeSkip = useCallback(() => {
+    setShowWelcomeIntro(false);
+    void v1Storage.setWelcomeIntroSeen(true);
+  }, []);
+
+  const welcomeModal = (
+    <Modal
+      visible={showWelcomeIntro}
+      animationType="fade"
+      presentationStyle="fullScreen"
+      onRequestClose={handleWelcomeSkip}
+    >
+      <WelcomeOnboardingFlow
+        onComplete={handleWelcomeComplete}
+        onSkip={handleWelcomeSkip}
+      />
+    </Modal>
+  );
 
   const prevScreen = prevScreenRef.current;
   const prevDepth = SHEET_DEPTH[prevScreen] ?? 0;
@@ -175,6 +216,7 @@ export default function IndexPage() {
             </ScreenTransition>
           </View>
         )}
+        {welcomeModal}
       </View>
     );
   }
@@ -203,6 +245,7 @@ export default function IndexPage() {
           renderScreenByName(activeScreen)
         )}
       </ScreenTransition>
+      {welcomeModal}
     </View>
   );
 }

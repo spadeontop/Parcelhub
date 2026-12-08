@@ -1,4 +1,12 @@
 import type { CustomerOrderSummary } from '../../types/api';
+import type { StoredShopAppId } from '../../utils/storage';
+
+const SAMPLE_TRACKING_BY_APP: Record<StoredShopAppId, string> = {
+  shopee: 'SPXPH048291042',
+  lazada: 'LEXPH928401736',
+  tiktok: 'JNT8291047261',
+  other: 'LBC910284719',
+};
 
 /**
  * Deterministic sample orders rendered in HomeScreen while an onboarding
@@ -45,3 +53,16 @@ export const TUTORIAL_MOCK_ORDERS: readonly CustomerOrderSummary[] = [
     timestamp: '2026-01-13T11:20:00.000Z',
   },
 ];
+
+export function getTutorialMockOrders(
+  preferredShopApps?: readonly StoredShopAppId[]
+): readonly CustomerOrderSummary[] {
+  const primaryApp = preferredShopApps?.[0];
+  if (!primaryApp || primaryApp === 'shopee') {
+    return TUTORIAL_MOCK_ORDERS;
+  }
+  const preferredTracking = SAMPLE_TRACKING_BY_APP[primaryApp];
+  return TUTORIAL_MOCK_ORDERS.map((order, idx) =>
+    idx === 0 ? { ...order, trackingId: preferredTracking } : order
+  );
+}
