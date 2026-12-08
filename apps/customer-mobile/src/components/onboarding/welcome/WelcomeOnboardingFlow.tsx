@@ -320,12 +320,14 @@ export function WelcomeOnboardingFlow({
           <Pressable
             onPress={() => goToIndex(activeIndex - 1)}
             hitSlop={10}
+            accessibilityLabel="Back"
             style={styles.backBtn}
           >
-            <ChevronLeft size={20} color={isBrandTheme ? '#FFFFFF' : '#334155'} />
-            <Text style={[styles.backText, isBrandTheme && styles.textOnBrand]}>
-              Back
-            </Text>
+            <ChevronLeft
+              size={24}
+              strokeWidth={2.4}
+              color={isBrandTheme ? '#FFFFFF' : '#334155'}
+            />
           </Pressable>
         ) : (
           <View />
