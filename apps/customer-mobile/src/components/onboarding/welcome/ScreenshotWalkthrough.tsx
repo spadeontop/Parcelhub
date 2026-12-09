@@ -32,11 +32,59 @@ export interface WalkthroughFrame {
     readonly h: number;
   };
   readonly isSearchTyping?: boolean;
+  readonly isQuickFillTyping?: boolean;
   readonly isDone?: boolean;
   readonly isScreenshot?: boolean;
 }
 
 const SEARCH_QUERY = "Lily's Catering Hub, Yati, Liloan";
+const QUICKFILL_QUERY = "Lily's Catering Hub, Yati, Liloan, Cebu, 6002";
+
+const TypingText = React.memo(function TypingText({
+  active,
+  text,
+  placeholder,
+  style,
+}: {
+  readonly active: boolean;
+  readonly text: string;
+  readonly placeholder: string;
+  readonly style: object;
+}) {
+  const [typedChars, setTypedChars] = useState(0);
+
+  useEffect(() => {
+    if (!active) {
+      setTypedChars(0);
+      return;
+    }
+
+    setTypedChars(0);
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const startTimer = setTimeout(() => {
+      intervalId = setInterval(() => {
+        setTypedChars((prev) => {
+          if (prev >= text.length) {
+            if (intervalId) clearInterval(intervalId);
+            return prev;
+          }
+          return Math.min(text.length, prev + 2);
+        });
+      }, 80);
+    }, 1150);
+
+    return () => {
+      clearTimeout(startTimer);
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [active, text]);
+
+  return (
+    <Text numberOfLines={2} style={style}>
+      {typedChars === 0 ? placeholder : `${text.slice(0, typedChars)}|`}
+    </Text>
+  );
+});
 
 export const TIKTOK_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
   {
@@ -192,6 +240,7 @@ export const SHOPEE_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
     focusY: 0.22,
     zoom: 1.0,
     box: { x: 0.05, y: 0.19, w: 0.9, h: 0.062 },
+    isQuickFillTyping: true,
   },
   {
     source: require('../../../../assets/onboarding/shopee/step5-quickfill.webp'),
@@ -306,7 +355,7 @@ function getTapCenter(frame: WalkthroughFrame) {
 function getFrameDurationMs(frame: WalkthroughFrame): number {
   if (frame.isScreenshot) return 2800;
   if (frame.isDone) return 2800;
-  if (frame.isSearchTyping) return 3800;
+  if (frame.isSearchTyping || frame.isQuickFillTyping) return 3800;
   return 3200;
 }
 
@@ -318,7 +367,6 @@ export function ScreenshotWalkthrough({
   readonly frames: readonly WalkthroughFrame[];
 }) {
   const [stepIndex, setStepIndex] = useState(0);
-  const [typedChars, setTypedChars] = useState(0);
   const firstFrame = frames[0];
   const firstCam = computeCameraTransform(
     firstFrame.focusX,
@@ -373,33 +421,6 @@ export function ScreenshotWalkthrough({
       false
     );
   }, [active, totalLoopMs, loopProg]);
-
-  useEffect(() => {
-    const current = frames[stepIndex];
-    if (!active || !current?.isSearchTyping) {
-      setTypedChars(0);
-      return;
-    }
-
-    setTypedChars(0);
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-    const startTimer = setTimeout(() => {
-      intervalId = setInterval(() => {
-        setTypedChars((prev) => {
-          if (prev >= SEARCH_QUERY.length) {
-            if (intervalId) clearInterval(intervalId);
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 55);
-    }, 1250);
-
-    return () => {
-      clearTimeout(startTimer);
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [active, stepIndex, frames]);
 
   useEffect(() => {
     const frame = frames[stepIndex] ?? frames[0];
@@ -568,11 +589,12 @@ export function ScreenshotWalkthrough({
                   },
                 ]}
               >
-                <Text numberOfLines={1} style={styles.searchTypingText}>
-                  {typedChars === 0
-                    ? 'Search address...'
-                    : `${SEARCH_QUERY.slice(0, typedChars)}|`}
-                </Text>
+                <TypingText
+                  active={active}
+                  text={SEARCH_QUERY}
+                  placeholder="Search address..."
+                  style={styles.searchTypingText}
+                />
               </View>
               <View
                 pointerEvents="none"
@@ -586,6 +608,26 @@ export function ScreenshotWalkthrough({
                 ]}
               />
             </>
+          ) : frame.isQuickFillTyping ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.quickFillInputMask,
+                {
+                  left: IMG_W * 0.065,
+                  top: IMG_H * 0.198,
+                  width: IMG_W * 0.87,
+                  height: IMG_H * 0.048,
+                },
+              ]}
+            >
+              <TypingText
+                active={active}
+                text={QUICKFILL_QUERY}
+                placeholder="Paste or input the information..."
+                style={styles.quickFillTypingText}
+              />
+            </View>
           ) : null}
 
           {!frame.isScreenshot ? (
@@ -775,5 +817,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     backgroundColor: '#FFFFFF',
+  },
+  quickFillInputMask: {
+    position: 'absolute',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 6,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  quickFillTypingText: {
+    fontFamily: 'GoogleSans-Regular',
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: '#111827',
   },
 });
