@@ -60,6 +60,10 @@ export type AuthSessionContextType = {
     deleteAccountToken: JWTToken,
     password: string
   ) => Promise<CustomerDeleteAccountRes>;
+  readonly syncSessionTokens: (
+    newAuthToken: JWTToken,
+    updatedCustomer?: Partial<CustomerProfile>
+  ) => void;
 };
 
 const AuthSessionContext = createContext<AuthSessionContextType | undefined>(undefined);
@@ -416,6 +420,16 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
     [authToken, handleUnauthorized, resetSessionState, showToast]
   );
 
+  const syncSessionTokens = useCallback(
+    (newAuthToken: JWTToken, updatedCustomer?: Partial<CustomerProfile>) => {
+      setAuthToken(newAuthToken);
+      if (updatedCustomer) {
+        setCustomer(updatedCustomer);
+      }
+    },
+    []
+  );
+
   const value = useMemo<AuthSessionContextType>(
     () => ({
       sessionStatus,
@@ -434,6 +448,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
       sendDeleteAccountOtp,
       verifyDeleteAccountOtp,
       deleteCustomerAccount,
+      syncSessionTokens,
     }),
     [
       sessionStatus,
@@ -452,6 +467,7 @@ export const AuthSessionProvider: React.FC<{ children: ReactNode }> = ({ childre
       sendDeleteAccountOtp,
       verifyDeleteAccountOtp,
       deleteCustomerAccount,
+      syncSessionTokens,
     ]
   );
 

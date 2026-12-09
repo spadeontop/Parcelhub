@@ -27,6 +27,9 @@ import {
   CustomerVerifyMpinResetOtpRes,
   CustomerResetMpinReq,
   CustomerResetMpinRes,
+  CustomerChangePasswordSendOtpRes,
+  CustomerChangePasswordReq,
+  CustomerChangePasswordRes,
 } from '../types/api';
 
 export const authApi = {
@@ -278,6 +281,49 @@ export const authApi = {
       await v1Storage.setCustomerProfile(res.customer);
     }
     await v1Storage.clearPreAuthToken();
+
+    return res;
+  },
+
+  /**
+   * POST /api/v1/customer/change-password/send-otp
+   * Requests a 6-digit email OTP to confirm an authenticated password change
+   */
+  async sendChangePasswordOtp(token: string): Promise<CustomerChangePasswordSendOtpRes> {
+    return v1Fetch<CustomerChangePasswordSendOtpRes>('/api/v1/customer/change-password/send-otp', {
+      method: 'POST',
+      token,
+    });
+  },
+
+  /**
+   * POST /api/v1/customer/change-password
+   * Verifies currentPassword + OTP, updates password, rotates session tokens, and persists them
+   */
+  async changePassword(
+    token: string,
+    payload: CustomerChangePasswordReq
+  ): Promise<CustomerChangePasswordRes> {
+    const res = await v1Fetch<CustomerChangePasswordRes>('/api/v1/customer/change-password', {
+      method: 'POST',
+      token,
+      skipUnauthorizedHandler: true,
+      body: JSON.stringify({
+        currentPassword: payload.currentPassword,
+        newPassword: payload.newPassword,
+        code: payload.code.trim(),
+      }),
+    });
+
+    if (res?.authToken) {
+      await v1Storage.setAuthToken(res.authToken);
+    }
+    if (res?.refreshToken) {
+      await v1Storage.setRefreshToken(res.refreshToken);
+    }
+    if (res?.customer) {
+      await v1Storage.setCustomerProfile(res.customer);
+    }
 
     return res;
   },
