@@ -160,6 +160,74 @@ export const TIKTOK_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   },
 ];
 
+export const SHOPEE_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/shopee/step1-profile.webp'),
+    label: '1 / 8 · Tap Settings',
+    focusX: 0.72,
+    focusY: 0.08,
+    zoom: 1.15,
+    box: { x: 0.67, y: 0.044, w: 0.1, h: 0.046 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step2-settings.webp'),
+    label: '2 / 8 · Tap My Addresses',
+    focusX: 0.5,
+    focusY: 0.22,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.2, w: 0.96, h: 0.056 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step3-addresses.webp'),
+    label: '3 / 8 · Tap + Add a new address',
+    focusX: 0.5,
+    focusY: 0.91,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.922, w: 0.94, h: 0.05 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step4-new-address.webp'),
+    label: '4 / 8 · Paste hub address',
+    focusX: 0.5,
+    focusY: 0.22,
+    zoom: 1.0,
+    box: { x: 0.05, y: 0.19, w: 0.9, h: 0.062 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step5-quickfill.webp'),
+    label: '5 / 8 · Tap Fill',
+    focusX: 0.78,
+    focusY: 0.24,
+    zoom: 1.1,
+    box: { x: 0.79, y: 0.25, w: 0.14, h: 0.028 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step6-filled.webp'),
+    label: '6 / 8 · Enter name & phone',
+    focusX: 0.5,
+    focusY: 0.42,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.355, w: 0.94, h: 0.118 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step7-submit.webp'),
+    label: '7 / 8 · Tap Submit',
+    focusX: 0.5,
+    focusY: 0.91,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.922, w: 0.96, h: 0.052 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step8-saved.webp'),
+    label: '8 / 8 · Hub address saved!',
+    focusX: 0.5,
+    focusY: 0.32,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.282, w: 0.96, h: 0.095 },
+    isDone: true,
+  },
+];
+
 export const SHOPEE_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   {
     source: require('../../../../assets/onboarding/shopee/receipt1-profile.webp'),

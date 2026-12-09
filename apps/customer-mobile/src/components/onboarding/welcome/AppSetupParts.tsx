@@ -22,6 +22,7 @@ import { Check, Copy, MapPin } from 'lucide-react-native';
 import { HUB_INFO } from '../../../constants/terminology';
 import {
   ScreenshotWalkthrough,
+  SHOPEE_ADDRESS_FRAMES,
   SHOPEE_RECEIPT_FRAMES,
   TIKTOK_ADDRESS_FRAMES,
   TIKTOK_RECEIPT_FRAMES,
@@ -389,6 +390,11 @@ export function HubAddressScene({
         <ScreenshotWalkthrough
           active={active}
           frames={TIKTOK_ADDRESS_FRAMES}
+        />
+      ) : config.id === 'shopee' ? (
+        <ScreenshotWalkthrough
+          active={active}
+          frames={SHOPEE_ADDRESS_FRAMES}
         />
       ) : (
         <FallbackHubAddressMockup active={active} config={config} />
