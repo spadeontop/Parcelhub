@@ -7,6 +7,8 @@ import {
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useToast } from '../../context/ToastContext';
+import { useAuthSession } from '../../context/AuthSessionContext';
+import { authApi } from '../../services/authApi';
 import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
 import { KeyboardAwareModalContainer } from '../common/KeyboardAwareModalContainer';
 import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
@@ -23,16 +25,18 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   maskedEmail,
 }) => {
   const { showToast } = useToast();
+  const { authToken, syncSessionTokens } = useAuthSession();
 
   const [currentPassword, setCurrentPassword] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [verificationCode, setVerificationCode] = useState<string>('');
 
-  // Timer countdown
-  const [timerSeconds, setTimerSeconds] = useState<number>(299); // 04:59
+  // Timer countdown & loading states
+  const [timerSeconds, setTimerSeconds] = useState<number>(60);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
-  const [codeSent, setCodeSent] = useState<boolean>(false);
+  const [isSendingCode, setIsSendingCode] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const newPasswordRef = useRef<FloatingInputHandle | null>(null);
   const confirmPasswordRef = useRef<FloatingInputHandle | null>(null);
@@ -58,9 +62,10 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       setNewPassword('');
       setConfirmPassword('');
       setVerificationCode('');
-      setTimerSeconds(299);
+      setTimerSeconds(60);
       setIsTimerRunning(false);
-      setCodeSent(false);
+      setIsSendingCode(false);
+      setIsSubmitting(false);
     }
   }, [visible]);
 
@@ -88,14 +93,38 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const handleSendCode = () => {
-    setCodeSent(true);
-    setTimerSeconds(299);
-    setIsTimerRunning(true);
-    showToast(`Verification code sent to ${maskedEmail}!`);
+  const handleSendCode = async () => {
+    if (isSendingCode || (isTimerRunning && timerSeconds > 0)) {
+      return;
+    }
+    if (!authToken) {
+      showToast('Session expired. Please sign in again.');
+      return;
+    }
+
+    setIsSendingCode(true);
+    try {
+      const res = await authApi.sendChangePasswordOtp(authToken);
+      setTimerSeconds(res.retryAfterSeconds || 60);
+      setIsTimerRunning(true);
+      showToast(`Verification code sent to ${maskedEmail}!`);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to send verification code. Please try again.';
+      showToast(message);
+    } finally {
+      setIsSendingCode(false);
+    }
   };
 
-  const handleSaveChanges = () => {
+  const handleSaveChanges = async () => {
+    if (isSubmitting) {
+      return;
+    }
+    if (!authToken) {
+      showToast('Session expired. Please sign in again.');
+      return;
+    }
     if (!currentPassword) {
       showToast('Please enter your current password.');
       return;
@@ -104,17 +133,36 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       showToast('New password does not meet the security requirements.');
       return;
     }
+    if (newPassword === currentPassword) {
+      showToast('New password must be different from your current password.');
+      return;
+    }
     if (!isConfirmPasswordMatch) {
       showToast('New password and confirmation do not match.');
       return;
     }
-    if (!verificationCode || verificationCode.length < 6) {
+    if (!verificationCode || verificationCode.trim().length < 6) {
       showToast('Please enter the 6-digit verification code.');
       return;
     }
 
-    showToast('Password changed successfully!');
-    onClose();
+    setIsSubmitting(true);
+    try {
+      const res = await authApi.changePassword(authToken, {
+        currentPassword,
+        newPassword,
+        code: verificationCode.trim(),
+      });
+      syncSessionTokens(res.authToken, res.customer);
+      showToast(res.statusMessage || 'Password changed successfully!');
+      onClose();
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to change password. Please try again.';
+      showToast(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleDiscardChanges = () => {
@@ -247,21 +295,19 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                   onSubmitEditing={Keyboard.dismiss}
                   rightElement={
                     isTimerRunning && timerSeconds > 0 ? (
-                      <TouchableOpacity
-                        activeOpacity={0.7}
-                        onPress={handleSendCode}
-                      >
+                      <View>
                         <Text className="text-[12px] font-bold text-gray-500">
                           {formatCountdown(timerSeconds)}
                         </Text>
-                      </TouchableOpacity>
+                      </View>
                     ) : (
                       <TouchableOpacity
                         activeOpacity={0.7}
+                        disabled={isSendingCode}
                         onPress={handleSendCode}
                       >
                         <Text className="text-[12px] font-bold text-[#2563eb]">
-                          {ACTION_LABELS.sendCode}
+                          {isSendingCode ? 'Sending...' : ACTION_LABELS.sendCode}
                         </Text>
                       </TouchableOpacity>
                     )
@@ -301,16 +347,20 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 <View className="flex-row items-center gap-[10px] pt-1">
                   <TouchableOpacity
                     activeOpacity={0.8}
+                    disabled={isSubmitting}
                     onPress={handleSaveChanges}
-                    className="flex-1 h-[44px] bg-[#2563eb] rounded-[12px] items-center justify-center active:bg-blue-700"
+                    className={`flex-1 h-[44px] bg-[#2563eb] rounded-[12px] items-center justify-center active:bg-blue-700 ${
+                      isSubmitting ? 'opacity-60' : ''
+                    }`}
                   >
                     <Text className="text-[14px] font-bold text-white">
-                      {ACTION_LABELS.saveChanges}
+                      {isSubmitting ? 'Saving...' : ACTION_LABELS.saveChanges}
                     </Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.8}
+                    disabled={isSubmitting}
                     onPress={handleDiscardChanges}
                     className="flex-1 h-[44px] bg-white border border-[#cbd5e1] rounded-[12px] items-center justify-center active:bg-slate-50"
                   >
