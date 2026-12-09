@@ -277,6 +277,66 @@ export const SHOPEE_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
   },
 ];
 
+export const LAZADA_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/lazada/step1-account.webp'),
+    label: '1 / 7 · Tap Settings',
+    focusX: 0.9,
+    focusY: 0.08,
+    zoom: 1.15,
+    box: { x: 0.9, y: 0.06, w: 0.085, h: 0.036 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step2-settings.webp'),
+    label: '2 / 7 · Tap Address Book',
+    focusX: 0.5,
+    focusY: 0.24,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.215, w: 0.94, h: 0.06 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step3-addresses.webp'),
+    label: '3 / 7 · Tap + Add address',
+    focusX: 0.5,
+    focusY: 0.16,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.118, w: 0.94, h: 0.08 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step4-add-form.webp'),
+    label: '4 / 7 · Enter Street/Building',
+    focusX: 0.5,
+    focusY: 0.32,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.3, w: 0.94, h: 0.046 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step5-search-pick.webp'),
+    label: '5 / 7 · Pick ParcelHub',
+    focusX: 0.5,
+    focusY: 0.38,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.352, w: 0.94, h: 0.064 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step5-search-pick.webp'),
+    label: '6 / 7 · Tap Save',
+    focusX: 0.5,
+    focusY: 0.92,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.935, w: 0.94, h: 0.05 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step6-saved.webp'),
+    label: '7 / 7 · Hub address saved!',
+    focusX: 0.5,
+    focusY: 0.4,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.365, w: 0.94, h: 0.072 },
+    isDone: true,
+  },
+];
+
 export const SHOPEE_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   {
     source: require('../../../../assets/onboarding/shopee/receipt1-profile.webp'),
