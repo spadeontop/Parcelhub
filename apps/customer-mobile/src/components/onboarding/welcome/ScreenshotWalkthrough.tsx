@@ -33,12 +33,14 @@ export interface WalkthroughFrame {
   };
   readonly isSearchTyping?: boolean;
   readonly isQuickFillTyping?: boolean;
+  readonly isLazadaStreetTyping?: boolean;
   readonly isDone?: boolean;
   readonly isScreenshot?: boolean;
 }
 
 const SEARCH_QUERY = "Lily's Catering Hub, Yati, Liloan";
 const QUICKFILL_QUERY = "Lily's Catering Hub, Yati, Liloan, Cebu, 6002";
+const LAZADA_STREET_QUERY = "Lily's Catering Service Central Nautical Highway";
 
 const TypingText = React.memo(function TypingText({
   active,
@@ -309,6 +311,7 @@ export const LAZADA_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
     focusY: 0.28,
     zoom: 1.0,
     box: { x: 0.03, y: 0.262, w: 0.94, h: 0.048 },
+    isLazadaStreetTyping: true,
   },
   {
     source: require('../../../../assets/onboarding/lazada/step5-search-pick.webp'),
@@ -415,7 +418,13 @@ function getTapCenter(frame: WalkthroughFrame) {
 function getFrameDurationMs(frame: WalkthroughFrame): number {
   if (frame.isScreenshot) return 2800;
   if (frame.isDone) return 2800;
-  if (frame.isSearchTyping || frame.isQuickFillTyping) return 3800;
+  if (
+    frame.isSearchTyping ||
+    frame.isQuickFillTyping ||
+    frame.isLazadaStreetTyping
+  ) {
+    return 3800;
+  }
   return 3200;
 }
 
@@ -689,6 +698,26 @@ export function ScreenshotWalkthrough({
                 active={active}
                 text={QUICKFILL_QUERY}
                 placeholder="Paste or input the information..."
+                style={styles.quickFillTypingText}
+              />
+            </View>
+          ) : frame.isLazadaStreetTyping ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.quickFillInputMask,
+                {
+                  left: IMG_W * 0.04,
+                  top: IMG_H * 0.267,
+                  width: IMG_W * 0.92,
+                  height: IMG_H * 0.038,
+                },
+              ]}
+            >
+              <TypingText
+                active={active}
+                text={LAZADA_STREET_QUERY}
+                placeholder="Street/Building Name"
                 style={styles.quickFillTypingText}
               />
             </View>
