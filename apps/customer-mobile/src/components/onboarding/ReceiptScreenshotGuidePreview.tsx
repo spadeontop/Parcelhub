@@ -14,8 +14,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { MOTION_EASING } from '../common/motion';
 
-const SAMPLE_GOOD_IMAGE = require('../../../assets/onboarding/receipt-sample-good.webp');
-const SAMPLE_BAD_IMAGE = require('../../../assets/onboarding/receipt-sample-bad.webp');
+const TIKTOK_GOOD_IMAGE = require('../../../assets/onboarding/receipt-sample-good.webp');
+const TIKTOK_BAD_IMAGE = require('../../../assets/onboarding/receipt-sample-bad.webp');
+const SHOPEE_GOOD_IMAGE = require('../../../assets/onboarding/receipt-sample-shopee-good.webp');
+const SHOPEE_BAD_IMAGE = require('../../../assets/onboarding/receipt-sample-shopee-bad.webp');
+const LAZADA_GOOD_IMAGE = require('../../../assets/onboarding/receipt-sample-lazada-good.webp');
+const LAZADA_BAD_IMAGE = require('../../../assets/onboarding/receipt-sample-lazada-bad.webp');
 
 export type ReceiptGuideProvider = 'shopee' | 'tiktok' | 'lazada';
 
@@ -37,20 +41,20 @@ const PROVIDER_GUIDES: readonly ProviderGuide[] = [
   {
     key: 'shopee',
     label: 'Shopee',
-    goodImage: SAMPLE_GOOD_IMAGE,
-    badImage: SAMPLE_BAD_IMAGE,
+    goodImage: SHOPEE_GOOD_IMAGE,
+    badImage: SHOPEE_BAD_IMAGE,
   },
   {
     key: 'tiktok',
     label: 'TikTok',
-    goodImage: SAMPLE_GOOD_IMAGE,
-    badImage: SAMPLE_BAD_IMAGE,
+    goodImage: TIKTOK_GOOD_IMAGE,
+    badImage: TIKTOK_BAD_IMAGE,
   },
   {
     key: 'lazada',
     label: 'Lazada',
-    goodImage: SAMPLE_GOOD_IMAGE,
-    badImage: SAMPLE_BAD_IMAGE,
+    goodImage: LAZADA_GOOD_IMAGE,
+    badImage: LAZADA_BAD_IMAGE,
   },
 ];
 
