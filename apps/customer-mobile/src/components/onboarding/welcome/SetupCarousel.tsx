@@ -1,4 +1,11 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import {
   Pressable,
   StatusBar,
@@ -10,18 +17,14 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, {
-  cancelAnimation,
   Easing,
   FadeInRight,
   FadeOutRight,
   interpolateColor,
-  scrollTo,
-  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -93,8 +96,16 @@ export const SetupCarousel = forwardRef<
   }, [activeApp, guidedApps]);
 
   const scrollX = useSharedValue(0);
-  const animScrollX = useSharedValue(0);
-  const isAnimatingScroll = useSharedValue(false);
+  const pendingIndexTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingIndexTimer = useCallback(() => {
+    if (pendingIndexTimerRef.current) {
+      clearTimeout(pendingIndexTimerRef.current);
+      pendingIndexTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearPendingIndexTimer, [clearPendingIndexTimer]);
 
   const isLastSlide = activeIndex === SETUP_SLIDES.length - 1;
   const isBrandTheme = SETUP_SLIDES[activeIndex]?.theme === 'brand';
@@ -134,48 +145,45 @@ export const SetupCarousel = forwardRef<
     };
   });
 
-  useAnimatedReaction(
-    () => animScrollX.value,
-    (x) => {
-      if (isAnimatingScroll.value) {
-        scrollTo(listRef, x, 0, false);
-      }
-    }
-  );
-
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollX.value = event.contentOffset.x;
     },
-    onBeginDrag: () => {
-      isAnimatingScroll.value = false;
-      cancelAnimation(animScrollX);
-    },
   });
 
-  const goToIndex = (nextIndex: number) => {
-    const clamped = Math.max(0, Math.min(SETUP_SLIDES.length - 1, nextIndex));
-    setActiveIndex(clamped);
-    if (width <= 0) return;
-
-    animScrollX.value = scrollX.value;
-    isAnimatingScroll.value = true;
-    animScrollX.value = withTiming(
-      clamped * width,
-      { duration: 540, easing: Easing.inOut(Easing.cubic) },
-      () => {
-        isAnimatingScroll.value = false;
+  const goToIndex = useCallback(
+    (nextIndex: number) => {
+      const clamped = Math.max(0, Math.min(SETUP_SLIDES.length - 1, nextIndex));
+      clearPendingIndexTimer();
+      if (width <= 0) {
+        setActiveIndex(clamped);
+        return;
       }
-    );
-  };
 
-  const handleMomentumEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (width <= 0) return;
-    const nextIndex = Math.round(event.nativeEvent.contentOffset.x / width);
-    if (nextIndex >= 0 && nextIndex < SETUP_SLIDES.length) {
-      setActiveIndex(nextIndex);
-    }
-  };
+      listRef.current?.scrollToOffset({
+        offset: clamped * width,
+        animated: true,
+      });
+
+      pendingIndexTimerRef.current = setTimeout(() => {
+        pendingIndexTimerRef.current = null;
+        setActiveIndex(clamped);
+      }, 380);
+    },
+    [clearPendingIndexTimer, listRef, width]
+  );
+
+  const handleMomentumEnd = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      clearPendingIndexTimer();
+      if (width <= 0) return;
+      const nextIndex = Math.round(event.nativeEvent.contentOffset.x / width);
+      if (nextIndex >= 0 && nextIndex < SETUP_SLIDES.length) {
+        setActiveIndex(nextIndex);
+      }
+    },
+    [clearPendingIndexTimer, width]
+  );
 
   const handleBackPress = () => {
     if (activeIndex > 0) {
@@ -243,6 +251,7 @@ export const SetupCarousel = forwardRef<
         bounces={false}
         scrollEventThrottle={16}
         onScroll={onScroll}
+        onScrollBeginDrag={clearPendingIndexTimer}
         onMomentumScrollEnd={handleMomentumEnd}
         getItemLayout={(_, index) => ({
           length: width,

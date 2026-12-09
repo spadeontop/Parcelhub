@@ -565,15 +565,19 @@ export function ScreenshotWalkthrough({
     <View style={styles.wrap}>
       <View style={styles.viewport}>
         <Animated.View style={[styles.canvas, cameraStyle]}>
-          {frames.map((item, idx) => (
-            <Image
-              key={item.label}
-              source={item.source}
-              fadeDuration={0}
-              style={[styles.image, { opacity: idx === stepIndex ? 1 : 0 }]}
-              resizeMode="cover"
-            />
-          ))}
+          {frames.map((item, idx) => {
+            const nextIndex = (stepIndex + 1) % frames.length;
+            if (idx !== stepIndex && idx !== nextIndex) return null;
+            return (
+              <Image
+                key={item.label}
+                source={item.source}
+                fadeDuration={0}
+                style={[styles.image, { opacity: idx === stepIndex ? 1 : 0 }]}
+                resizeMode="cover"
+              />
+            );
+          })}
 
           {frame.isSearchTyping ? (
             <>
