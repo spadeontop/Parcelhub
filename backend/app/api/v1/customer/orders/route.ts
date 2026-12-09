@@ -69,7 +69,8 @@ export async function GET(request: NextRequest) {
     const customerId = auth.session.userId;
     const baseAccountWhere = and(
       eq(orders.customerId, customerId),
-      ne(orders.status, "PENDING_INITIALIZATION")
+      ne(orders.status, "PENDING_INITIALIZATION"),
+      ne(orders.productName, "")
     );
 
     const statusCountsQuery = db
@@ -109,7 +110,7 @@ export async function GET(request: NextRequest) {
 
       return await db.query.orders.findMany({
         where: statusFilter
-          ? and(eq(orders.customerId, customerId), eq(orders.status, statusFilter))
+          ? and(baseAccountWhere, eq(orders.status, statusFilter))
           : baseAccountWhere,
         orderBy: [desc(orders.timestamp)],
         limit,

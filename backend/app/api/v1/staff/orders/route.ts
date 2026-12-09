@@ -54,7 +54,10 @@ export async function GET(request: NextRequest) {
 
     const { limit, offset } = parsePagination(searchParams, 20, 20);
 
-    const conditions = [ne(orders.status, "PENDING_INITIALIZATION")];
+    const conditions = [
+      ne(orders.status, "PENDING_INITIALIZATION"),
+      ne(orders.productName, ""),
+    ];
     if (statusFilter) {
       conditions.push(eq(orders.status, statusFilter));
     }
