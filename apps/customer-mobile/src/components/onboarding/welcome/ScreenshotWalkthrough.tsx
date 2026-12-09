@@ -160,6 +160,43 @@ export const TIKTOK_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   },
 ];
 
+export const SHOPEE_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt1-profile.webp'),
+    label: '1 / 4 · Tap To Receive',
+    focusX: 0.62,
+    focusY: 0.37,
+    zoom: 1.08,
+    box: { x: 0.54, y: 0.335, w: 0.17, h: 0.068 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt2-toreceive.webp'),
+    label: '2 / 4 · Open your order',
+    focusX: 0.5,
+    focusY: 0.71,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.585, w: 0.94, h: 0.255 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt3-details.webp'),
+    label: '3 / 4 · Tracking number ready!',
+    focusX: 0.5,
+    focusY: 0.26,
+    zoom: 1.05,
+    box: { x: 0.03, y: 0.232, w: 0.94, h: 0.055 },
+    isDone: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt3-details.webp'),
+    label: '4 / 4 · Screenshot receipt',
+    focusX: 0.5,
+    focusY: 0.36,
+    zoom: 0.78,
+    box: { x: 0.03, y: 0.232, w: 0.94, h: 0.055 },
+    isScreenshot: true,
+  },
+];
+
 const VIEW_W = Math.min(Dimensions.get('window').width - 40, 348);
 const VIEW_H = 244;
 const IMG_W = VIEW_W;
