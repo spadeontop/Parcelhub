@@ -33,12 +33,14 @@ export interface WalkthroughFrame {
   };
   readonly isSearchTyping?: boolean;
   readonly isQuickFillTyping?: boolean;
+  readonly isLazadaStreetTyping?: boolean;
   readonly isDone?: boolean;
   readonly isScreenshot?: boolean;
 }
 
 const SEARCH_QUERY = "Lily's Catering Hub, Yati, Liloan";
 const QUICKFILL_QUERY = "Lily's Catering Hub, Yati, Liloan, Cebu, 6002";
+const LAZADA_STREET_QUERY = "Lily's Catering Service Central Nautical Highway";
 
 const TypingText = React.memo(function TypingText({
   active,
@@ -277,6 +279,112 @@ export const SHOPEE_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
   },
 ];
 
+export const LAZADA_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/lazada/step1-account.webp'),
+    label: '1 / 7 · Tap Settings',
+    focusX: 0.9,
+    focusY: 0.05,
+    zoom: 1.15,
+    box: { x: 0.9, y: 0.01, w: 0.085, h: 0.036 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step2-settings.webp'),
+    label: '2 / 7 · Tap Address Book',
+    focusX: 0.5,
+    focusY: 0.2,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.173, w: 0.94, h: 0.062 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step3-addresses.webp'),
+    label: '3 / 7 · Tap + Add address',
+    focusX: 0.5,
+    focusY: 0.12,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.071, w: 0.94, h: 0.084 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step4-add-form.webp'),
+    label: '4 / 7 · Enter Street/Building',
+    focusX: 0.5,
+    focusY: 0.28,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.262, w: 0.94, h: 0.048 },
+    isLazadaStreetTyping: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step5-search-pick.webp'),
+    label: '5 / 7 · Pick ParcelHub',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.317, w: 0.94, h: 0.067 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step5-search-pick.webp'),
+    label: '6 / 7 · Tap Save',
+    focusX: 0.5,
+    focusY: 0.92,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.932, w: 0.94, h: 0.052 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step6-saved.webp'),
+    label: '7 / 7 · Hub address saved!',
+    focusX: 0.5,
+    focusY: 0.37,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.331, w: 0.94, h: 0.076 },
+    isDone: true,
+  },
+];
+
+export const LAZADA_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt1-account.webp'),
+    label: '1 / 5 · Tap To Receive',
+    focusX: 0.5,
+    focusY: 0.44,
+    zoom: 1.05,
+    box: { x: 0.41, y: 0.415, w: 0.18, h: 0.068 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt2-toreceive.webp'),
+    label: '2 / 5 · Open your order',
+    focusX: 0.5,
+    focusY: 0.28,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.115, w: 0.94, h: 0.32 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt3-order-details.webp'),
+    label: '3 / 5 · Tap Delivery Details',
+    focusX: 0.5,
+    focusY: 0.14,
+    zoom: 1.08,
+    box: { x: 0.06, y: 0.132, w: 0.34, h: 0.032 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt4-delivery-detail.webp'),
+    label: '4 / 5 · Tracking number ready!',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 1.05,
+    box: { x: 0.03, y: 0.335, w: 0.94, h: 0.042 },
+    isDone: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt4-delivery-detail.webp'),
+    label: '5 / 5 · Screenshot receipt',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 0.78,
+    box: { x: 0.03, y: 0.335, w: 0.94, h: 0.042 },
+    isScreenshot: true,
+  },
+];
+
 export const SHOPEE_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   {
     source: require('../../../../assets/onboarding/shopee/receipt1-profile.webp'),
@@ -355,7 +463,13 @@ function getTapCenter(frame: WalkthroughFrame) {
 function getFrameDurationMs(frame: WalkthroughFrame): number {
   if (frame.isScreenshot) return 2800;
   if (frame.isDone) return 2800;
-  if (frame.isSearchTyping || frame.isQuickFillTyping) return 3800;
+  if (
+    frame.isSearchTyping ||
+    frame.isQuickFillTyping ||
+    frame.isLazadaStreetTyping
+  ) {
+    return 3800;
+  }
   return 3200;
 }
 
@@ -629,6 +743,26 @@ export function ScreenshotWalkthrough({
                 active={active}
                 text={QUICKFILL_QUERY}
                 placeholder="Paste or input the information..."
+                style={styles.quickFillTypingText}
+              />
+            </View>
+          ) : frame.isLazadaStreetTyping ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.quickFillInputMask,
+                {
+                  left: IMG_W * 0.04,
+                  top: IMG_H * 0.267,
+                  width: IMG_W * 0.92,
+                  height: IMG_H * 0.038,
+                },
+              ]}
+            >
+              <TypingText
+                active={active}
+                text={LAZADA_STREET_QUERY}
+                placeholder="Street/Building Name"
                 style={styles.quickFillTypingText}
               />
             </View>
