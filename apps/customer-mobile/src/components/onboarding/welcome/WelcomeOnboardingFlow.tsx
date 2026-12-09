@@ -67,7 +67,7 @@ export const WelcomeOnboardingFlow = forwardRef<
   WelcomeOnboardingFlowHandle,
   WelcomeOnboardingFlowProps
 >(function WelcomeOnboardingFlow(
-  { initialShopApp, onComplete, onSkip },
+  { initialShopApp, initialShopApps, onComplete, onSkip },
   ref
 ) {
   const { width } = useWindowDimensions();
@@ -77,9 +77,12 @@ export const WelcomeOnboardingFlow = forwardRef<
 
   const [phase, setPhase] = useState<'welcome' | 'setup'>('welcome');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [selectedShopApps, setSelectedShopApps] = useState<ShopAppId[]>(
-    initialShopApp ? [initialShopApp] : []
-  );
+  const [selectedShopApps, setSelectedShopApps] = useState<ShopAppId[]>(() => {
+    if (initialShopApps && initialShopApps.length > 0) {
+      return [...initialShopApps];
+    }
+    return initialShopApp ? [initialShopApp] : [];
+  });
 
   const guidedShopApps = useMemo(
     () => extractGuidedShopApps(selectedShopApps),
