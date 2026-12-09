@@ -10,16 +10,11 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, {
-  cancelAnimation,
-  Easing,
   interpolateColor,
-  scrollTo,
-  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
@@ -84,30 +79,15 @@ export const WelcomeOnboardingFlow = forwardRef<
   );
 
   const scrollX = useSharedValue(0);
-  const animScrollX = useSharedValue(0);
-  const isAnimatingScroll = useSharedValue(false);
 
   const isLastSlide = activeIndex === WELCOME_SLIDES.length - 1;
   const activeSlide = WELCOME_SLIDES[activeIndex];
   const isBrandTheme =
     activeSlide.kind === 'story' && activeSlide.theme === 'brand';
 
-  useAnimatedReaction(
-    () => animScrollX.value,
-    (x) => {
-      if (isAnimatingScroll.value) {
-        scrollTo(listRef, x, 0, false);
-      }
-    }
-  );
-
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollX.value = event.contentOffset.x;
-    },
-    onBeginDrag: () => {
-      isAnimatingScroll.value = false;
-      cancelAnimation(animScrollX);
     },
   });
 
@@ -160,15 +140,10 @@ export const WelcomeOnboardingFlow = forwardRef<
     setActiveIndex(clamped);
     if (width <= 0) return;
 
-    animScrollX.value = scrollX.value;
-    isAnimatingScroll.value = true;
-    animScrollX.value = withTiming(
-      clamped * width,
-      { duration: 540, easing: Easing.inOut(Easing.cubic) },
-      () => {
-        isAnimatingScroll.value = false;
-      }
-    );
+    listRef.current?.scrollToOffset({
+      offset: clamped * width,
+      animated: true,
+    });
   };
 
   const handleMomentumEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
