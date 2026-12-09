@@ -4,10 +4,12 @@ import {
   Text,
   TouchableOpacity,
   Keyboard,
+  ActivityIndicator,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useAuthSession } from '../../context/AuthSessionContext';
 import { useToast } from '../../context/ToastContext';
+import { customerApi } from '../../services/customerApi';
 import { FloatingInput, type FloatingInputHandle } from '../common/FloatingInput';
 import { KeyboardAwareModalContainer } from '../common/KeyboardAwareModalContainer';
 import { ACTION_LABELS, FIELD_LABELS } from '../../constants/terminology';
@@ -24,7 +26,7 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
   onClose,
   maskedEmail,
 }) => {
-  const { customer } = useAuthSession();
+  const { customer, authToken, refetchProfile } = useAuthSession();
   const { showToast } = useToast();
 
   const [firstName, setFirstName] = useState<string>(customer?.firstName || '');
@@ -32,9 +34,10 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
   const [lastName, setLastName] = useState<string>(customer?.lastName || '');
   const [phoneNumber, setPhoneNumber] = useState<string>(customer?.phoneNumber || '');
   const [verificationCode, setVerificationCode] = useState<string>('');
-  const [timerSeconds, setTimerSeconds] = useState<number>(299); // 04:59
+  const [timerSeconds, setTimerSeconds] = useState<number>(60);
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
-  const [codeSent, setCodeSent] = useState<boolean>(false);
+  const [isSendingCode, setIsSendingCode] = useState<boolean>(false);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const middleInitialRef = useRef<FloatingInputHandle | null>(null);
   const lastNameRef = useRef<FloatingInputHandle | null>(null);
@@ -49,9 +52,10 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
       setLastName(customer?.lastName || '');
       setPhoneNumber(customer?.phoneNumber || '');
       setVerificationCode('');
-      setTimerSeconds(299);
+      setTimerSeconds(60);
       setIsTimerRunning(false);
-      setCodeSent(false);
+      setIsSendingCode(false);
+      setIsSaving(false);
     }
   }, [visible, customer]);
 
@@ -80,25 +84,78 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const handleSendCode = () => {
-    setCodeSent(true);
-    setTimerSeconds(299);
-    setIsTimerRunning(true);
-    showToast(`Verification code sent to ${maskedEmail}!`);
+  const handleSendCode = async () => {
+    if (isSendingCode || (isTimerRunning && timerSeconds > 0)) return;
+    if (!authToken) {
+      showToast('Session expired. Please sign in again.');
+      return;
+    }
+
+    setIsSendingCode(true);
+    try {
+      const res = await customerApi.sendUpdateProfileOtp(authToken);
+      const cooldown = res.retryAfterSeconds > 0 ? res.retryAfterSeconds : 60;
+      setTimerSeconds(cooldown);
+      setIsTimerRunning(true);
+      showToast(`Verification code sent to ${maskedEmail}!`);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Unable to send verification code. Please try again.';
+      showToast(message);
+    } finally {
+      setIsSendingCode(false);
+    }
   };
 
-  const handleSaveChanges = () => {
-    if (!firstName.trim() || !lastName.trim()) {
+  const handleSaveChanges = async () => {
+    if (isSaving) return;
+
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+    const trimmedMiddle = middleInitial.trim();
+    const trimmedPhone = phoneNumber.trim();
+    const trimmedCode = verificationCode.trim();
+
+    if (!trimmedFirst || !trimmedLast) {
       showToast('First and last name cannot be empty.');
       return;
     }
-    if (!verificationCode || verificationCode.length < 6) {
+    if (!trimmedPhone) {
+      showToast('Phone number cannot be empty.');
+      return;
+    }
+    if (!trimmedCode || trimmedCode.length < 6) {
       showToast('Please enter the 6-digit verification code.');
       return;
     }
+    if (!authToken) {
+      showToast('Session expired. Please sign in again.');
+      return;
+    }
 
-    showToast('Profile updates are not yet available in this version.');
-    onClose();
+    setIsSaving(true);
+    try {
+      await customerApi.updateProfile(authToken, {
+        firstName: trimmedFirst,
+        lastName: trimmedLast,
+        middleInitial: trimmedMiddle || null,
+        phoneNumber: trimmedPhone,
+        code: trimmedCode,
+      });
+      await refetchProfile().catch(() => {});
+      showToast('Contact details updated successfully.');
+      onClose();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Unable to update contact details. Please try again.';
+      showToast(message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDiscardChanges = () => {
@@ -208,19 +265,17 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
           returnKeyType="done"
           onSubmitEditing={Keyboard.dismiss}
                   rightElement={
-                    isTimerRunning && timerSeconds > 0 ? (
-                      <TouchableOpacity
-                        activeOpacity={0.7}
-                        onPress={handleSendCode}
-                      >
-                        <Text className="text-[12px] font-bold text-gray-500">
-                          {formatCountdown(timerSeconds)}
-                        </Text>
-                      </TouchableOpacity>
+                    isSendingCode ? (
+                      <ActivityIndicator size="small" color="#2563eb" />
+                    ) : isTimerRunning && timerSeconds > 0 ? (
+                      <Text className="text-[12px] font-bold text-gray-500">
+                        {formatCountdown(timerSeconds)}
+                      </Text>
                     ) : (
                       <TouchableOpacity
                         activeOpacity={0.7}
                         onPress={handleSendCode}
+                        disabled={isSaving}
                       >
                         <Text className="text-[12px] font-bold text-[#2563eb]">
                           {ACTION_LABELS.sendCode}
@@ -264,16 +319,22 @@ export const EditContactModal: React.FC<EditContactModalProps> = ({
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={handleSaveChanges}
-                    className="flex-1 h-[44px] bg-[#2563eb] rounded-[12px] items-center justify-center active:bg-blue-700"
+                    disabled={isSaving}
+                    className={`flex-1 h-[44px] bg-[#2563eb] rounded-[12px] items-center justify-center active:bg-blue-700 ${isSaving ? 'opacity-60' : ''}`}
                   >
-                    <Text className="text-[14px] font-bold text-white">
-                      {ACTION_LABELS.saveChanges}
-                    </Text>
+                    {isSaving ? (
+                      <ActivityIndicator size="small" color="#ffffff" />
+                    ) : (
+                      <Text className="text-[14px] font-bold text-white">
+                        {ACTION_LABELS.saveChanges}
+                      </Text>
+                    )}
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={handleDiscardChanges}
+                    disabled={isSaving}
                     className="flex-1 h-[44px] bg-white border border-[#cbd5e1] rounded-[12px] items-center justify-center active:bg-slate-50"
                   >
                     <Text className="text-[14px] font-bold text-[#334155]">

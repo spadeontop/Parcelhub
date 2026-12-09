@@ -51,8 +51,10 @@ export type CustomerApiRoutes =
   // App Lifecycle / Session Resume (Silent MPIN Token Renewal)
   | readonly ["POST", "/api/v1/customer/refresh"]
 
-  // Screen: ProfileScreen & App Header (Customer Profile Overview & Account Deletion)
+  // Screen: ProfileScreen & App Header (Customer Profile Overview, Edit & Account Deletion)
   | readonly ["GET", "/api/v1/customer/profile"]
+  | readonly ["POST", "/api/v1/customer/profile/send-otp"]
+  | readonly ["PATCH", "/api/v1/customer/profile"]
   | readonly ["POST", "/api/v1/customer/account/delete/send-otp"]
   | readonly ["POST", "/api/v1/customer/account/delete/verify-otp"]
   | readonly ["POST", "/api/v1/customer/account/delete"]

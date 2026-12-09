@@ -45,6 +45,13 @@ export function getOtpTemplateMeta(purpose: EmailVerificationPurpose): {
         heading: "Confirm email change",
         instruction: "Use the 6-digit verification code below to verify your new email address.",
       };
+    case "UPDATE_PROFILE":
+      return {
+        subject: "ParcelHub contact details update code",
+        heading: "Confirm contact details update",
+        instruction:
+          "Use the 6-digit verification code below to confirm updates to your ParcelHub contact details.",
+      };
     case "ACCOUNT_DELETION":
       return {
         subject: "ParcelHub account deletion code",

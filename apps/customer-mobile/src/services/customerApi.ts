@@ -7,6 +7,9 @@ import {
   CustomerDeleteAccountVerifyOtpReq,
   CustomerDeleteAccountVerifyOtpRes,
   CustomerProfileRes,
+  CustomerProfileSendOtpRes,
+  CustomerProfileUpdateReq,
+  CustomerProfileUpdateRes,
 } from '../types/api';
 
 export const customerApi = {
@@ -19,6 +22,46 @@ export const customerApi = {
       method: 'GET',
       token: authToken,
     });
+
+    if (res?.customer) {
+      await v1Storage.setCustomerProfile(res.customer);
+    }
+
+    return res;
+  },
+
+  /**
+   * POST /api/v1/customer/profile/send-otp
+   * Emails a 6-digit verification code to confirm contact detail updates.
+   */
+  async sendUpdateProfileOtp(
+    authToken: string
+  ): Promise<CustomerProfileSendOtpRes> {
+    return v1Fetch<CustomerProfileSendOtpRes>(
+      '/api/v1/customer/profile/send-otp',
+      {
+        method: 'POST',
+        token: authToken,
+      }
+    );
+  },
+
+  /**
+   * PATCH /api/v1/customer/profile
+   * Updates authenticated customer's name and phone number after email OTP verification.
+   */
+  async updateProfile(
+    authToken: string,
+    payload: CustomerProfileUpdateReq
+  ): Promise<CustomerProfileUpdateRes> {
+    const res = await v1Fetch<CustomerProfileUpdateRes>(
+      '/api/v1/customer/profile',
+      {
+        method: 'PATCH',
+        token: authToken,
+        body: JSON.stringify(payload),
+      }
+    );
 
     if (res?.customer) {
       await v1Storage.setCustomerProfile(res.customer);

@@ -194,7 +194,7 @@ export async function sendOtpEmail(params: {
 export async function sendSecurityAlertEmail(params: {
   to: string;
   firstName?: string | null;
-  credentialChanged: "password" | "MPIN";
+  credentialChanged: "password" | "MPIN" | "contact details";
 }): Promise<void> {
   const rendered = renderSecurityAlertEmailTemplate({
     firstName: params.firstName,
