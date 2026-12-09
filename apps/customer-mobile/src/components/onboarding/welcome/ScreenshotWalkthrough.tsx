@@ -32,11 +32,59 @@ export interface WalkthroughFrame {
     readonly h: number;
   };
   readonly isSearchTyping?: boolean;
+  readonly isQuickFillTyping?: boolean;
   readonly isDone?: boolean;
   readonly isScreenshot?: boolean;
 }
 
 const SEARCH_QUERY = "Lily's Catering Hub, Yati, Liloan";
+const QUICKFILL_QUERY = "Lily's Catering Hub, Yati, Liloan, Cebu, 6002";
+
+const TypingText = React.memo(function TypingText({
+  active,
+  text,
+  placeholder,
+  style,
+}: {
+  readonly active: boolean;
+  readonly text: string;
+  readonly placeholder: string;
+  readonly style: object;
+}) {
+  const [typedChars, setTypedChars] = useState(0);
+
+  useEffect(() => {
+    if (!active) {
+      setTypedChars(0);
+      return;
+    }
+
+    setTypedChars(0);
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const startTimer = setTimeout(() => {
+      intervalId = setInterval(() => {
+        setTypedChars((prev) => {
+          if (prev >= text.length) {
+            if (intervalId) clearInterval(intervalId);
+            return prev;
+          }
+          return Math.min(text.length, prev + 2);
+        });
+      }, 80);
+    }, 1150);
+
+    return () => {
+      clearTimeout(startTimer);
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [active, text]);
+
+  return (
+    <Text numberOfLines={2} style={style}>
+      {typedChars === 0 ? placeholder : `${text.slice(0, typedChars)}|`}
+    </Text>
+  );
+});
 
 export const TIKTOK_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
   {
@@ -160,6 +208,112 @@ export const TIKTOK_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   },
 ];
 
+export const SHOPEE_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/shopee/step1-profile.webp'),
+    label: '1 / 8 · Tap Settings',
+    focusX: 0.72,
+    focusY: 0.08,
+    zoom: 1.15,
+    box: { x: 0.67, y: 0.044, w: 0.1, h: 0.046 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step2-settings.webp'),
+    label: '2 / 8 · Tap My Addresses',
+    focusX: 0.5,
+    focusY: 0.22,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.2, w: 0.96, h: 0.056 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step3-addresses.webp'),
+    label: '3 / 8 · Tap + Add a new address',
+    focusX: 0.5,
+    focusY: 0.91,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.922, w: 0.94, h: 0.05 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step4-new-address.webp'),
+    label: '4 / 8 · Paste hub address',
+    focusX: 0.5,
+    focusY: 0.22,
+    zoom: 1.0,
+    box: { x: 0.05, y: 0.19, w: 0.9, h: 0.062 },
+    isQuickFillTyping: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step5-quickfill.webp'),
+    label: '5 / 8 · Tap Fill',
+    focusX: 0.78,
+    focusY: 0.24,
+    zoom: 1.1,
+    box: { x: 0.79, y: 0.25, w: 0.14, h: 0.028 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step6-filled.webp'),
+    label: '6 / 8 · Enter name & phone',
+    focusX: 0.5,
+    focusY: 0.42,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.355, w: 0.94, h: 0.118 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step7-submit.webp'),
+    label: '7 / 8 · Tap Submit',
+    focusX: 0.5,
+    focusY: 0.91,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.922, w: 0.96, h: 0.052 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step8-saved.webp'),
+    label: '8 / 8 · Hub address saved!',
+    focusX: 0.5,
+    focusY: 0.32,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.282, w: 0.96, h: 0.095 },
+    isDone: true,
+  },
+];
+
+export const SHOPEE_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt1-profile.webp'),
+    label: '1 / 4 · Tap To Receive',
+    focusX: 0.62,
+    focusY: 0.37,
+    zoom: 1.08,
+    box: { x: 0.54, y: 0.335, w: 0.17, h: 0.068 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt2-toreceive.webp'),
+    label: '2 / 4 · Open your order',
+    focusX: 0.5,
+    focusY: 0.71,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.585, w: 0.94, h: 0.255 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt3-details.webp'),
+    label: '3 / 4 · Tracking number ready!',
+    focusX: 0.5,
+    focusY: 0.26,
+    zoom: 1.05,
+    box: { x: 0.03, y: 0.232, w: 0.94, h: 0.055 },
+    isDone: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt3-details.webp'),
+    label: '4 / 4 · Screenshot receipt',
+    focusX: 0.5,
+    focusY: 0.36,
+    zoom: 0.78,
+    box: { x: 0.03, y: 0.232, w: 0.94, h: 0.055 },
+    isScreenshot: true,
+  },
+];
+
 const VIEW_W = Math.min(Dimensions.get('window').width - 40, 348);
 const VIEW_H = 244;
 const IMG_W = VIEW_W;
@@ -201,7 +355,7 @@ function getTapCenter(frame: WalkthroughFrame) {
 function getFrameDurationMs(frame: WalkthroughFrame): number {
   if (frame.isScreenshot) return 2800;
   if (frame.isDone) return 2800;
-  if (frame.isSearchTyping) return 3800;
+  if (frame.isSearchTyping || frame.isQuickFillTyping) return 3800;
   return 3200;
 }
 
@@ -213,7 +367,6 @@ export function ScreenshotWalkthrough({
   readonly frames: readonly WalkthroughFrame[];
 }) {
   const [stepIndex, setStepIndex] = useState(0);
-  const [typedChars, setTypedChars] = useState(0);
   const firstFrame = frames[0];
   const firstCam = computeCameraTransform(
     firstFrame.focusX,
@@ -268,33 +421,6 @@ export function ScreenshotWalkthrough({
       false
     );
   }, [active, totalLoopMs, loopProg]);
-
-  useEffect(() => {
-    const current = frames[stepIndex];
-    if (!active || !current?.isSearchTyping) {
-      setTypedChars(0);
-      return;
-    }
-
-    setTypedChars(0);
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-    const startTimer = setTimeout(() => {
-      intervalId = setInterval(() => {
-        setTypedChars((prev) => {
-          if (prev >= SEARCH_QUERY.length) {
-            if (intervalId) clearInterval(intervalId);
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 55);
-    }, 1250);
-
-    return () => {
-      clearTimeout(startTimer);
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [active, stepIndex, frames]);
 
   useEffect(() => {
     const frame = frames[stepIndex] ?? frames[0];
@@ -463,11 +589,12 @@ export function ScreenshotWalkthrough({
                   },
                 ]}
               >
-                <Text numberOfLines={1} style={styles.searchTypingText}>
-                  {typedChars === 0
-                    ? 'Search address...'
-                    : `${SEARCH_QUERY.slice(0, typedChars)}|`}
-                </Text>
+                <TypingText
+                  active={active}
+                  text={SEARCH_QUERY}
+                  placeholder="Search address..."
+                  style={styles.searchTypingText}
+                />
               </View>
               <View
                 pointerEvents="none"
@@ -481,6 +608,26 @@ export function ScreenshotWalkthrough({
                 ]}
               />
             </>
+          ) : frame.isQuickFillTyping ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.quickFillInputMask,
+                {
+                  left: IMG_W * 0.065,
+                  top: IMG_H * 0.198,
+                  width: IMG_W * 0.87,
+                  height: IMG_H * 0.048,
+                },
+              ]}
+            >
+              <TypingText
+                active={active}
+                text={QUICKFILL_QUERY}
+                placeholder="Paste or input the information..."
+                style={styles.quickFillTypingText}
+              />
+            </View>
           ) : null}
 
           {!frame.isScreenshot ? (
@@ -670,5 +817,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     backgroundColor: '#FFFFFF',
+  },
+  quickFillInputMask: {
+    position: 'absolute',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 6,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  quickFillTypingText: {
+    fontFamily: 'GoogleSans-Regular',
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: '#111827',
   },
 });
