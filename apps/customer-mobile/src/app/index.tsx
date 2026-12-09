@@ -74,6 +74,10 @@ export default function IndexPage() {
     void v1Storage.setWelcomeIntroSeen(true);
   }, []);
 
+  const handleHomeDoublePress = useCallback(() => {
+    setShowWelcomeIntro(true);
+  }, []);
+
   const handleWelcomeBackRequest = useCallback(() => {
     if (welcomeFlowRef.current) {
       welcomeFlowRef.current.handleBack();
@@ -206,7 +210,12 @@ export default function IndexPage() {
               </View>
             );
           })}
-          {isTabScreen && <BottomNav activeTab={activeTab} />}
+          {isTabScreen && (
+            <BottomNav
+              activeTab={activeTab}
+              onHomeDoublePress={handleHomeDoublePress}
+            />
+          )}
         </View>
 
         {isSheetActive && (
