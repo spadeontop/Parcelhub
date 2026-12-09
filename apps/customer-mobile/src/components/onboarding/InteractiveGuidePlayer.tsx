@@ -16,6 +16,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { Camera } from 'lucide-react-native';
 import { MOTION_EASING } from '../common/motion';
 import {
   GuideHighlightBox,
@@ -41,6 +42,7 @@ export interface InteractiveGuideStep {
     readonly tapAtMs?: number;
   };
   readonly highlight?: GuideHighlightBox;
+  readonly isScreenshot?: boolean;
 }
 
 interface InteractiveGuidePlayerProps {
@@ -150,6 +152,8 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
   const ptrPressScale = useSharedValue(1);
   const rippleProgress = useSharedValue(0);
   const highlightOpacity = useSharedValue(currentStep.highlight ? 1 : 0);
+  const shutterFlash = useSharedValue(0);
+  const screenshotToast = useSharedValue(0);
 
   // Reset to step 0 when the step sequence changes (e.g., switching source app)
   useEffect(() => {
@@ -184,8 +188,37 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
 
     cancelAnimation(ptrPressScale);
     cancelAnimation(rippleProgress);
+    cancelAnimation(shutterFlash);
+    cancelAnimation(screenshotToast);
     ptrPressScale.value = 1;
     rippleProgress.value = 0;
+    shutterFlash.value = 0;
+    screenshotToast.value = 0;
+
+    if (currentStep.isScreenshot) {
+      cameraScale.value = withSequence(
+        withTiming(cam.scale, camTiming),
+        withDelay(
+          160,
+          withTiming(cam.scale * 0.95, {
+            duration: 110,
+            easing: Easing.out(Easing.quad),
+          })
+        ),
+        withTiming(cam.scale, { duration: 240, easing: Easing.out(Easing.quad) })
+      );
+      shutterFlash.value = withSequence(
+        withDelay(
+          680,
+          withTiming(0.88, { duration: 110, easing: Easing.out(Easing.quad) })
+        ),
+        withTiming(0, { duration: 420, easing: Easing.out(Easing.cubic) })
+      );
+      screenshotToast.value = withDelay(
+        820,
+        withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) })
+      );
+    }
 
     if (currentStep.pointer) {
       const glideMs = currentStep.pointer.glideMs ?? 420;
@@ -243,6 +276,8 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
     ptrPressScale,
     rippleProgress,
     highlightOpacity,
+    shutterFlash,
+    screenshotToast,
   ]);
 
   const cameraAnimatedStyle = useAnimatedStyle(() => ({
@@ -251,6 +286,15 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
       { translateY: cameraTy.value },
       { scale: cameraScale.value },
     ],
+  }));
+
+  const shutterFlashStyle = useAnimatedStyle(() => ({
+    opacity: shutterFlash.value,
+  }));
+
+  const screenshotToastStyle = useAnimatedStyle(() => ({
+    opacity: screenshotToast.value,
+    transform: [{ translateY: (1 - screenshotToast.value) * 6 }],
   }));
 
   return (
@@ -340,6 +384,23 @@ export const InteractiveGuidePlayer: React.FC<InteractiveGuidePlayerProps> = ({
                 accentColor={accentColor}
               />
             </View>
+
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.shutterFlash, shutterFlashStyle]}
+            />
+
+            {currentStep.isScreenshot ? (
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.screenshotToastWrap, screenshotToastStyle]}
+              >
+                <View style={styles.screenshotToast}>
+                  <Camera size={12} color="#FFFFFF" strokeWidth={2.3} />
+                  <Text style={styles.screenshotToastText}>Screenshotted</Text>
+                </View>
+              </Animated.View>
+            ) : null}
           </>
         ) : null}
       </View>
@@ -424,5 +485,35 @@ const styles = StyleSheet.create({
   dotInactive: {
     width: 5,
     backgroundColor: '#cbd5e1',
+  },
+  shutterFlash: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: '#FFFFFF',
+  },
+  screenshotToastWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 14,
+    alignItems: 'center',
+  },
+  screenshotToast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(15, 23, 42, 0.86)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  screenshotToastText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    letterSpacing: 0.1,
   },
 });

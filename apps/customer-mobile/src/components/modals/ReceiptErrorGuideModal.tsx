@@ -30,7 +30,7 @@ const WHY_EXPLANATION: Record<
     tiktok:
       "The tracking number isn't shown yet. Tap Total to expand it first.",
     shopee:
-      "The tracking number isn't shown yet. Expand shipping info first.",
+      "The tracking number isn't shown yet. Open your order details to see it.",
     lazada:
       "The tracking number isn't shown yet. Expand shipping info first.",
   },
