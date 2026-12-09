@@ -22,6 +22,7 @@ import { Check, Copy, MapPin } from 'lucide-react-native';
 import { HUB_INFO } from '../../../constants/terminology';
 import {
   LAZADA_ADDRESS_FRAMES,
+  LAZADA_RECEIPT_FRAMES,
   ScreenshotWalkthrough,
   SHOPEE_ADDRESS_FRAMES,
   SHOPEE_RECEIPT_FRAMES,
@@ -535,6 +536,11 @@ export function ReceiptGuideScene({
         <ScreenshotWalkthrough
           active={active}
           frames={SHOPEE_RECEIPT_FRAMES}
+        />
+      ) : config.id === 'lazada' ? (
+        <ScreenshotWalkthrough
+          active={active}
+          frames={LAZADA_RECEIPT_FRAMES}
         />
       ) : (
         <FallbackReceiptMockup active={active} config={config} />

@@ -340,6 +340,51 @@ export const LAZADA_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
   },
 ];
 
+export const LAZADA_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt1-account.webp'),
+    label: '1 / 5 · Tap To Receive',
+    focusX: 0.5,
+    focusY: 0.44,
+    zoom: 1.05,
+    box: { x: 0.41, y: 0.415, w: 0.18, h: 0.068 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt2-toreceive.webp'),
+    label: '2 / 5 · Open your order',
+    focusX: 0.5,
+    focusY: 0.28,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.115, w: 0.94, h: 0.32 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt3-order-details.webp'),
+    label: '3 / 5 · Tap Delivery Details',
+    focusX: 0.5,
+    focusY: 0.14,
+    zoom: 1.08,
+    box: { x: 0.06, y: 0.132, w: 0.34, h: 0.032 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt4-delivery-detail.webp'),
+    label: '4 / 5 · Tracking number ready!',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 1.05,
+    box: { x: 0.03, y: 0.335, w: 0.94, h: 0.042 },
+    isDone: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt4-delivery-detail.webp'),
+    label: '5 / 5 · Screenshot receipt',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 0.78,
+    box: { x: 0.03, y: 0.335, w: 0.94, h: 0.042 },
+    isScreenshot: true,
+  },
+];
+
 export const SHOPEE_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   {
     source: require('../../../../assets/onboarding/shopee/receipt1-profile.webp'),
