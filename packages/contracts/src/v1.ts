@@ -725,6 +725,25 @@ export type RealtimeTokenRes = StandardSuccessResponse & {
   readonly expiresAt: ISO8601Timestamp;
 };
 
+// POST /api/v1/customer/change-password/send-otp
+export type CustomerChangePasswordSendOtpRes = StandardSuccessResponse & {
+  readonly expiresInSeconds: number;
+  readonly retryAfterSeconds: number;
+};
+
+// POST /api/v1/customer/change-password
+export type CustomerChangePasswordReq = {
+  readonly currentPassword: string;
+  readonly newPassword: string;
+  readonly code: string;
+};
+
+export type CustomerChangePasswordRes = StandardSuccessResponse & {
+  readonly authToken: JWTToken;
+  readonly refreshToken: JWTToken;
+  readonly customer: CustomerProfile;
+};
+
 // POST /api/v1/customer/account/delete/send-otp
 export type CustomerDeleteAccountSendOtpRes = StandardSuccessResponse & {
   readonly expiresInSeconds: number;
