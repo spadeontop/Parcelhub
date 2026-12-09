@@ -3,9 +3,8 @@ import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { orders, orderScreenshots } from "@/db/schema";
 import { authenticateCustomerRequest, customerAuthErrorResponse } from "@/app/lib/v1/auth";
+import { getAiRuntimeConfig } from "@/app/lib/v1/ai-config";
 import {
-  getAiTrackingIdMode,
-  isAiVerificationEnabled,
   isCustomerAiRateLimited,
   logAiVerificationAttempt,
   verifyOrderScreenshot,
@@ -72,8 +71,9 @@ export async function POST(request: NextRequest) {
       return jsonError(sizeCheck.error || "Image exceeds size limit", 400, "ImagePayloadTooLarge");
     }
 
-    const aiEnabled = isAiVerificationEnabled();
-    const trackingIdMode = getAiTrackingIdMode();
+    const aiConfig = await getAiRuntimeConfig();
+    const aiEnabled = aiConfig.aiVerificationEnabled;
+    const trackingIdMode = aiConfig.trackingIdMode;
     let aiResult: AiVerificationResult | null = null;
     let extractedTrackingId: string | null = null;
 
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (await isCustomerAiRateLimited(auth.session.userId)) {
+      if (await isCustomerAiRateLimited(auth.session.userId, aiConfig.rateLimitPerMinute)) {
         return jsonError(
           "Too many verification attempts. Please wait a minute and try again.",
           429,

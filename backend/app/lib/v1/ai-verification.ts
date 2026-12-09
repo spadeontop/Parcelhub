@@ -280,7 +280,7 @@ export async function verifyOrderScreenshot(
     typeof parsed.price === "number" && Number.isFinite(parsed.price) && parsed.price >= 0
       ? parsed.price
       : null;
-  const mode = getAiTrackingIdMode();
+  const mode = config.trackingIdMode;
   const trackingIdLocked = mode === "strict" && Boolean(trackingId);
 
   const checks: OrderScreenshotChecks = {
