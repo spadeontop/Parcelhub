@@ -2,10 +2,18 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { useNavigationUi } from '../context/NavigationAndUiContext';
 import {
+  SetupCarousel,
   WelcomeOnboardingFlow,
+  type SetupCarouselHandle,
+  type ShopAppId,
   type WelcomeOnboardingFlowHandle,
   type WelcomeOnboardingResult,
 } from '../components/onboarding/welcome';
+import {
+  closeWelcomeModal,
+  openWelcomeOnboarding,
+  useWelcomeModalState,
+} from '../components/modals/welcomeModalStore';
 import { v1Storage } from '../utils/storage';
 import { ScreenTransition, type ScreenTransitionMode } from '../components/common/ScreenTransition';
 import type { SlideDirection } from '../components/common/motion';
@@ -43,8 +51,10 @@ const SHEET_DEPTH: Partial<Record<string, number>> = {
 
 export default function IndexPage() {
   const { activeScreen } = useNavigationUi();
-  const [showWelcomeIntro, setShowWelcomeIntro] = useState(false);
+  const welcomeModalState = useWelcomeModalState();
+  const [savedShopApps, setSavedShopApps] = useState<ShopAppId[]>([]);
   const welcomeFlowRef = useRef<WelcomeOnboardingFlowHandle>(null);
+  const setupCarouselRef = useRef<SetupCarouselHandle>(null);
   const prevScreenRef = useRef<string>(activeScreen);
   const lastTabScreenRef = useRef<string>('home');
   const lastDepth1ScreenRef = useRef<string | null>(null);
@@ -53,9 +63,14 @@ export default function IndexPage() {
   useEffect(() => {
     if (activeScreen !== 'home') return;
     let active = true;
-    v1Storage.getWelcomeIntroSeen().then((seen) => {
-      if (active && !seen) {
-        setShowWelcomeIntro(true);
+    Promise.all([
+      v1Storage.getWelcomeIntroSeen(),
+      v1Storage.getPreferredShopApps(),
+    ]).then(([seen, apps]) => {
+      if (!active) return;
+      setSavedShopApps(apps);
+      if (!seen) {
+        openWelcomeOnboarding(false);
       }
     });
     return () => {
@@ -64,36 +79,55 @@ export default function IndexPage() {
   }, [activeScreen]);
 
   const handleWelcomeComplete = useCallback((result: WelcomeOnboardingResult) => {
-    setShowWelcomeIntro(false);
+    closeWelcomeModal();
+    setSavedShopApps(result.preferredShopApps);
     void v1Storage.setPreferredShopApps(result.preferredShopApps);
     void v1Storage.setWelcomeIntroSeen(true);
   }, []);
 
   const handleWelcomeSkip = useCallback(() => {
-    setShowWelcomeIntro(false);
+    closeWelcomeModal();
     void v1Storage.setWelcomeIntroSeen(true);
   }, []);
 
   const handleWelcomeBackRequest = useCallback(() => {
+    if (welcomeModalState?.mode === 'app_guide') {
+      if (setupCarouselRef.current) {
+        setupCarouselRef.current.handleBack();
+        return;
+      }
+      closeWelcomeModal();
+      return;
+    }
     if (welcomeFlowRef.current) {
       welcomeFlowRef.current.handleBack();
       return;
     }
     handleWelcomeSkip();
-  }, [handleWelcomeSkip]);
+  }, [handleWelcomeSkip, welcomeModalState]);
 
   const welcomeModal = (
     <Modal
-      visible={showWelcomeIntro}
+      visible={welcomeModalState !== null}
       animationType="fade"
       presentationStyle="fullScreen"
       onRequestClose={handleWelcomeBackRequest}
     >
-      <WelcomeOnboardingFlow
-        ref={welcomeFlowRef}
-        onComplete={handleWelcomeComplete}
-        onSkip={handleWelcomeSkip}
-      />
+      {welcomeModalState?.mode === 'app_guide' ? (
+        <SetupCarousel
+          ref={setupCarouselRef}
+          guidedApps={[welcomeModalState.app]}
+          onBack={closeWelcomeModal}
+          onDone={closeWelcomeModal}
+        />
+      ) : welcomeModalState?.mode === 'welcome' ? (
+        <WelcomeOnboardingFlow
+          ref={welcomeFlowRef}
+          initialShopApps={savedShopApps}
+          onComplete={handleWelcomeComplete}
+          onSkip={handleWelcomeSkip}
+        />
+      ) : null}
     </Modal>
   );
 

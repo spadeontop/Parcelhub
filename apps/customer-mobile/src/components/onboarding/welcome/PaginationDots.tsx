@@ -2,13 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   interpolateColor,
-  useAnimatedProps,
   useAnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
-
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const DOT_SIZE = 8;
 const DOT_RADIUS = DOT_SIZE / 2;
@@ -74,7 +70,7 @@ export function PaginationDots({
 }) {
   const totalWidth = DOT_ACTIVE_WIDTH + Math.max(0, count - 1) * DOT_STEP;
 
-  const wormProps = useAnimatedProps(() => {
+  const wormStyle = useAnimatedStyle(() => {
     const safeWidth = pageWidth > 0 ? pageWidth : 1;
     const maxPage = Math.max(0, count - 1);
     const rawPage = scrollX.value / safeWidth;
@@ -90,18 +86,15 @@ export function PaginationDots({
 
     const left = (idx + tailT) * DOT_STEP;
     const right = (idx + headT) * DOT_STEP + DOT_ACTIVE_WIDTH;
-
-    const stretchBell = 4 * frac * (1 - frac);
-    const pinch = 3.2 * stretchBell;
-    const lx = left + DOT_RADIUS;
-    const rx = right - DOT_RADIUS;
-    const mx = (lx + rx) / 2;
-
-    const d = `M ${lx} 0 Q ${mx} ${pinch} ${rx} 0 A ${DOT_RADIUS} ${DOT_RADIUS} 0 0 1 ${rx} ${DOT_SIZE} Q ${mx} ${DOT_SIZE - pinch} ${lx} ${DOT_SIZE} A ${DOT_RADIUS} ${DOT_RADIUS} 0 0 1 ${lx} 0 Z`;
+    const pillWidth = Math.max(DOT_SIZE, right - left);
+    const centerX = (left + right) / 2;
 
     return {
-      d,
-      fill: brandFirstSlide
+      transform: [
+        { translateX: centerX - DOT_ACTIVE_WIDTH / 2 },
+        { scaleX: pillWidth / DOT_ACTIVE_WIDTH },
+      ],
+      backgroundColor: brandFirstSlide
         ? interpolateColor(scrollX.value, [0, safeWidth], ['#FFFFFF', '#215cd4'])
         : '#215cd4',
     };
@@ -119,14 +112,10 @@ export function PaginationDots({
           onPress={() => onPressDot(idx)}
         />
       ))}
-      <Svg
+      <Animated.View
         pointerEvents="none"
-        width={totalWidth}
-        height={DOT_SIZE}
-        style={styles.dotDropletSvg}
-      >
-        <AnimatedPath animatedProps={wormProps} />
-      </Svg>
+        style={[styles.activePill, wormStyle]}
+      />
     </View>
   );
 }
@@ -147,9 +136,12 @@ const styles = StyleSheet.create({
     width: DOT_SIZE,
     height: DOT_SIZE,
   },
-  dotDropletSvg: {
+  activePill: {
     position: 'absolute',
     left: 0,
     top: 0,
+    width: DOT_ACTIVE_WIDTH,
+    height: DOT_SIZE,
+    borderRadius: DOT_RADIUS,
   },
 });

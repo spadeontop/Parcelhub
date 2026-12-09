@@ -123,7 +123,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         setCurrentStep(draft.currentStep);
         setFirstName(draft.firstName);
         setLastName(draft.lastName);
-        setMiddleInitial(draft.middleInitial);
+        setMiddleInitial(draft.middleInitial.replace(/[^a-zA-Z]/g, '').slice(0, 1).toUpperCase());
         setEmail(draft.email);
         setPhone(draft.phone);
         setPassword(draft.password);
@@ -469,29 +469,54 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 {currentStep === 1 ? (
                   /* STEP 1: Personal Details */
                   <View key="personal-details">
+                    {/* Row 1: First Name & M.I. */}
+                    <View className="flex-row items-start gap-[10px]">
+                      <View className="flex-1">
+                        <FloatingInput
+                          label={FIELD_LABELS.firstName}
+                          value={firstName}
+                          onChangeText={(val) => {
+                            setFirstName(val);
+                            if (firstNameError) {
+                              const res = validateAlphaName(val, FIELD_LABELS.firstName);
+                              setFirstNameError(res.ok ? '' : res.error);
+                            }
+                          }}
+                          onBlur={() => {
+                            if (firstName.trim().length > 0) {
+                              const res = validateAlphaName(firstName, FIELD_LABELS.firstName);
+                              setFirstNameError(res.ok ? '' : res.error);
+                            }
+                          }}
+                          error={firstNameError}
+                          autoCapitalize="words"
+                          returnKeyType="next"
+                          submitBehavior="submit"
+                          onSubmitEditing={() => middleInitialInputRef.current?.focus()}
+                        />
+                      </View>
 
-                    <FloatingInput
-                      label={FIELD_LABELS.firstName}
-                      value={firstName}
-                      onChangeText={(val) => {
-                        setFirstName(val);
-                        if (firstNameError) {
-                          const res = validateAlphaName(val, FIELD_LABELS.firstName);
-                          setFirstNameError(res.ok ? '' : res.error);
-                        }
-                      }}
-                      onBlur={() => {
-                        if (firstName.trim().length > 0) {
-                          const res = validateAlphaName(firstName, FIELD_LABELS.firstName);
-                          setFirstNameError(res.ok ? '' : res.error);
-                        }
-                      }}
-                      error={firstNameError}
-                      autoCapitalize="words"
-                      returnKeyType="next"
-                      submitBehavior="submit"
-                      onSubmitEditing={() => lastNameInputRef.current?.focus()}
-                    />
+                      <View className="w-[80px]">
+                        <FloatingInput
+                          inputRef={middleInitialInputRef}
+                          label={FIELD_LABELS.middleInitialShort}
+                          value={middleInitial}
+                          onChangeText={(val) => {
+                            const sanitized = val.replace(/[^a-zA-Z]/g, '').slice(0, 1).toUpperCase();
+                            setMiddleInitial(sanitized);
+                            const res = validateMiddleInitial(sanitized);
+                            setMiddleInitialError(res.ok ? '' : res.error);
+                          }}
+                          error={middleInitialError}
+                          maxLength={1}
+                          autoCapitalize="characters"
+                          autoCorrect={false}
+                          returnKeyType="next"
+                          submitBehavior="submit"
+                          onSubmitEditing={() => lastNameInputRef.current?.focus()}
+                        />
+                      </View>
+                    </View>
 
                     <FloatingInput
                       inputRef={lastNameInputRef}
@@ -512,23 +537,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                       }}
                       error={lastNameError}
                       autoCapitalize="words"
-                      returnKeyType="next"
-                      submitBehavior="submit"
-                      onSubmitEditing={() => middleInitialInputRef.current?.focus()}
-                    />
-
-                    <FloatingInput
-                      inputRef={middleInitialInputRef}
-                      label={FIELD_LABELS.middleInitialOptional}
-                      value={middleInitial}
-                      onChangeText={(val) => {
-                        setMiddleInitial(val);
-                        const res = validateMiddleInitial(val);
-                        setMiddleInitialError(res.ok ? '' : res.error);
-                      }}
-                      error={middleInitialError}
-                      maxLength={4}
-                      autoCapitalize="characters"
                       returnKeyType="done"
                       onSubmitEditing={Keyboard.dismiss}
                     />

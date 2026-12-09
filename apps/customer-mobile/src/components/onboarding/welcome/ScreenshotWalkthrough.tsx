@@ -32,11 +32,61 @@ export interface WalkthroughFrame {
     readonly h: number;
   };
   readonly isSearchTyping?: boolean;
+  readonly isQuickFillTyping?: boolean;
+  readonly isLazadaStreetTyping?: boolean;
   readonly isDone?: boolean;
   readonly isScreenshot?: boolean;
 }
 
 const SEARCH_QUERY = "Lily's Catering Hub, Yati, Liloan";
+const QUICKFILL_QUERY = "Lily's Catering Hub, Yati, Liloan, Cebu, 6002";
+const LAZADA_STREET_QUERY = "Lily's Catering Service Central Nautical Highway";
+
+const TypingText = React.memo(function TypingText({
+  active,
+  text,
+  placeholder,
+  style,
+}: {
+  readonly active: boolean;
+  readonly text: string;
+  readonly placeholder: string;
+  readonly style: object;
+}) {
+  const [typedChars, setTypedChars] = useState(0);
+
+  useEffect(() => {
+    if (!active) {
+      setTypedChars(0);
+      return;
+    }
+
+    setTypedChars(0);
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+    const startTimer = setTimeout(() => {
+      intervalId = setInterval(() => {
+        setTypedChars((prev) => {
+          if (prev >= text.length) {
+            if (intervalId) clearInterval(intervalId);
+            return prev;
+          }
+          return Math.min(text.length, prev + 2);
+        });
+      }, 80);
+    }, 1150);
+
+    return () => {
+      clearTimeout(startTimer);
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [active, text]);
+
+  return (
+    <Text numberOfLines={2} style={style}>
+      {typedChars === 0 ? placeholder : `${text.slice(0, typedChars)}|`}
+    </Text>
+  );
+});
 
 export const TIKTOK_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
   {
@@ -160,6 +210,218 @@ export const TIKTOK_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
   },
 ];
 
+export const SHOPEE_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/shopee/step1-profile.webp'),
+    label: '1 / 8 · Tap Settings',
+    focusX: 0.72,
+    focusY: 0.08,
+    zoom: 1.15,
+    box: { x: 0.67, y: 0.044, w: 0.1, h: 0.046 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step2-settings.webp'),
+    label: '2 / 8 · Tap My Addresses',
+    focusX: 0.5,
+    focusY: 0.22,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.2, w: 0.96, h: 0.056 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step3-addresses.webp'),
+    label: '3 / 8 · Tap + Add a new address',
+    focusX: 0.5,
+    focusY: 0.91,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.922, w: 0.94, h: 0.05 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step4-new-address.webp'),
+    label: '4 / 8 · Paste hub address',
+    focusX: 0.5,
+    focusY: 0.22,
+    zoom: 1.0,
+    box: { x: 0.05, y: 0.19, w: 0.9, h: 0.062 },
+    isQuickFillTyping: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step5-quickfill.webp'),
+    label: '5 / 8 · Tap Fill',
+    focusX: 0.78,
+    focusY: 0.24,
+    zoom: 1.1,
+    box: { x: 0.79, y: 0.25, w: 0.14, h: 0.028 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step6-filled.webp'),
+    label: '6 / 8 · Enter name & phone',
+    focusX: 0.5,
+    focusY: 0.42,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.355, w: 0.94, h: 0.118 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step7-submit.webp'),
+    label: '7 / 8 · Tap Submit',
+    focusX: 0.5,
+    focusY: 0.91,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.922, w: 0.96, h: 0.052 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/step8-saved.webp'),
+    label: '8 / 8 · Hub address saved!',
+    focusX: 0.5,
+    focusY: 0.32,
+    zoom: 1.0,
+    box: { x: 0.02, y: 0.282, w: 0.96, h: 0.095 },
+    isDone: true,
+  },
+];
+
+export const LAZADA_ADDRESS_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/lazada/step1-account.webp'),
+    label: '1 / 7 · Tap Settings',
+    focusX: 0.9,
+    focusY: 0.05,
+    zoom: 1.15,
+    box: { x: 0.9, y: 0.01, w: 0.085, h: 0.036 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step2-settings.webp'),
+    label: '2 / 7 · Tap Address Book',
+    focusX: 0.5,
+    focusY: 0.2,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.173, w: 0.94, h: 0.062 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step3-addresses.webp'),
+    label: '3 / 7 · Tap + Add address',
+    focusX: 0.5,
+    focusY: 0.12,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.071, w: 0.94, h: 0.084 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step4-add-form.webp'),
+    label: '4 / 7 · Enter Street/Building',
+    focusX: 0.5,
+    focusY: 0.28,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.262, w: 0.94, h: 0.048 },
+    isLazadaStreetTyping: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step5-search-pick.webp'),
+    label: '5 / 7 · Pick ParcelHub',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.317, w: 0.94, h: 0.067 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step5-search-pick.webp'),
+    label: '6 / 7 · Tap Save',
+    focusX: 0.5,
+    focusY: 0.92,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.932, w: 0.94, h: 0.052 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/step6-saved.webp'),
+    label: '7 / 7 · Hub address saved!',
+    focusX: 0.5,
+    focusY: 0.37,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.331, w: 0.94, h: 0.076 },
+    isDone: true,
+  },
+];
+
+export const LAZADA_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt1-account.webp'),
+    label: '1 / 5 · Tap To Receive',
+    focusX: 0.5,
+    focusY: 0.44,
+    zoom: 1.05,
+    box: { x: 0.41, y: 0.415, w: 0.18, h: 0.068 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt2-toreceive.webp'),
+    label: '2 / 5 · Open your order',
+    focusX: 0.5,
+    focusY: 0.28,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.115, w: 0.94, h: 0.32 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt3-order-details.webp'),
+    label: '3 / 5 · Tap Delivery Details',
+    focusX: 0.5,
+    focusY: 0.14,
+    zoom: 1.08,
+    box: { x: 0.06, y: 0.132, w: 0.34, h: 0.032 },
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt4-delivery-detail.webp'),
+    label: '4 / 5 · Tracking number ready!',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 1.05,
+    box: { x: 0.03, y: 0.335, w: 0.94, h: 0.042 },
+    isDone: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/lazada/receipt4-delivery-detail.webp'),
+    label: '5 / 5 · Screenshot receipt',
+    focusX: 0.5,
+    focusY: 0.35,
+    zoom: 0.78,
+    box: { x: 0.03, y: 0.335, w: 0.94, h: 0.042 },
+    isScreenshot: true,
+  },
+];
+
+export const SHOPEE_RECEIPT_FRAMES: readonly WalkthroughFrame[] = [
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt1-profile.webp'),
+    label: '1 / 4 · Tap To Receive',
+    focusX: 0.62,
+    focusY: 0.37,
+    zoom: 1.08,
+    box: { x: 0.54, y: 0.335, w: 0.17, h: 0.068 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt2-toreceive.webp'),
+    label: '2 / 4 · Open your order',
+    focusX: 0.5,
+    focusY: 0.71,
+    zoom: 1.0,
+    box: { x: 0.03, y: 0.585, w: 0.94, h: 0.255 },
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt3-details.webp'),
+    label: '3 / 4 · Tracking number ready!',
+    focusX: 0.5,
+    focusY: 0.26,
+    zoom: 1.05,
+    box: { x: 0.03, y: 0.232, w: 0.94, h: 0.055 },
+    isDone: true,
+  },
+  {
+    source: require('../../../../assets/onboarding/shopee/receipt3-details.webp'),
+    label: '4 / 4 · Screenshot receipt',
+    focusX: 0.5,
+    focusY: 0.36,
+    zoom: 0.78,
+    box: { x: 0.03, y: 0.232, w: 0.94, h: 0.055 },
+    isScreenshot: true,
+  },
+];
+
 const VIEW_W = Math.min(Dimensions.get('window').width - 40, 348);
 const VIEW_H = 244;
 const IMG_W = VIEW_W;
@@ -201,7 +463,13 @@ function getTapCenter(frame: WalkthroughFrame) {
 function getFrameDurationMs(frame: WalkthroughFrame): number {
   if (frame.isScreenshot) return 2800;
   if (frame.isDone) return 2800;
-  if (frame.isSearchTyping) return 3800;
+  if (
+    frame.isSearchTyping ||
+    frame.isQuickFillTyping ||
+    frame.isLazadaStreetTyping
+  ) {
+    return 3800;
+  }
   return 3200;
 }
 
@@ -213,7 +481,6 @@ export function ScreenshotWalkthrough({
   readonly frames: readonly WalkthroughFrame[];
 }) {
   const [stepIndex, setStepIndex] = useState(0);
-  const [typedChars, setTypedChars] = useState(0);
   const firstFrame = frames[0];
   const firstCam = computeCameraTransform(
     firstFrame.focusX,
@@ -268,33 +535,6 @@ export function ScreenshotWalkthrough({
       false
     );
   }, [active, totalLoopMs, loopProg]);
-
-  useEffect(() => {
-    const current = frames[stepIndex];
-    if (!active || !current?.isSearchTyping) {
-      setTypedChars(0);
-      return;
-    }
-
-    setTypedChars(0);
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-    const startTimer = setTimeout(() => {
-      intervalId = setInterval(() => {
-        setTypedChars((prev) => {
-          if (prev >= SEARCH_QUERY.length) {
-            if (intervalId) clearInterval(intervalId);
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 55);
-    }, 1250);
-
-    return () => {
-      clearTimeout(startTimer);
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [active, stepIndex, frames]);
 
   useEffect(() => {
     const frame = frames[stepIndex] ?? frames[0];
@@ -439,15 +679,19 @@ export function ScreenshotWalkthrough({
     <View style={styles.wrap}>
       <View style={styles.viewport}>
         <Animated.View style={[styles.canvas, cameraStyle]}>
-          {frames.map((item, idx) => (
-            <Image
-              key={item.label}
-              source={item.source}
-              fadeDuration={0}
-              style={[styles.image, { opacity: idx === stepIndex ? 1 : 0 }]}
-              resizeMode="cover"
-            />
-          ))}
+          {frames.map((item, idx) => {
+            const nextIndex = (stepIndex + 1) % frames.length;
+            if (idx !== stepIndex && idx !== nextIndex) return null;
+            return (
+              <Image
+                key={item.label}
+                source={item.source}
+                fadeDuration={0}
+                style={[styles.image, { opacity: idx === stepIndex ? 1 : 0 }]}
+                resizeMode="cover"
+              />
+            );
+          })}
 
           {frame.isSearchTyping ? (
             <>
@@ -463,11 +707,12 @@ export function ScreenshotWalkthrough({
                   },
                 ]}
               >
-                <Text numberOfLines={1} style={styles.searchTypingText}>
-                  {typedChars === 0
-                    ? 'Search address...'
-                    : `${SEARCH_QUERY.slice(0, typedChars)}|`}
-                </Text>
+                <TypingText
+                  active={active}
+                  text={SEARCH_QUERY}
+                  placeholder="Search address..."
+                  style={styles.searchTypingText}
+                />
               </View>
               <View
                 pointerEvents="none"
@@ -481,6 +726,46 @@ export function ScreenshotWalkthrough({
                 ]}
               />
             </>
+          ) : frame.isQuickFillTyping ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.quickFillInputMask,
+                {
+                  left: IMG_W * 0.065,
+                  top: IMG_H * 0.198,
+                  width: IMG_W * 0.87,
+                  height: IMG_H * 0.048,
+                },
+              ]}
+            >
+              <TypingText
+                active={active}
+                text={QUICKFILL_QUERY}
+                placeholder="Paste or input the information..."
+                style={styles.quickFillTypingText}
+              />
+            </View>
+          ) : frame.isLazadaStreetTyping ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.quickFillInputMask,
+                {
+                  left: IMG_W * 0.04,
+                  top: IMG_H * 0.267,
+                  width: IMG_W * 0.92,
+                  height: IMG_H * 0.038,
+                },
+              ]}
+            >
+              <TypingText
+                active={active}
+                text={LAZADA_STREET_QUERY}
+                placeholder="Street/Building Name"
+                style={styles.quickFillTypingText}
+              />
+            </View>
           ) : null}
 
           {!frame.isScreenshot ? (
@@ -670,5 +955,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     backgroundColor: '#FFFFFF',
+  },
+  quickFillInputMask: {
+    position: 'absolute',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 6,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  quickFillTypingText: {
+    fontFamily: 'GoogleSans-Regular',
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: '#111827',
   },
 });

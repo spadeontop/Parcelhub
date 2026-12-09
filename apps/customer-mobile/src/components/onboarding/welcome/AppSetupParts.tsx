@@ -21,7 +21,11 @@ import * as Clipboard from 'expo-clipboard';
 import { Check, Copy, MapPin } from 'lucide-react-native';
 import { HUB_INFO } from '../../../constants/terminology';
 import {
+  LAZADA_ADDRESS_FRAMES,
+  LAZADA_RECEIPT_FRAMES,
   ScreenshotWalkthrough,
+  SHOPEE_ADDRESS_FRAMES,
+  SHOPEE_RECEIPT_FRAMES,
   TIKTOK_ADDRESS_FRAMES,
   TIKTOK_RECEIPT_FRAMES,
 } from './ScreenshotWalkthrough';
@@ -389,6 +393,16 @@ export function HubAddressScene({
           active={active}
           frames={TIKTOK_ADDRESS_FRAMES}
         />
+      ) : config.id === 'shopee' ? (
+        <ScreenshotWalkthrough
+          active={active}
+          frames={SHOPEE_ADDRESS_FRAMES}
+        />
+      ) : config.id === 'lazada' ? (
+        <ScreenshotWalkthrough
+          active={active}
+          frames={LAZADA_ADDRESS_FRAMES}
+        />
       ) : (
         <FallbackHubAddressMockup active={active} config={config} />
       )}
@@ -517,6 +531,16 @@ export function ReceiptGuideScene({
         <ScreenshotWalkthrough
           active={active}
           frames={TIKTOK_RECEIPT_FRAMES}
+        />
+      ) : config.id === 'shopee' ? (
+        <ScreenshotWalkthrough
+          active={active}
+          frames={SHOPEE_RECEIPT_FRAMES}
+        />
+      ) : config.id === 'lazada' ? (
+        <ScreenshotWalkthrough
+          active={active}
+          frames={LAZADA_RECEIPT_FRAMES}
         />
       ) : (
         <FallbackReceiptMockup active={active} config={config} />
