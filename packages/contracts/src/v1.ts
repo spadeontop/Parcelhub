@@ -78,6 +78,7 @@ export type EmailVerificationPurpose =
   | "FORGOT_MPIN"
   | "CHANGE_PASSWORD"
   | "CHANGE_EMAIL"
+  | "UPDATE_PROFILE"
   | "ACCOUNT_DELETION";
 
 export type OrderActorRole = "CUSTOMER" | "STAFF" | "ADMIN" | "SYSTEM";
@@ -256,6 +257,23 @@ export type CustomerProfile = {
 };
 
 export type CustomerProfileRes = StandardSuccessResponse & {
+  readonly customer: CustomerProfile;
+};
+
+export type CustomerProfileSendOtpRes = StandardSuccessResponse & {
+  readonly expiresInSeconds: number;
+  readonly retryAfterSeconds: number;
+};
+
+export type CustomerProfileUpdateReq = {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly middleInitial?: string | null;
+  readonly phoneNumber: string;
+  readonly code: string;
+};
+
+export type CustomerProfileUpdateRes = StandardSuccessResponse & {
   readonly customer: CustomerProfile;
 };
 
