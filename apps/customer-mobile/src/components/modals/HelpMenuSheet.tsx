@@ -2,12 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Image,
   Modal,
   Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  type ImageSourcePropType,
+  type ImageStyle,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -22,6 +25,11 @@ import {
   openHelpSheet,
   useHelpSheetOpen,
 } from './helpSheetStore';
+import {
+  openAppSetupGuide,
+  openWelcomeOnboarding,
+} from './welcomeModalStore';
+import type { GuidedShopAppId } from '../onboarding/welcome';
 
 export { closeHelpSheet, openHelpSheet };
 
@@ -92,6 +100,53 @@ const FaqIcon: React.FC = () => (
     <Circle cx="12" cy="16.8" r="1" fill="#2563eb" />
   </Svg>
 );
+
+const WelcomeGuideIcon: React.FC = () => (
+  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 3.5l2.3 5.2 5.2 2.3-5.2 2.3-2.3 5.2-2.3-5.2-5.2-2.3 5.2-2.3L12 3.5z"
+      stroke="#2563eb"
+      strokeWidth={1.85}
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+interface SupportedAppGuideItem {
+  readonly id: GuidedShopAppId;
+  readonly label: string;
+  readonly accentColor: string;
+  readonly tintBg: string;
+  readonly logo: ImageSourcePropType;
+  readonly logoStyle: ImageStyle;
+}
+
+const SUPPORTED_APP_GUIDES: readonly SupportedAppGuideItem[] = [
+  {
+    id: 'shopee',
+    label: 'Shopee',
+    accentColor: '#EE4D2D',
+    tintBg: '#FFF1EE',
+    logo: require('../../../assets/images/shop-logos/shopee.png'),
+    logoStyle: { width: 66, height: 22 },
+  },
+  {
+    id: 'lazada',
+    label: 'Lazada',
+    accentColor: '#1E40AF',
+    tintBg: '#EFF6FF',
+    logo: require('../../../assets/images/shop-logos/lazada.png'),
+    logoStyle: { width: 70, height: 20 },
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok Shop',
+    accentColor: '#0F172A',
+    tintBg: '#F1F5F9',
+    logo: require('../../../assets/images/shop-logos/tiktok-shop.png'),
+    logoStyle: { width: 78, height: 15 },
+  },
+];
 
 const HelpCard: React.FC<{
   ribbonLabel?: string;
@@ -250,6 +305,16 @@ const HelpMenuSheetModal: React.FC<HelpMenuSheetModalProps> = ({
     navigateTo('faq');
   };
 
+  const handleOpenWelcomeOnboarding = () => {
+    onClose();
+    openWelcomeOnboarding(true);
+  };
+
+  const handleOpenAppGuide = (app: GuidedShopAppId) => {
+    onClose();
+    openAppSetupGuide(app);
+  };
+
   const homeTourRow: HelpActionRow = {
     id: 'tour-home',
     title: isOnHome ? 'Replay Home Walkthrough' : 'Home & Tracking Tour',
@@ -274,6 +339,14 @@ const HelpMenuSheetModal: React.FC<HelpMenuSheetModalProps> = ({
     onPress: handleReplayCreateOrderTour,
   };
 
+  const welcomeOnboardingRow: HelpActionRow = {
+    id: 'welcome-onboarding',
+    title: 'Welcome & How It Works',
+    subtitle: 'Replay the ParcelHub intro & setup flow',
+    icon: <WelcomeGuideIcon />,
+    onPress: handleOpenWelcomeOnboarding,
+  };
+
   const faqRow: HelpActionRow = {
     id: 'open-faq',
     title: 'Help & FAQs',
@@ -283,10 +356,10 @@ const HelpMenuSheetModal: React.FC<HelpMenuSheetModalProps> = ({
   };
 
   const guideRows: HelpActionRow[] = isOnCreateOrder
-    ? [createOrderTourRow, homeTourRow]
+    ? [createOrderTourRow, homeTourRow, welcomeOnboardingRow]
     : isBlacklisted
-      ? [homeTourRow]
-      : [homeTourRow, createOrderTourRow];
+      ? [homeTourRow, welcomeOnboardingRow]
+      : [homeTourRow, createOrderTourRow, welcomeOnboardingRow];
   const hasCurrentPageRibbon = Boolean(guideRows[0]?.isCurrentPage);
 
   return (
@@ -328,6 +401,39 @@ const HelpMenuSheetModal: React.FC<HelpMenuSheetModalProps> = ({
               hasRibbonClearance={index === 0 && hasCurrentPageRibbon}
             />
           ))}
+        </HelpCard>
+
+        <HelpCard style={styles.appGuidesCard}>
+          <View style={styles.appGuidesHeader}>
+            <Text style={styles.appGuidesTitle}>App Setup Guides</Text>
+            <Text style={styles.appGuidesSubtitle}>
+              Address & receipt steps for your shopping app
+            </Text>
+          </View>
+          <View style={styles.appGuidesRow}>
+            {SUPPORTED_APP_GUIDES.map((app) => (
+              <TouchableOpacity
+                key={app.id}
+                activeOpacity={0.78}
+                onPress={() => handleOpenAppGuide(app.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${app.label} setup guide`}
+                style={[
+                  styles.appGuideTile,
+                  {
+                    backgroundColor: app.tintBg,
+                    borderColor: `${app.accentColor}26`,
+                  },
+                ]}
+              >
+                <Image
+                  source={app.logo}
+                  style={app.logoStyle}
+                  resizeMode="contain"
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
         </HelpCard>
 
         <HelpCard style={styles.faqCard}>
@@ -461,6 +567,42 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#ffffff',
     letterSpacing: 0.55,
+  },
+  appGuidesCard: {
+    marginTop: 12,
+  },
+  appGuidesHeader: {
+    paddingTop: 12,
+    paddingBottom: 10,
+  },
+  appGuidesTitle: {
+    fontSize: 13.5,
+    lineHeight: 18,
+    fontFamily: 'GoogleSans-SemiBold',
+    fontWeight: '600',
+    color: '#0f172a',
+  },
+  appGuidesSubtitle: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    fontFamily: 'GoogleSans-Medium',
+    fontWeight: '500',
+    color: '#64748b',
+    marginTop: 2,
+  },
+  appGuidesRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingBottom: 12,
+  },
+  appGuideTile: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
   },
   faqCard: {
     marginTop: 12,

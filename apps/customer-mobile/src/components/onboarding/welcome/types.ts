@@ -51,6 +51,8 @@ export interface WelcomeOnboardingResult {
 export interface WelcomeOnboardingFlowProps {
   /** Initial highlighted shopping app on the personalization slide. */
   initialShopApp?: ShopAppId;
+  /** Initial pre-selected shopping apps (e.g. when replaying onboarding). */
+  initialShopApps?: readonly ShopAppId[];
   /** Called when the user finishes the flow and taps Get Started. */
   onComplete: (result: WelcomeOnboardingResult) => void;
   /** Called when the user taps Skip at any point. */
