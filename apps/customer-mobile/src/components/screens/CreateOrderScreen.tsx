@@ -39,6 +39,7 @@ import {
   CreateOrderDetailsCard,
   CreateOrderFieldErrors,
 } from '../orders/CreateOrderDetailsCard';
+import { ENV } from '../../config/env';
 import {
   ACTION_LABELS,
   FIELD_LABELS,
@@ -187,6 +188,7 @@ export const CreateOrderScreen: React.FC = () => {
   const liveRecipientError =
     liveRecipientResult && !liveRecipientResult.ok ? liveRecipientResult.error : '';
 
+  const isStrictTrackingMode = ENV.IS_STRICT_TRACKING_ID_MODE;
   const isTrackingIdLocked = Boolean(orderDraft.trackingIdLocked && trackingId.trim());
 
   const openReceiptErrorGuide = useCallback(() => {
@@ -645,6 +647,7 @@ export const CreateOrderScreen: React.FC = () => {
                 isAlreadyPaid={displayIsAlreadyPaid}
                 trackingId={displayTrackingId}
                 isTrackingIdLocked={displayIsTrackingIdLocked}
+                isStrictTrackingMode={isStrictTrackingMode}
                 disableInputAnimation={tutorialDemo.isActive}
                 fieldErrors={{
                   ...fieldErrors,
@@ -688,7 +691,7 @@ export const CreateOrderScreen: React.FC = () => {
                   }
                 }}
                 onChangeTrackingId={(text) => {
-                  if (isTrackingIdLocked) return;
+                  if (isStrictTrackingMode || isTrackingIdLocked) return;
                   if (fieldErrors.trackingId) {
                     setFieldErrors((prev) => ({ ...prev, trackingId: undefined }));
                   }

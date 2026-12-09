@@ -30,10 +30,21 @@ export function getDetectedApiUrl(): string {
   return 'http://localhost:3000';
 }
 
+/**
+ * Parses `EXPO_PUBLIC_AI_TRACKING_ID_MODE` case-insensitively and trimmed.
+ */
+export function isStrictTrackingIdMode(
+  mode: string | undefined = process.env.EXPO_PUBLIC_AI_TRACKING_ID_MODE
+): boolean {
+  return mode?.trim().toLowerCase() === 'strict';
+}
+
 export const ENV = {
   HANDOFF_CUTOFF_TIME_MINS: 5,
   API_BASE_URL: getDetectedApiUrl(),
   DEFAULT_POLL_INTERVAL_SEC: 5,
+  AI_TRACKING_ID_MODE: (process.env.EXPO_PUBLIC_AI_TRACKING_ID_MODE || '').trim().toLowerCase(),
+  IS_STRICT_TRACKING_ID_MODE: isStrictTrackingIdMode(),
   SUPABASE_URL: (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim(),
   SUPABASE_ANON_KEY: (
     process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||

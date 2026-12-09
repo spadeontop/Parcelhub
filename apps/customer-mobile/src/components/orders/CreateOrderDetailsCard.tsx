@@ -1,5 +1,7 @@
-import React, { useRef } from "react";
-import { View, Text, TouchableOpacity, Animated, Keyboard } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { View, Text, TouchableOpacity, Animated, Keyboard, Platform } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import { Check, Copy, Lock } from "lucide-react-native";
 import { FloatingInput, type FloatingInputHandle } from "../common/FloatingInput";
 import { FieldError } from "../common/FieldError";
 import { FIELD_LABELS, SECTION_TITLES } from "../../constants/terminology";
@@ -33,6 +35,7 @@ export interface CreateOrderDetailsCardProps {
   readonly isAlreadyPaid: boolean;
   readonly trackingId: string;
   readonly isTrackingIdLocked: boolean;
+  readonly isStrictTrackingMode?: boolean;
   readonly disableInputAnimation?: boolean;
   readonly fieldErrors: CreateOrderFieldErrors;
   readonly amountError: string;
@@ -60,6 +63,7 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
   isAlreadyPaid,
   trackingId,
   isTrackingIdLocked,
+  isStrictTrackingMode = false,
   disableInputAnimation = false,
   fieldErrors,
   amountError,
@@ -74,9 +78,40 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
   const recipientInputRef = useRef<FloatingInputHandle | null>(null);
   const amountInputRef = useRef<FloatingInputHandle | null>(null);
   const trackingInputRef = useRef<FloatingInputHandle | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [copiedValue, setCopiedValue] = useState<string | null>(null);
 
+  const trimmedTrackingId = trackingId.trim();
+  const copiedTrackingId =
+    Boolean(trimmedTrackingId) && copiedValue === trimmedTrackingId;
+  const showLockedMetadataRow = isStrictTrackingMode || isTrackingIdLocked;
   const hasAmountField = !isAlreadyPaid;
-  const hasEditableTracking = !isTrackingIdLocked;
+  const hasEditableTracking = !showLockedMetadataRow;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyTrackingId = useCallback(async () => {
+    if (!trimmedTrackingId) return;
+    try {
+      await Clipboard.setStringAsync(trimmedTrackingId);
+      setCopiedValue(trimmedTrackingId);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedValue(null);
+        copyTimerRef.current = null;
+      }, 1500);
+    } catch {
+      // Ignore clipboard write errors on unsupported environments
+    }
+  }, [trimmedTrackingId]);
 
   return (
     <Animated.View style={{ transform: [{ translateX: shakeAnim }] }}>
@@ -240,29 +275,99 @@ export const CreateOrderDetailsCard: React.FC<CreateOrderDetailsCardProps> = ({
             )}
           </View>
 
-          <FloatingInput
-            inputRef={trackingInputRef}
-            label={FIELD_LABELS.trackingNumber}
-            value={trackingId}
-            editable={isActive && !isTrackingIdLocked}
-            disableLabelAnimation={disableInputAnimation}
-            focusedBorderColor={BRAND_BLUE}
-            error={fieldErrors.trackingId || trackingError || undefined}
-            autoCapitalize="characters"
-            containerStyle={{ marginBottom: 0 }}
-            onChangeText={onChangeTrackingId}
-            returnKeyType="done"
-            onSubmitEditing={Keyboard.dismiss}
-            rightElement={
-              isTrackingIdLocked ? (
-                <View className="bg-[#eff6ff] px-2 py-0.5 rounded-full">
-                  <Text className="text-[10px] font-bold text-[#215cd4]">
-                    Verified
+          {showLockedMetadataRow ? (
+            <View
+              className="mt-2.5 pt-3"
+              style={{ borderTopWidth: 1, borderTopColor: "#f1f5f9" }}
+            >
+              <View className="flex-row items-center justify-between gap-2">
+                {/* Left: Lock icon + muted Tracking Number label */}
+                <View className="flex-row items-center gap-1.5 shrink-0">
+                  <Lock size={12} color="#94a3b8" strokeWidth={2.2} />
+                  <Text className="text-[11.5px] font-medium text-[#94a3b8]">
+                    {FIELD_LABELS.trackingNumber}
                   </Text>
                 </View>
-              ) : undefined
-            }
-          />
+
+                {/* Right: Monospace value, optional Verified pill, and Copy button */}
+                <View className="flex-row items-center justify-end gap-1.5 flex-1 min-w-0">
+                  <Text
+                    selectable={false}
+                    numberOfLines={1}
+                    ellipsizeMode="middle"
+                    className="font-mono text-[12px] font-semibold text-[#64748b] shrink"
+                    style={
+                      Platform.OS === "web"
+                        ? ({ userSelect: "none", cursor: "default" } as any)
+                        : undefined
+                    }
+                  >
+                    {trimmedTrackingId || "—"}
+                  </Text>
+
+                  {isTrackingIdLocked && Boolean(trimmedTrackingId) ? (
+                    <View className="bg-[#eff6ff] px-2 py-0.5 rounded-full shrink-0">
+                      <Text className="text-[10px] font-bold text-[#215cd4]">
+                        Verified
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {Boolean(trimmedTrackingId) ? (
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      disabled={!isActive}
+                      onPress={handleCopyTrackingId}
+                      hitSlop={{ top: 8, bottom: 8, left: 6, right: 8 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        copiedTrackingId
+                          ? "Tracking number copied"
+                          : "Copy tracking number"
+                      }
+                      className="p-1 shrink-0"
+                    >
+                      {copiedTrackingId ? (
+                        <Check size={14} color="#16a34a" strokeWidth={2.4} />
+                      ) : (
+                        <Copy size={14} color="#94a3b8" strokeWidth={2} />
+                      )}
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+
+              {fieldErrors.trackingId || trackingError ? (
+                <FieldError
+                  message={fieldErrors.trackingId || trackingError || ""}
+                />
+              ) : null}
+            </View>
+          ) : (
+            <FloatingInput
+              inputRef={trackingInputRef}
+              label={FIELD_LABELS.trackingNumber}
+              value={trackingId}
+              editable={isActive && !isTrackingIdLocked}
+              disableLabelAnimation={disableInputAnimation}
+              focusedBorderColor={BRAND_BLUE}
+              error={fieldErrors.trackingId || trackingError || undefined}
+              autoCapitalize="characters"
+              containerStyle={{ marginBottom: 0 }}
+              onChangeText={onChangeTrackingId}
+              returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
+              rightElement={
+                isTrackingIdLocked ? (
+                  <View className="bg-[#eff6ff] px-2 py-0.5 rounded-full">
+                    <Text className="text-[10px] font-bold text-[#215cd4]">
+                      Verified
+                    </Text>
+                  </View>
+                ) : undefined
+              }
+            />
+          )}
         </View>
 
         {feedbackMessage ? (
