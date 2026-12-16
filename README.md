@@ -1,8 +1,8 @@
 # ParcelHub
 
-**ParcelHub** is a full-stack parcel drop-off and pickup hub management system built for Cash-on-Delivery (COD) parcel receiving centers.
+**ParcelHub** is a full-stack parcel proxy, drop-off, and pickup hub management system built for receiving online orders on behalf of customers — supporting both **Cash-on-Delivery (COD)** and **Already Paid / Advanced Online Payment (AOP)** parcels.
 
-In plain terms: when you order something online with Cash-on-Delivery but aren't home to receive it, you can register the parcel in **ParcelHub**, deposit the cash at the hub counter ahead of time, let the hub staff pay the courier driver when the package arrives, and pick up your parcel whenever it's convenient using a secure QR claim pass.
+In plain terms: when you order something online (whether paid upfront online or Cash-on-Delivery) and aren't home to receive it, you register the parcel in **ParcelHub**. For COD orders, you deposit the cash at the hub counter ahead of time so staff can pay the courier driver when the package arrives; for Already Paid (AOP) orders, no COD cash deposit is needed. Once your package arrives at the hub, staff log a proof photo and you pick it up whenever it's convenient using a secure QR claim pass.
 
 ---
 
@@ -28,9 +28,9 @@ Every parcel moves through a strict, server-enforced lifecycle so money and pack
 
 ```mermaid
 flowchart LR
-    A["1. Pending Initialization<br/>(Customer uploads order)"] --> B["2. Payment Required<br/>(Details confirmed)"]
-    B --> C["3. Awaiting Parcel<br/>(Cash deposited at counter)"]
-    C --> D["4. Ready to Claim<br/>(Courier paid + proof photo)"]
+    A["1. Pending Initialization<br/>(Customer uploads order)"] --> B["2. Payment Required<br/>(COD deposit / counter check)"]
+    B --> C["3. Awaiting Parcel<br/>(Order active, awaiting courier)"]
+    C --> D["4. Ready to Claim<br/>(Received + proof photo)"]
     D --> E["5. Claimed<br/>(QR pass verified & released)"]
 
     A -.-> X["Cancelled / Refunded"]
@@ -38,10 +38,10 @@ flowchart LR
     C -.-> X
 ```
 
-1. **Pending Initialization** — Customer creates a draft order and uploads an order screenshot.
-2. **Payment Required** — Order details are confirmed; the customer visits the hub counter to deposit the COD amount.
-3. **Awaiting Parcel** — Staff receives the cash and activates the order; the hub waits for the courier driver to deliver the package.
-4. **Ready to Claim** — Staff pays the courier, attaches a proof photo of the arrived parcel, and the customer is notified.
+1. **Pending Initialization** — Customer creates a draft order (COD or Already Paid / AOP) and uploads an order screenshot.
+2. **Payment Required** — Order details are confirmed; for COD orders, the customer deposits the cash amount at the hub counter (Already Paid / AOP orders require no COD deposit).
+3. **Awaiting Parcel** — Order is activated and the hub waits for the courier driver to deliver the package.
+4. **Ready to Claim** — Staff receives the parcel (paying the courier if COD), attaches a proof photo of the arrived package, and notifies the customer.
 5. **Claimed** — Customer activates a timed claim pass at the counter, staff verifies the QR/ticket code, and the parcel is handed over.
 
 ---
