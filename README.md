@@ -6,6 +6,14 @@ In plain terms: when you order something online with Cash-on-Delivery but aren't
 
 ---
 
+## App Preview
+
+| How It Works (Onboarding) | Receipt & Order Walkthrough | 4-Digit MPIN Unlock |
+| :---: | :---: | :---: |
+| ![Onboarding Walkthrough](./docs/assets/onboarding-walkthrough.gif) | ![Receipt & Order Walkthrough](./docs/assets/order-walkthrough.gif) | ![MPIN Unlock](./docs/assets/mpin-unlock.gif) |
+
+---
+
 ## How ParcelHub Works
 
 ParcelHub connects three types of users around one shared source of truth:
